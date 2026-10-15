@@ -77,7 +77,7 @@ make -C c strict analyze  # -Wconversion -Wpedantic, GCC analyzer
   author = {nul0 (Future Proofs Tech)},
   title  = {RMD-Q: Restricted Module Decoding with Quadratic Constraint},
   year   = {2026},
-  note   = {v0.1 research report, futureproofs@proton.me}
+  note   = {v0.1 research report}
 }
 ```
 
