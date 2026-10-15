@@ -58,4 +58,22 @@ lattice+MQ hybrid trade-offs (see docs/01-attack-catalog.md).
 
 Proven: construction correct (P(s)=0 always), uniform fix coeffs (chi2),
 end-to-end FO KEM roundtrip on planted n=256 key. NOT proven: hardness.
-Kill-phase for planted distribution is the next cryptanalysis milestone.
+
+## Participation-bias attack study (round 2, ref/participation_attack.py)
+
+Question: do support variables appear more often (fix monomials sit on
+support), enabling support recovery by ranking? Findings at prod shape
+(N=512, t=8, m=12, wt~128):
+- Per-variable means: on-support 0.416 vs off-support 0.365 (+14%) -- a
+  REAL but tiny bias, as predicted (fix hits spread over ~128 coords).
+- Naive top-K ranking performs AT/BELOW baseline (0.21 vs 0.25): selection
+  effect -- the larger off-support group wins the extremes race. A naive
+  attacker does worse than random guessing.
+- Optimal likelihood flagging (count>=3): precision 0.316 vs 0.25
+  baseline -- recovers ~31/128 coords with 67 false positives. Using such
+  noisy hints saves negligible work (see noisy-hints proxy, docs/09).
+Verdict: bias EXISTS, measurably, but is NOT practically exploitable for
+key recovery in a single instance. Balanced fix-position selection noted
+as mitigation if future analysis sharpens this; not warranted now.
+Kill-phase for planted distribution continues (msolve scaling, joint
+hybrids); this closes the support-recovery-via-participation sub-item.

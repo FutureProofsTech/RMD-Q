@@ -111,6 +111,8 @@ scoped to toy parameters by design. This is the kill-phase working.
 |--------|--------|--------|
 | TOY-16 key | brute force | BREAK, 172 tries, exact |
 | TOY-16 key | fpylll BKZ-10 | BREAK, instant (0 s) |
+| TOY-24 key | fpylll BKZ≤35 + enum | NO recovery; clean enumeration miss |
+| TOY-32 key | fpylll BKZ≤45 | NO recovery (enum still running at report time) |
 | TOY-32 noisy key | MITM full | BREAK, 23.35M checks, exact |
 | TOY-32 noisy key | fpylll BKZ≤45 + enum | BKZ no recovery; enumeration bounded-incomplete at report time |
 | TOY-32 noisy key | support+value enum (C) | BREAK, 268k checks, 0.2 s, exact (in Makefile) |
@@ -124,12 +126,17 @@ scoped to toy parameters by design. This is the kill-phase working.
 | Any pure-MQ, no bounds | msolve GB | trivial (0.1 s), recovers nothing |
 | n=256 (either path) | all attempted | NO BREAK; consistent with models |
 
-Interpretation: toy parameters offer no resistance to anyone (as
-designed); cost scales brutally with dimension (180 s → OOM → OOM
-across n=24/28/32); the MQ attack cost sits in solution-finding, where
-the demonstrated hybrid (lattice enumeration + MQ filter) wins at toy
-scale. No evidence contradicts the prod-scale models; no proof of them
-either (see spec/07-evidence.md).
+Interpretation: sharp transition (n=16 instant fall, n=24 resists BKZ-35,
+n=32 resists BKZ-45); cost scales brutally with dimension (180 s → OOM
+across n=24/28/32 msolve GB runs); the MQ attack cost sits in
+solution-filtering for the sparse root, where the demonstrated hybrid
+(lattice enumeration + MQ filter) wins at toy scale. Participation-bias
+study (docs/07): +14% mean-count bias exists but likelihood-optimal
+flagging reaches only 0.316 precision (baseline 0.25) -- not practically
+exploitable. FO proof SKETCH written (docs/10-proof-sketch-fo.md) with
+four marked gaps (hand-waving flagged, not hidden). No evidence
+contradicts the prod-scale models; no proof of them either
+(see spec/07-evidence.md).
 
 ## 6. What this audit explicitly did NOT cover
 

@@ -51,7 +51,12 @@ def attack(n, q, w, beta_max, enum_nodes, tag):
     M2.update_gso()
     target = [float(x) for x in list(bvec[0]) + [0] * n + [M]]
     enum = Enumeration(M2, nr_solutions=1)
-    best = enum.enumerate(0, d, float(3 * n * 4), 0, target)
+    try:
+        best = enum.enumerate(0, d, float(3 * n * 4), 0, target)
+    except Exception as e:
+        print(f"n={n}: BKZ to {beta_max} no recovery; enumeration: {type(e).__name__} "
+              f"({time.time()-t0:.0f}s)")
+        return False
     print(f"n={n}: BKZ to {beta_max} + enum -> best={best is not None} "
           f"({time.time()-t0:.0f}s)")
     return False
