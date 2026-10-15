@@ -11,6 +11,16 @@ kem_fo: kem_fo.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o kem_fo kem_fo.c rmdq.c fips202.c
 kem256: kem256.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o kem256 kem256.c rmdq.c ntt.c fips202.c
+kem768: kem256.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=3 -o kem768 kem256.c rmdq.c ntt.c fips202.c
+kem1024: kem256.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=4 -o kem1024 kem256.c rmdq.c ntt.c fips202.c
+test768: kem768
+	./kem768 ../tests/kat_kem768.json
+	./kem768 ../tests/kat_kem768_cbd.json
+test1024: kem1024
+	./kem1024 ../tests/kat_kem1024.json
+	./kem1024 ../tests/kat_kem1024_cbd.json
 sig_v1: sig_v1.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o sig_v1 sig_v1.c rmdq.c fips202.c
 mitm_toy32: mitm_toy32.c rmdq.c rmdq.h

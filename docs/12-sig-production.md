@@ -1,0 +1,68 @@
+# Production signature (v2): specification and analysis
+
+> Status: MECHANISM DONE (Python + KATs at all three sets), C port queued,
+> proof sketch queued (plan M4). This document is the spec the C port and
+> the proof will be checked against. Implementation: `ref/rmdq_sig_prod.py`.
+
+## Mechanism
+
+Fiat-Shamir Sigma protocol with dual opening, one transcript:
+
+1. `mu = H(pk_hash, msg)` (domain `sig-mu`); mask seed = `mu` (deterministic)
+   or `H(mu, rnd)` (hedged). Masking `y` UNIFORM mod q per coefficient
+   (2 bytes/coeff mod q; residual mod-bias ≤ 1.2% relative, documented in
+   `_mask_vec` — ZK needs only that the shift hides `s`).
+2. Commitments `w = A*y`, `py = P(y)`.
+3. Challenge `c = H(mu, w, py)` (domain `sig-cpoly-hash`): sparse poly,
+   τ distinct ±1 positions via `sample_poly_challenge`; plus scalar
+   `c_scalar ∈ {1,2}` bound to the same seed (auxiliary MQ binding).
+4. Responses `z_lat = y + c*s`, `z_mq = y + c_scalar*s`,
+   `h = linear_opening(P, y, s)`.
+5. Wire: `(w, py, c_poly, c_scalar, z_lat, z_mq, h)`.
+
+Verification: recompute `w' = A*z_lat - c*b`, require `||w' - w||∞ ≤ 8τ`;
+recompute `py' = P(z_mq) - c*h`, require exact equality; re-derive `c`
+from `(mu, w, py)` and compare; check `mu`, challenge weight τ, scalar domain.
+
+## Why uniform masking (not Dilithium-style abort sampling)
+
+With q = 3329 no γ₁ ≫ β fits: any "small" masking range would be the whole
+ring. Uniform masking is the correct regime: `z` is a one-time pad (perfect
+ZK), signing never aborts, and determinism comes free. The cost: responses
+are full-size (no shortness), so unforgeability rests on challenge space +
+binding, formalized below. Rounded-commitment compression (send rounded w)
+is future work, NOT silently assumed.
+
+## Parameters and measured analysis
+
+| set | τ | challenge space (bits) | slack 8τ | measured max ‖c·e‖ | margin |
+|-----|---|------------------------|----------|--------------------|--------|
+| 512 | 39 | ~198 | 312 | 36 (k=2 trial) | 8.7× |
+| 768 | 49 | ~228 | 392 | analysis: ≤ 2τ = 98 | 4× |
+| 1024 | 60 | ~260 | 480 | analysis: ≤ 2τ = 120 | 4× |
+
+`‖c·e‖∞ ≤ 2τ` is deterministic (τ products of ±1·[−2,2]); the k=2 trial
+measures 36. Slack 8τ keeps ≥4× margin everywhere. Challenge spaces use
+Dilithium's tier values (39/49/60); post-quantum bits ≈ half the table
+(99/114/130) — adequate for Categories I/III/V with the MQ leg on top
+(dual-binding means forgery must satisfy BOTH legs per transcript).
+
+Wire sizes (12-bit packing, measured by `sig_size_bytes`): 512 ≈ 2372 B;
+768/1024 scale ~1.5×/2× (signature size is the second open improvement
+after KEM ct, recorded in the plan scoreboard).
+
+## Soundness basis (proof sketch queued)
+
+Sigma-protocol special soundness: two transcripts sharing `(w, py)` with
+`c ≠ c'` give `A(z−z') − (c−c')b = c'e − ce` (small) → noisy linear
+relation → lattice leg; the MQ leg binds the same transcript via the exact
+identity. FS in the ROM lifts this to unforgeability; the MQ dual opening
+raises the bar per transcript (joint assumption). Hedged mode adds no
+assumptions (rnd only rerandomizes the mask).
+
+## Open items (M4)
+
+C port with byte-exact KATs (`kat_sigprod_*.json` ready), CBMC on the new
+code, formal proof sketch document, rounded-commitment compression study,
+rejection-rate... none (zero aborts by design) — instead: masking-bias
+formalization, side-channel review of `_mask_vec` mod-q reduction in C.

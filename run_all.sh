@@ -13,11 +13,15 @@ python3 ref/kat_gen.py && python3 ref/kat_fo_gen.py && \
 python3 ref/kat_fo_cbd_gen.py && python3 ref/kat_sigv1_gen.py && \
 python3 ref/kat_pack_gen.py && python3 ref/kat_cbd_gen.py >/dev/null && \
 python3 ref/kat_kem256_gen.py && python3 ref/kat_kem256_cbd_gen.py && \
+python3 ref/kat_kemN_gen.py 3 >/dev/null && python3 ref/kat_kemN_gen.py 4 >/dev/null && \
+python3 ref/kat_sigprod_gen.py >/dev/null && \
 python3 ref/kat_toy32_gen.py >/dev/null || fail=1
 
 echo "=== C: build + test + ct + no-legacy ==="
 make -C c clean >/dev/null && make -C c >/dev/null 2>&1 || fail=1
 make -C c test 2>&1 | grep -E "FAIL" && fail=1
+make -C c test768 2>&1 | grep -E "FAIL" && fail=1
+make -C c test1024 2>&1 | grep -E "FAIL" && fail=1
 make -C c ct-test 2>&1 | grep -E "FAIL" && fail=1
 make -C c no-legacy-test 2>&1 | grep -E "FAIL" && fail=1
 make -C c timing-smoke >/dev/null 2>&1 || fail=1
@@ -36,6 +40,9 @@ echo "(fast suites done)"
 
 echo "=== Python slow suites ==="
 python3 tests/test_kem256.py 2>&1 | tail -n 1
+python3 tests/test_kem768.py 2>&1 | tail -n 1
+python3 tests/test_kem1024.py 2>&1 | tail -n 1
+python3 tests/test_sig_prod.py 2>&1 | tail -n 1
 python3 tests/test_planted.py 2>&1 | tail -n 1
 python3 tests/test_planted_joint.py 2>&1 | tail -n 1
 python3 ref/estimate_security.py | head -n 3

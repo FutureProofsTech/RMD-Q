@@ -1,9 +1,22 @@
-# Results: Signatures (v1, toy status)
+# Results: Signatures (v2 production track)
 
-> This primitive is a research mechanism, not a specified scheme.
-> No security level is claimed. See `spec/05-signature.md`.
+> v1 remains the toy mechanism below; v2 (`ref/rmdq_sig_prod.py`) is the
+> production track. No security level is claimed until plan M6.
+> See `spec/05-signature.md`, `docs/12-sig-production.md`.
 
-## What exists and passes
+## v2: what exists and passes (2026-10-16)
+
+| Check | Result |
+|-------|--------|
+| Toy sign/verify + tamper (MQ/binding/mu) | Pass (`tests/test_sig_prod.py`) |
+| n=256 k=2 planted-key sign/verify (tau=39) | Pass, 0.02 s sign / 0.02 s verify |
+| Deterministic repeat + hedged rerandomize | Pass |
+| Lattice-slack tamper reject at q=3329 | Pass |
+| Residual: max \|\|c·e\|\| = 36 vs slack 312 | 8.7x margin, asserted in-test |
+| KATs at all three sets (tau 39/49/60) | Pass (`kat_sigprod_{512,768,1024}.json`) |
+| Wire estimate k=2 | ~2372 B |
+
+## v1 (toy mechanism, retained for calibration)
 
 | Check | Result |
 |-------|--------|

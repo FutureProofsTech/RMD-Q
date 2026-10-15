@@ -40,3 +40,5 @@ coverage.xml
 .frama-c/
 .hypothesis/
 c/enum_toy32
+c/kem768
+c/kem1024
