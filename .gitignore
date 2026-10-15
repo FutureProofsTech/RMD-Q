@@ -33,3 +33,9 @@ __pycache__/
 .vscode/
 # Local notes (never commit secrets)
 *.local
+
+# Audit/test caches
+.coverage
+coverage.xml
+.frama-c/
+.hypothesis/

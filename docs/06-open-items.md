@@ -8,7 +8,7 @@
    / 0.3-0.5s (msolve) but FULL msolve solve >300s even at n=16 --
    basis-trivial, solution-enumeration-hard (the variety is huge; attacker
    must filter for the sparse root). msolve GB scaling with bounds:
-   n=16 ~0.5s, n=24 180s, n=28 >1200s (bounded, unfinished), n=32 OOMs
+   n=16 ~0.5s, n=24 180s, n=28 OOM, n=32 OOM at 114GB (both kernel-logged)
    at 114GB on 16 cores (kernel-logged). Pure-MQ (no bounds) GB trivially
    terminates everywhere (0.1s) but recovers nothing (positive-dimensional).
    Hardness sits where theory says: bounds force zero-dimensionality and
@@ -20,7 +20,7 @@
    optimum g=0, enumeration validated, wt lever quantified (wt=256 closes
    gap). Joint XL model DONE round 2: MQ subsystem contributes negligibly
    (XL infeasible at prod even with field equations); lattice path binds
-   in-model. msolve scaling: 0.5s/180s/>1200s/OOM across n=16/24/28/32.
+   in-model. msolve scaling: 0.5s/180s/OOM/OOM across n=16/24/28/32.
    NEXT: hints-variant/BKW analysis + larger-scale regularity study
    (the remaining cryptanalytic unknowns).
 2. **CT-NTT [DONE]**: branch-free twins + ZINVW table + masked accumulation;

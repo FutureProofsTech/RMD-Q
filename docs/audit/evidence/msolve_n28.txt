@@ -1,0 +1,20 @@
+convert                 1.28 sec   0.3%
+linear algebra         10.72 sec   2.2%
+reduce gb               0.00 sec   0.0%
+-----------------------------------------
+
+---------- COMPUTATIONAL DATA -----------
+size of basis                   172
+#terms in basis                 518
+#pairs reduced               167435
+#GM criterion             472352476
+#redundant elements           30570
+#rows reduced                335944
+#zero reductions             137175
+max. matrix data             581970 x 579705 (0.001%)
+max. symbolic hash table size  2^20
+max. basis hash table size     2^27
+-----------------------------------------
+
+Issue with realloc
+n28 exit=1

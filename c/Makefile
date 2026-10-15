@@ -1,6 +1,6 @@
 CC=gcc
 CFLAGS=-std=c90 -Wall -Wextra -O2 -Werror
-all: selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test
+all: selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
 selftest: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h
 	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c
 fips202_test: fips202_test.c fips202.c fips202.h
@@ -42,6 +42,14 @@ test: selftest fips202_test kem_toy kem_fo sig_v1 pack_test cbd_test barrett_tes
 	./compress_test ../tests/kat_compress.json
 mitm-test: mitm_toy32
 	./mitm_toy32 ../tests/kat_toy32_noisy.json 30000000
+enum_toy32: enum_toy32.c rmdq.c rmdq.h
+	$(CC) $(CFLAGS) -o enum_toy32 enum_toy32.c rmdq.c
+hardened:
+	$(CC) $(CFLAGS) -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,RelRO,-z,Now -o /tmp/hd_selftest selftest.c rmdq.c ntt.c
+	/tmp/hd_selftest
+	$(CC) $(CFLAGS) -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,RelRO,-z,Now -o /tmp/hd_kem256 kem256.c rmdq.c ntt.c fips202.c
+	/tmp/hd_kem256 ../tests/kat_kem256.json
+	/tmp/hd_kem256 ../tests/kat_kem256_cbd.json
 trials: trial_kem
 	./trial_kem 1000 sparse
 	./trial_kem 2000 cbd
@@ -73,7 +81,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fip
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 trial_kem compress_test
+	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 trial_kem compress_test enum_toy32
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest

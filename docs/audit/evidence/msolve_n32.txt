@@ -1,0 +1,20 @@
+Initial seed for pseudo-random number generator is 1792102867
+
+--------------- INPUT DATA ---------------
+#variables                      32
+#equations                      35
+#invalid equations               0
+field characteristic            97
+homogeneous input?               0
+signature-based computation      0
+monomial order                 DRL
+basis hash table resetting     OFF
+linear algebra option            2
+initial hash table size     131072 (2^17)
+max pair selection             ALL
+reduce gb                        1
+#threads                        16
+info level                       1
+generate pbm files               0
+------------------------------------------
+n32 exit=137

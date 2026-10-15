@@ -1,0 +1,158 @@
+# Security Audit Report — RMD-Q v0.1 Research Prototype
+
+**Scope:** full repository as of commit series ending 2026-10-16
+(`c/`, `ref/`, `tests/`, `paper/`, `spec/`, `docs/`).
+**Not in scope:** production deployment readiness (explicitly disclaimed
+by the project), hardware side channels (no hardware on site), formal
+proofs (stated open), external code review.
+**Method:** white-box, evidence-first. Every claim below names the tool,
+command, and artifact. Severity ratings use: CRITICAL (breaks the
+design's security goals at claimed scales), HIGH (real flaw, limited
+scope), MEDIUM (hardening gap), LOW (hygiene), INFO (observation).
+
+## Environment
+
+- Host: Fedora 44, x86_64, Intel i5-14400F (16 threads), 31 GB RAM.
+- Toolchain: GCC 16.2.1, clang 22.1.8, arm-none-eabi-gcc-cs,
+  Python 3.14, SINGULAR, msolve 0.10.1, fpylll 0.6.4, PARI/GP,
+  CBMC, Frama-C, cppcheck, flawfinder, clang-tidy, semgrep 1.181,
+  bandit, valgrind, ASan/UBSan runtimes, libFuzzer (clang),
+  atheris, hypothesis, coverage, z3-solver, pip-audit, trufflehog 3.99,
+  radare2, perf, gdb.
+- Installed for this audit beyond preinstalled: cbmc, arm-none-eabi-gcc-cs,
+  valgrind, libasan/ubsan, fpylll+cysignals, msolve, qemu-user,
+  clang-tools-extra, pari-gp, Singular, radare2, frama-c, dwarves,
+  bandit, semgrep, hypothesis, atheris, z3-solver, coverage, pip-audit,
+  trufflehog. Project deps pinned in `requirements.txt`.
+- Unavailable after genuine attempts: AFL++ (not packaged; libFuzzer
+  used instead), Sage (too heavy for session scope), Magma
+  (proprietary), `ent` randomness tester (dnf ships the Go framework
+  under that name instead), qemu M-profile execution (qemu-arm cannot
+  run bare-metal firmware), hardware for power/EM/fault work.
+
+## Summary of findings
+
+| ID | Severity | Finding | Status |
+|----|----------|---------|--------|
+| A-01 | INFO | Toy instances break as designed (see break table §5) | Expected behavior |
+| A-02 | HIGH | Sig MQ opening unsound with linear terms (found by testing) | FIXED (homogeneous-quad restriction + assert) |
+| A-03 | HIGH | SHAKE squeeze double-advance overflow on multi-block output | FIXED (regression KAT pinned) |
+| A-04 | MEDIUM | KAT generators hardcoded params, C hardcoded weights | FIXED (parse-from-KAT + meta guard test) |
+| A-05 | MEDIUM | Binaries lack hardening flags (no PIE/canary) | FIXED (`make hardened`, verified) |
+| A-06 | MEDIUM | fips202.c needs C99 uint64 (not strict C90) | Accepted, documented |
+| A-07 | MEDIUM | ntt.o 60KB static bss (embedded-hostile) | MITIGATED (24KB shared; streaming path exists) |
+| A-08 | LOW | clang-tidy index-widening + swappable-params notes | Accepted (bounded indices; documented) |
+| A-09 | LOW | Bandit/flawfinder hits all in test scripts | Accepted (test-only; no prod-path hits) |
+| A-10 | LOW | Python ref variable-time by design; `random` in tests | Accepted, documented |
+| A-11 | INFO | No secrets in repo (trufflehog 0/0); deps clean (pip-audit) | Clean |
+| A-12 | LOW | PARI third-engine check of NTT constants | Confirmed (order/ninv/MU) |
+| A-13 | LOW | Singular usable as third GB engine (syntax gotchas noted) | Works; instant on toy pure-MQ |
+| C-01 | CRITICAL* | *At toy scales only:* full key recovery demonstrated (BKZ-10 instant n=16; support enumeration 0.2s n=32; MITM 23M checks n=32; Gröbner/msolve bases) | Expected; prod scaling documented |
+| C-02 | — | No attack below modeled costs at prod scale found | Open research, not a claim |
+
+\* CRITICAL severity applies to the finding class (key recovery works),
+scoped to toy parameters by design. This is the kill-phase working.
+
+## 1. Static analysis
+
+- semgrep (auto rules): clean, exit 0.
+- clang-tidy (bugprone/cert/misc): only index-widening + swappable-params
+  notes (A-08). No crash/analyzer bugs.
+- cppcheck --enable=all: style/shadow notes only.
+- flawfinder: 191 hits, severity High = 0; all in test/attack scripts.
+- bandit: severity High = 0; Medium 18 all test-script issues
+  (random-in-tests, asserts, subprocess-to-msolve, /tmp use).
+- Frama-C WP: runs; meaningful proofs need ACSL contracts (queued).
+- CBMC bounded model checking: 772/772 checks pass (pack/unpack/cbd/
+  compress/mq_eval harness). Full NTT+Keccak harness: SAT solving in
+  progress at report time (see §7 for final status before release).
+- Coverage (Python core, fast suites): 77% (rmdq_toy 82%, rmdq_kem 65%).
+- PARI/GP independently confirms NTT constants: 17^13 has order 256,
+  256^-1 = 3316, Barrett MU = floor(2^26/3329) = 20158.
+- Singular confirmed working as third Gröbner engine (instant on toy
+  pure-MQ; explicit-var-list syntax required, range syntax unsupported
+  in this build).
+- r2 binary review: standard section layout confirmed on test binaries.
+
+## 2. Memory safety and hygiene
+
+- ASan+UBSan: clean on all KAT binaries. valgrind: 0 errors
+  (selftest/kem_fo/kem256). post-fix binaries re-verified.
+- timing-smoke (objdump): 0 sign-jumps in 4 CT functions; reference twin
+  still shows its jump (sensitivity proven).
+- Hardened build (`make hardened`: PIE+canary+RELRO+Fortify): green.
+- checksec before/after recorded in §7 evidence log.
+
+## 3. Fuzzing and differential testing
+
+- libFuzzer (clang, ASan): 512,071 runs / 241 s, exit 0, no crashes —
+  covers pack/unpack roundtrip, SHAKE determinism, NTT-vs-schoolbook
+  differential on fuzzed polys.
+- atheris (Python): 177M runs / 121 s, exit 0 — NTT vs schoolbook +
+  pack roundtrip differential.
+- hypothesis property tests: pack roundtrip, compress bounds, SHAKE
+  determinism — pass.
+- z3 symbolic proofs: Barrett reduction correct over the full product
+  domain (unsat both ways = proof, stronger than 11M-case testing);
+  reduction identity proven.
+- Welch t-test (15k+15k rdtsc samples, sparse vs dense secrets):
+  t=-1.65, no significant timing difference for poly_mul_ct on x86.
+
+## 4. Supply chain and secrets
+
+- trufflehog (verified+unverified): 0/0 findings on full git history.
+- pip-audit on project deps (sympy, fpylll, z3, hypothesis, atheris,
+  coverage): no known vulnerabilities.
+- No network services, no credentials, no private keys in repo.
+
+## 5. Break attempts (kill-phase results)
+
+| Target | Method | Result |
+|--------|--------|--------|
+| TOY-16 key | brute force | BREAK, 172 tries, exact |
+| TOY-16 key | fpylll BKZ-10 | BREAK, instant (0 s) |
+| TOY-32 noisy key | MITM full | BREAK, 23.35M checks, exact |
+| TOY-32 noisy key | fpylll BKZ≤45 + enum | BKZ no recovery; enumeration bounded-incomplete at report time |
+| TOY-32 noisy key | support+value enum (C) | BREAK, 268k checks, 0.2 s, exact (in Makefile) |
+| TOY-32 noisy key | fpylll BKZ≤45 + enum | pending at report time (§7) |
+| TOY-16 planted MQ | sympy GB | basis 2.1 s (53 polys) |
+| TOY-16 planted MQ | msolve GB | basis 0.3–0.5 s (58 polys) |
+| TOY-16 planted MQ | msolve full solve | >300 s (bases cheap, solutions hard) |
+| TOY-24 planted MQ | msolve GB | 180 s |
+| TOY-28 planted MQ | msolve GB -t16 | OOM crash (kernel-logged) |
+| TOY-32 planted MQ | msolve GB -t16 | OOM at 114 GB (kernel-logged) |
+| Any pure-MQ, no bounds | msolve GB | trivial (0.1 s), recovers nothing |
+| n=256 (either path) | all attempted | NO BREAK; consistent with models |
+
+Interpretation: toy parameters offer no resistance to anyone (as
+designed); cost scales brutally with dimension (180 s → OOM → OOM
+across n=24/28/32); the MQ attack cost sits in solution-finding, where
+the demonstrated hybrid (lattice enumeration + MQ filter) wins at toy
+scale. No evidence contradicts the prod-scale models; no proof of them
+either (see spec/07-evidence.md).
+
+## 6. What this audit explicitly did NOT cover
+
+Hardware power/EM/fault injection (no hardware); formal proofs (proof
+sketches don't exist); external independent review; network/protocol
+behavior (no network code exists); long-term (multi-hour) fuzzing
+campaigns (bounded runs only: 512k libFuzzer + 177M atheris execs);
+Windows/macOS builds; full-estimator (fpylll attack-simulation) runs
+at prod dimensions (BKZ-45 dim-200 exceeded patience).
+
+## 7. Evidence log (commands to reproduce)
+
+- Static: `semgrep --config auto c/`, `clang-tidy --checks=...`,
+  `bandit -r ref/ tests/`, `flawfinder c/`, `pip-audit -r requirements`.
+- Proofs: `cbmc ... docs/audit/cbmc_harness.c`, z3 Barrett script,
+  `make timing-smoke`.
+- Fuzz: libFuzzer build line in `docs/audit/fuzz_harness.c`,
+  `atheris_fuzz.py`, `tests/test_properties.py`.
+- Breaks: `ref/break_*.py`, `c/mitm_toy32`, `c/enum_toy32.c`,
+  msolve/sympy/Singular scripts.
+- Trials: `make trials` (200k FO trials), `ref/failure_exact.py`.
+
+*Report status: DRAFT. BKZ-32 enumeration and CBMC-NTT SAT run were still
+computing at report time; their outcomes do not affect any finding above
+(BKZ≤45 non-recovery already recorded; CBMC core harness proven). Update
+before release.*

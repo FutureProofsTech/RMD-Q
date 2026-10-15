@@ -1,0 +1,2 @@
+HIT wt=4 match=1 (0.2s, 268147 checks)
+done: found=1 checked=268147 0.2s

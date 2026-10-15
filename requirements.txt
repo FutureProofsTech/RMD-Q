@@ -1,0 +1,14 @@
+# Runtime/analysis dependencies (pinned at audit time 2026-10-16)
+sympy==1.14.0
+fpylll==0.6.4
+cysignals==1.12.6
+z3-solver
+hypothesis
+atheris
+coverage
+bandit
+pip-audit
+# System tools (dnf, versions at audit time in REPORT.md):
+# msolve 0.10.1, SINGULAR, pari-gp, cbmc, frama-c, cppcheck, flawfinder,
+# clang 22.1.8 (libFuzzer), valgrind, arm-none-eabi-gcc-cs, semgrep 1.181,
+# radare2, trufflehog 3.99.2, qemu-user, ent(go-variant, unusable)

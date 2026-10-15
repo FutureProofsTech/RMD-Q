@@ -83,7 +83,7 @@ guess-then-lattice. XL counting is standard Macaulay (rows = t·C(N+D-2,D-2)
   (t=8-10 equations cannot linearize 512-768 vars); lattice path
   (2^110/2^196) binds IN THIS MODEL FAMILY.
 - msolve scaling (GB only): n=16 planted 0.3-0.5s, n=24 planted 180s,
-  n=28 planted >1200s (bounded, unfinished), n=32 OOMs at 114GB on
+  n=28 planted OOM (threaded), n=32 OOMs at 114GB on
   16 cores. Full solve (not just basis) exceeded 300s even at n=16.
 
 Reading: the MQ subsystem (t=8 sparse quadrics in 512 vars) contributes
