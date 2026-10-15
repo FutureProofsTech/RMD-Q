@@ -39,3 +39,4 @@ __pycache__/
 coverage.xml
 .frama-c/
 .hypothesis/
+c/enum_toy32
