@@ -55,6 +55,21 @@ def test_shake_deterministic_prop(seed):
     assert shake128(seed + b"\x00", 64) != shake128(seed + b"\x01", 64)
 
 
+@given(st.binary(min_size=2, max_size=2))
+@settings(max_examples=6, deadline=None)
+def test_fo_roundtrip_prop(mcore):
+    # FO encaps/decaps roundtrip over random 2-byte toy messages (n=16)
+    from rmdq_toy import Params
+    from rmdq_kem import kem_keygen, kem_encaps, kem_decaps
+    p = Params(n=16, q=97, k=1, eta=1, w=4, eta_e=1, t=2, m=4)
+    pk, sk = kem_keygen(p, b"PROP-A-00000000", b"PROP-P-00000000",
+                        b"PROP-S-00000000")
+    m = (mcore + b"\x00" * 32)[:32]
+    K, ct, _ = kem_encaps(pk, p, m32=m)
+    K2, ok = kem_decaps(sk, ct, p)
+    assert ok and K2 == K
+
+
 if __name__ == "__main__":
     test_pack_roundtrip_prop()
     print("pack prop ok")
@@ -62,4 +77,6 @@ if __name__ == "__main__":
     print("compress prop ok")
     test_shake_deterministic_prop()
     print("shake prop ok")
+    test_fo_roundtrip_prop()
+    print("fo prop ok")
     print("HYPOTHESIS PROPS PASSED")

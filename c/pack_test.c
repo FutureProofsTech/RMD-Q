@@ -17,10 +17,13 @@ int main(int argc, char **argv) {
     if (argc != 2) { printf("usage: pack_test kat.json\n"); return 2; }
     f = fopen(argv[1], "rb");
     if (!f) { printf("FAIL open\n"); return 1; }
-    fseek(f, 0, SEEK_END); len = ftell(f); fseek(f, 0, SEEK_SET);
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); printf("FAIL seek\n"); return 1; }
+    len = ftell(f);
+    if (len <= 0 || len > (1 << 24)) { fclose(f); printf("FAIL size\n"); return 1; }
+    fseek(f, 0, SEEK_SET);
     js = (char *)malloc((size_t)len + 1);
-    if (!js) return 1;
-    if (fread(js, 1, (size_t)len, f) != (size_t)len) return 1;
+    if (!js) { fclose(f); return 1; }
+    if (fread(js, 1, (size_t)len, f) != (size_t)len) { free(js); fclose(f); return 1; }
     js[len] = 0; fclose(f);
 
     p = js;

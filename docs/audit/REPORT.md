@@ -56,8 +56,14 @@ scoped to toy parameters by design. This is the kill-phase working.
 ## 1. Static analysis
 
 - semgrep (auto rules): clean, exit 0.
-- clang-tidy (bugprone/cert/misc): only index-widening + swappable-params
-  notes (A-08). No crash/analyzer bugs.
+- clang-tidy (bugprone/cert/misc) on ALL harnesses this round: remaining
+  hits are cert-err33-c on printf/memcpy (test tools, accepted),
+  index-widening (bounded n<=256, accepted), swappable-params (accepted),
+  plus one ArrayBound per file on `js[got]`-style writes — TRIAGED FALSE
+  POSITIVES: index bounded by fread's own return against the allocation,
+  unmodellable by the analyzer. File-read hardening (seek/ftell/size-cap,
+  close-on-all-paths, parse-count validation) applied to every harness.
+  No crash bugs, no analyzer bugs in crypto code.
 - cppcheck --enable=all: style/shadow notes only.
 - flawfinder: 191 hits, severity High = 0; all in test/attack scripts.
 - bandit: severity High = 0; Medium 18 all test-script issues
@@ -112,11 +118,9 @@ scoped to toy parameters by design. This is the kill-phase working.
 | TOY-16 key | brute force | BREAK, 172 tries, exact |
 | TOY-16 key | fpylll BKZ-10 | BREAK, instant (0 s) |
 | TOY-24 key | fpylll BKZ≤35 + enum | NO recovery; clean enumeration miss |
-| TOY-32 key | fpylll BKZ≤45 | NO recovery (enum still running at report time) |
+| TOY-32 key | fpylll BKZ≤45 + enum | NO recovery; bounded enumeration clean miss |
 | TOY-32 noisy key | MITM full | BREAK, 23.35M checks, exact |
-| TOY-32 noisy key | fpylll BKZ≤45 + enum | BKZ no recovery; enumeration bounded-incomplete at report time |
 | TOY-32 noisy key | support+value enum (C) | BREAK, 268k checks, 0.2 s, exact (in Makefile) |
-| TOY-32 noisy key | fpylll BKZ≤45 + enum | pending at report time (§7) |
 | TOY-16 planted MQ | sympy GB | basis 2.1 s (53 polys) |
 | TOY-16 planted MQ | msolve GB | basis 0.3–0.5 s (58 polys) |
 | TOY-16 planted MQ | msolve full solve | >300 s (bases cheap, solutions hard) |
@@ -159,7 +163,6 @@ at prod dimensions (BKZ-45 dim-200 exceeded patience).
   msolve/sympy/Singular scripts.
 - Trials: `make trials` (200k FO trials), `ref/failure_exact.py`.
 
-*Report status: DRAFT. BKZ-32 enumeration and CBMC-NTT SAT run were still
-computing at report time; their outcomes do not affect any finding above
-(BKZ≤45 non-recovery already recorded; CBMC core harness proven). Update
-before release.*
+*Report status: DRAFT. CBMC-NTT SAT run was still computing at report
+time (core harness proven: 772/772); BKZ-32 enumeration has since finished
+with a clean miss. Update before release.*

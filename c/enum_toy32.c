@@ -45,17 +45,29 @@ int main(int argc, char **argv) {
     if (argc != 2) { printf("usage: enum_toy32 kat.json\n"); return 2; }
     f = fopen(argv[1], "rb");
     if (!f) return 1;
-    fseek(f, 0, SEEK_END); len = ftell(f); fseek(f, 0, SEEK_SET);
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); printf("FAIL seek\n"); return 1; }
+    len = ftell(f);
+    if (len <= 0 || len > (1 << 24)) { fclose(f); printf("FAIL size\n"); return 1; }
+    fseek(f, 0, SEEK_SET);
     js = (char *)malloc((size_t)len + 1);
-    if (!js) return 1;
-    if (fread(js, 1, (size_t)len, f) != (size_t)len) return 1;
+    if (!js) { fclose(f); return 1; }
+    if (fread(js, 1, (size_t)len, f) != (size_t)len) { free(js); fclose(f); return 1; }
     js[len] = 0; fclose(f);
-    getints(js, "A_flat", A, 32);
-    getints(js, "b", b, 32);
-    getints(js, "s_true", Strue, 32);
+    if (getints(js, "A_flat", A, 32) != 32 ||
+        getints(js, "b", b, 32) != 32 ||
+        getints(js, "s_true", Strue, 32) != 32) {
+        free(js);
+        printf("FAIL parse\n");
+        return 1;
+    }
     NT = getints(js, "P_triples", Ptri, 512*3);
     NO = getints(js, "P_off", Poff, 8);
     NL = getints(js, "P_len", Plen, 8);
+    if (NT <= 0 || NO <= 0 || NL <= 0 || NO > 8 || NL > 8) {
+        free(js);
+        printf("FAIL parse MQ\n");
+        return 1;
+    }
     free(js);
 
     /*Mq eval params: t=3 implicit via Plen[0..2]; use rmdq_mq_eval directly */

@@ -85,20 +85,34 @@ int main(int argc, char **argv) {
     if (argc != 2) { printf("usage: kem256 kat.json\n"); return 2; }
     f = fopen(argv[1], "rb");
     if (!f) { printf("FAIL open\n"); return 1; }
-    fseek(f, 0, SEEK_END); len = ftell(f); fseek(f, 0, SEEK_SET);
-    js = (char *)malloc((size_t)len + 1);
-    if (!js) return 1;
-    if (fread(js, 1, (size_t)len, f) != (size_t)len) return 1;
-    js[len] = 0; fclose(f);
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); printf("FAIL seek\n"); return 1; }
+    len = ftell(f);
+    if (len <= 0 || len > (1 << 24)) { fclose(f); printf("FAIL size\n"); return 1; }
+    fseek(f, 0, SEEK_SET);
+    {
+        /* validated once: index by bytes actually read (<= allocation),
+         * airtight for humans and analyzers alike */
+        size_t ulen = (size_t)len, got;
+        js = (char *)malloc(ulen + 1);
+        if (!js) { fclose(f); return 1; }
+        got = fread(js, 1, ulen, f);
+        fclose(f);
+        if (got != ulen) { free(js); return 1; }
+        js[got] = 0;
+    }
 
     extract_hex(js, "seed_A_hex", seed_A, 64);
     extract_hex(js, "m_hex", m32, 32);
-    extract_ints(js, "A_flat", A, 4*N);
-    extract_ints(js, "b_flat", b, 2*N);
-    extract_ints(js, "s_flat", s, 2*N);
-    extract_ints(js, "e_flat", e, 2*N);
-    extract_ints(js, "u_flat", u, 2*N);
-    extract_ints(js, "v", v, N);
+    if (extract_ints(js, "A_flat", A, 4*N) != 4*N ||
+        extract_ints(js, "b_flat", b, 2*N) != 2*N ||
+        extract_ints(js, "s_flat", s, 2*N) != 2*N ||
+        extract_ints(js, "e_flat", e, 2*N) != 2*N ||
+        extract_ints(js, "u_flat", u, 2*N) != 2*N ||
+        extract_ints(js, "v", v, N) != N) {
+        free(js);
+        printf("FAIL parse\n");
+        return 1;
+    }
     /* sampling params from KAT (no hardcoding: wt changes must flow through) */
     {
         int _e = extract_int(js, "eta");
