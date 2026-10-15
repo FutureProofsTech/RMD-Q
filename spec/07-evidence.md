@@ -10,7 +10,7 @@ must resolve before the corresponding claim upgrades.
 | C3 | Toy breakability (02) | brute/MITM/LLL/Gröbner/msolve at calibrated scales | DONE (ongoing: harder engines welcome) |
 | C4 | Hygiene (00) | ASan/UBSan/valgrind/M4/strict/analyzer/smoke; cross-impl KATs | DONE (re-run per change via `run_all.sh`) |
 | C5 | Relative lattice estimates (02) | `ref/estimate_security.py` + fpylll 0.3% check | PARTIAL: N=768 optimism 20 bits; full-estimator cross-check queued |
-| N2 | Reductions | — | BLOCKING: no proof sketches exist |
+| N2 | Reductions | FO sketch with game hops (docs/10); spreadness computed | BLOCKING: GAP-3/4, Sig proofs |
 | N3a | Planted-MQ hardness | uniformity stats; n=16 fall / n=32+ stall; msolve curve | BLOCKING: needs degree-of-regularity study + stronger engines |
 | N3b | Joint lattice+MQ | XL model (lattice binds in-model); joint demo at toy | BLOCKING: planted-structure-specific attacks unmodeled |
 | N3c | Hybrid/hints/BKW | guessing optimum g=0; enumeration validated; perfect-hints curve | BLOCKING: hints-variants, BKW, quantum-walk unmodeled |

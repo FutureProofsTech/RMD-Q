@@ -52,8 +52,7 @@ hardened:
 	/tmp/hd_kem256 ../tests/kat_kem256_cbd.json
 trials: trial_kem
 	./trial_kem 1000 sparse
-	./trial_kem 2000 cbd
-no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fips202.c fips202.h kem256.c cbd_test.c pack_test.c barrett_test.c
+	./trial_kem 2000 cbdno-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fips202.c fips202.h kem256.c cbd_test.c pack_test.c barrett_test.c
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_selftest selftest.c rmdq.c ntt.c
 	/tmp/nl_selftest
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem_fo kem_fo.c rmdq.c fips202.c

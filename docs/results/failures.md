@@ -25,6 +25,7 @@ numbers above are current.
 |-------|--------|----------|--------------|
 | Sparse, n=256 | 100,000 | 0 | ≈2⁻¹⁵ |
 | CBD, n=256 | 100,000 | 0 | ≈2⁻¹⁵ |
+| CBD + compressed (10,5) | 100,000 | 0 | ≈2⁻¹⁵ |
 
 Trials catch systematic bugs (which would show up fast); the analytic
 distributions carry the rate argument. Both recorded honestly.

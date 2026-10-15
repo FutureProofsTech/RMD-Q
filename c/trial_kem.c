@@ -39,15 +39,17 @@ static void expand_A(int *A, const unsigned char *seed) {
 
 int main(int argc, char **argv) {
     int T, cbd, trial, fails = 0;
+    int du = 0, dv = 0; /* 0 = uncompressed wire */
     rmdq_params pp;
     clock_t t0;
     static int A[4*N], s[2*N], e[2*N], b[2*N];
     static int r[2*N], e1[2*N], e2[N];
     static unsigned char seed[16], coins[32], m32[32];
 
-    if (argc != 3) { printf("usage: trial_kem <n> <sparse|cbd>\n"); return 2; }
+    if (argc < 3) { printf("usage: trial_kem <n> <sparse|cbd> [du dv]\n"); return 2; }
     T = atoi(argv[1]);
     cbd = (strcmp(argv[2], "cbd") == 0);
+    if (argc >= 5) { du = atoi(argv[3]); dv = atoi(argv[4]); }
     if (T <= 0) return 2;
     pp.n = N; pp.q = Q; pp.k = K;
     srand(0xC0FFEE);
@@ -145,6 +147,16 @@ int main(int argc, char **argv) {
                     vv[i] = t;
                 }
             }
+            /* optional compression roundtrip on the wire (Kyber-style) */
+            if (du > 0) {
+                static int cu[2*N], cv[N];
+                for (i = 0; i < 2 * N; i += N) {
+                    rmdq_compress(uu + i, N, du, Q, cu + i);
+                    rmdq_decompress(cu + i, N, du, Q, uu + i);
+                }
+                rmdq_compress(vv, N, dv, Q, cv);
+                rmdq_decompress(cv, N, dv, Q, vv);
+            }
             /* decaps */
             {
                 int p1[N], p2[N];
@@ -170,8 +182,8 @@ int main(int argc, char **argv) {
     }
     {
         double secs = (double)(clock() - t0) / CLOCKS_PER_SEC;
-        printf("%s trials=%d fails=%d (%.2f ms/trial)\n",
-               cbd ? "cbd" : "sparse", T, fails, secs * 1000.0 / T);
+        printf("%s trials=%d fails=%d du=%d dv=%d (%.2f ms/trial)\n",
+               cbd ? "cbd" : "sparse", T, fails, du, dv, secs * 1000.0 / T);
         if (fails == 0) {
             double logup = 0.0 - 0.0;
             double up = 1.0;

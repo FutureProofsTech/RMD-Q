@@ -39,8 +39,14 @@
    same-N reference IN-MODEL. Exact failure distributions computed
    (uncompressed 2^-910..2^-512; compressed (10,5) 2^-268.6, (10,4)
    2^-235.4 — all far under the 2^-138 bar). wt ALIGNED to 192 (0 failures
-   re-measured). BLOCKING for Cats: hybrid hints-variants/BKW/quantum-walk,
-   C-speed failure trials, MQ rationale, planted kill-phase clean.
+   re-measured). FO proof sketch written (docs/10): GAP-1 game hops
+   spelled out, GAP-2 spreadness CLOSED (gamma >= 255 analytic +
+   500/500 distinct measured). Sig tau=39 works end-to-end at n=256
+   (measured slack 64, 2x margin). Dual-advantage formula validated
+   end-to-end via fpylll (within ~1 bit, conservative). 100k
+   compressed (10,5) C trials: 0 failures.
+   BLOCKING for Cats: hybrid hints-variants/BKW/quantum-walk, MQ
+   rationale, planted kill-phase clean, GAP-3/4, Sig prod analysis.
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors
    (selftest/kem_fo/kem256), M4 `-Werror` clean (rmdq 1550B + fips202

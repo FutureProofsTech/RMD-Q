@@ -14,18 +14,21 @@ from rmdq_toy import Params, keygen, mat_vec_mul, poly_add, poly_sub, poly_mul_n
 from rmdq_sig import _pk_hash, _serialize_poly, _linear_opening, _poly_scalar_mul
 
 def sample_poly_challenge(seed: bytes, n: int, tau: int, q: int):
-    """Deterministic sparse poly: tau positions +-1 from SHAKE stream (toy)."""
+    """Deterministic sparse poly: tau distinct positions +-1 from SHAKE stream.
+    Refills as needed (correct for large tau, unlike the first version which
+    could return short challenges -- fixed 2026-10-16, caught by tau=39 test)."""
     buf = shake128(b"\x02sig-cpoly" + seed, 64)
     # choose tau distinct positions + signs from stream
     pos, signs, i = [], [], 0
     used = set()
-    while len(pos) < tau and i + 2 <= len(buf):
+    while len(pos) < tau:
+        if i + 2 > len(buf):
+            buf += shake128(buf + bytes([len(pos), len(buf) & 0xFF]), 64)
+            continue
         p = buf[i] % n
         s = 1 if buf[i + 1] % 2 == 0 else q - 1
         i += 2
         if p in used:
-            if i + 2 > len(buf):
-                buf += shake128(buf + bytes([len(pos)]), 32)
             continue
         used.add(p)
         pos.append(p)
@@ -35,15 +38,14 @@ def sample_poly_challenge(seed: bytes, n: int, tau: int, q: int):
         c[p_] = s_
     return c
 
-def challenge_scalars(mu, w_vec, py, q):
+def challenge_scalars(mu, w_vec, py, q, tau=2):
     # c_poly from hash, c_scalar bound to it (so both parts commit to same Fiat-Shamir hash)
     c_poly_seed = shake256(b"\x02sig-cpoly-hash" + mu + b"".join(_serialize_poly(p) for p in w_vec), 32)
-    # tau=2 toy
-    c_poly = sample_poly_challenge(c_poly_seed, len(w_vec[0]), 2, q)
+    c_poly = sample_poly_challenge(c_poly_seed, len(w_vec[0]), tau, q)
     c_scalar = (int.from_bytes(shake256(b"\x02sig-cscal" + c_poly_seed, 2), "little") % 2) + 1
     return c_poly, c_scalar, c_poly_seed
 
-def sig_sign_v1(sk, msg: bytes, params: Params, gamma=6, max_tries=50):
+def sig_sign_v1(sk, msg: bytes, params: Params, gamma=6, max_tries=50, tau=2):
     A, P = sk["pk"]["A"], sk["pk"]["P"]
     s_flat = flatten(sk["s"])
     mu = shake256(b"\x02sig-mu" + sk["pk_hash"] + msg, 32)
@@ -55,13 +57,17 @@ def sig_sign_v1(sk, msg: bytes, params: Params, gamma=6, max_tries=50):
         y_flat = flatten(y)
         w = mat_vec_mul(A, y, params.q)
         py = eval_mq(P, y_flat, params.q)
-        c_poly, c_scalar, c_seed = challenge_scalars(mu, w, py, params.q)
+        c_poly, c_scalar, c_seed = challenge_scalars(mu, w, py, params.q, tau)
         # lattice opening: z_lat = y + c_poly*s
         z_lat = []
         for yi, si in zip(y, sk["s"]):
             cs = poly_mul_negacyclic(c_poly, si, params.q)
             z_lat.append(poly_add(yi, cs, params.q))
-        if any(norm_inf_poly(zi, params.q) > gamma + 4 for zi in z_lat):
+        # rejection on integer-scale bounds (vacuous mod q at large gamma;
+        # recorded in sig for the verifier, mirroring v0 z_bound practice)
+        zb_lat = gamma + tau * params.eta
+        zb_mq = gamma + 2 * params.eta
+        if any(norm_inf_poly(zi, params.q) > zb_lat for zi in z_lat):
             continue
         # MQ opening: z_mq = y + c_scalar*s (scalar => linearization exact)
         z_mq = [poly_add(yi, _poly_scalar_mul(si, c_scalar, params.q), params.q) for yi, si in zip(y, sk["s"])]
@@ -72,9 +78,11 @@ def sig_sign_v1(sk, msg: bytes, params: Params, gamma=6, max_tries=50):
         return {"c_poly": c_poly, "c_scalar": c_scalar, "c_seed": c_seed,
                 "z_lat": z_lat, "z_mq": z_mq, "h": h, "w": w, "py": py,
                 "y": y, "gamma": gamma,
+                "z_lat_bound": gamma + tau * params.eta,
+                "z_mq_bound": gamma + 2 * params.eta,
                 "attempt": attempt, "mu": mu}
 
-def sig_verify_v1(pk, msg: bytes, sig, params: Params, slack=8):
+def sig_verify_v1(pk, msg: bytes, sig, params: Params, slack=8, tau=2):
     from rmdq_toy import poly_sub
     A, P = pk["A"], pk["P"]
     from rmdq_sig import _pk_hash
@@ -84,10 +92,10 @@ def sig_verify_v1(pk, msg: bytes, sig, params: Params, slack=8):
         return False, "mu"
     c_poly, c_scalar = sig["c_poly"], sig["c_scalar"]
     z_lat, z_mq, h, w, py = sig["z_lat"], sig["z_mq"], sig["h"], sig["w"], sig["py"]
-    if sum(1 for x in c_poly if x) != 2:
+    if sum(1 for x in c_poly if x) != tau:
         return False, "c_poly weight"
     # recompute challenge binding
-    c_poly2, c_scalar2, _ = challenge_scalars(mu, w, py, params.q)
+    c_poly2, c_scalar2, _ = challenge_scalars(mu, w, py, params.q, tau)
     if c_poly2 != c_poly or c_scalar2 != c_scalar:
         return False, "challenge binding"
     # lattice via z_lat/c_poly: A*z_lat - c_poly*b ~= w
@@ -101,8 +109,9 @@ def sig_verify_v1(pk, msg: bytes, sig, params: Params, slack=8):
     pz = eval_mq(P, flatten(z_mq), params.q)
     if pz != [(py_j + c_scalar * h_j) % params.q for py_j, h_j in zip(py, h)]:
         return False, "MQ"
-    # bound z_mq as well
-    if any(norm_inf_poly(zi, params.q) > gamma_bound(params) for zi in z_mq):
+    # bound z_mq as well (recorded bound, override-ready like v0)
+    zb_mq = sig.get("z_mq_bound", gamma_bound(params))
+    if any(norm_inf_poly(zi, params.q) > zb_mq for zi in z_mq):
         return False, "z_mq bound"
     return True, "ok"
 

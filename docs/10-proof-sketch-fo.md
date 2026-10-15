@@ -19,13 +19,20 @@ modular Fujisaki-Okamoto analysis of Hofheinz-Hövelmanns-Kiltz (HHK).
 
 ## 1. Proof outline (HHK modular steps instantiated)
 
-1. **CPA-PKE is IND-CPA under Decision-RMD-Q** [GAP-1: hand argument only].
-   Standard: b pseudorandom hides s (decision instance directly); then
-   (u,v) is a fresh decision instance under pk. Tightness: same advantage.
-   Note: the MQ component P plays NO role in CPA (public, independent of
-   m, coins) — it neither helps nor hurts this step; it binds the KEY
-   (domain separation across primitives sharing s).
-2. **CPA-PKE has injective coins / spreadness** [GAP-2: unmeasured].
+1. **CPA-PKE is IND-CPA under Decision-RMD-Q** [GAP-1: game hops written
+   out below; reduction is to the CONJECTURED assumption, not a proof of it].
+   Game 0: real IND-CPA game. Game 1: replace pk component `b = A*s+e`
+   with uniform `u` (gap = Decision-RMD-Q advantage: `(A,b)` vs uniform
+   given public `P` -- no gap contribution from P). Game 2: with uniform
+   `b`, the challenge `(u0 = A^T*r+e1, v0 = b^T*r+e2+m_b)` is a fresh
+   decision instance under secret `r` (gap = Decision-RMD-Q again); `v0`
+   is then a uniform mask independent of `m_b` (up to decode error delta).
+   Total: Adv_IND-CPA <= 2*Adv_Decision-RMDQ + delta. Tightness factor 2,
+   no hybrid loss. The MQ component plays NO role in CPA; it binds the KEY
+   across primitives sharing `s` (domain separation, not a reduction step).
+2. **CPA-PKE has injective coins / spreadness** [GAP-2: CLOSED this round
+   -- ref/spreadness.py: analytic gamma >= 255 bits (balls-in-bins, ROM),
+   500/500 distinct ciphertexts empirically].
    HHK needs ciphertext min-entropy over coins (so re-encryption check is
    meaningful) and correctness error delta small (measured: yes).
    Spreadness gamma must be quantified from (r,e1,e2) min-entropy.
@@ -40,8 +47,8 @@ modular Fujisaki-Okamoto analysis of Hofheinz-Hövelmanns-Kiltz (HHK).
 
 ## 2. What would close each gap
 
-- GAP-1: written game hops (2 pages, mechanical given the assumption).
-- GAP-2: min-entropy computation from CBD/sparse sampler + KAT vectors.
+- GAP-1: game hops written above (mechanical given the assumption).
+- GAP-2: CLOSED (spreadness computed + measured).
 - GAP-3: line-by-line HHK instantiation check (1-2 days careful work).
 - GAP-4: plug QROM loss bounds into docs/08 margins.
 
