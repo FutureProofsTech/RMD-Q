@@ -297,10 +297,11 @@ scalar challenge at toy scale (n=16 sign/verify plus tamper rejection in
 Python and byte-exact in C). The production track (v2) is implemented and
 measured: Fiat-Shamir with uniform masking (zero aborts, deterministic or
 hedged), $\tau=39/49/60$ challenges, dual opening, full-transcript
-verification with slack $8\tau$ and exact MQ identity --- n=256
+verification with exact MQ identity and hint-recovered commitments (v3:
+$\approx$1.73/2.57/3.43\,KB wires, ahead of ML-DSA-44/65/87's
+2.42/3.31/4.63\,KB at every level) --- n=256
 sign/verify in 0.02\,s per side in Python, byte-exact C verification at
-all three sets, wire size $\approx$2.36\,KB at $k=2$ (below ML-DSA-44's
-2420\,B). Unspecified: the formal proof sketch, n=256 C \emph{signing},
+all three sets. Unspecified: the formal proof sketch, n=256 C \emph{signing},
 rounded-commitment compression, and any security claim. The linear-term
 soundness defect and its fix are
 documented in Section~\ref{sec:homog}.

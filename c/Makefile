@@ -1,32 +1,41 @@
 CC=gcc
 CFLAGS=-std=c90 -Wall -Wextra -O2 -Werror
+# AVX2 backend (x86_64 only): ntt_avx2.c joins NTT consumers; ntt.h selects
+# the avx2 twins when __AVX2__ is defined. Other platforms: empty.
+UNAME_M := $(shell uname -m)
+ifeq ($(UNAME_M),x86_64)
+AVX2SRC = ntt_avx2.c
+CFLAGS += -mavx2
+else
+AVX2SRC =
+endif
 all: selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
-selftest: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h
-	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c
+selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
+	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 fips202_test: fips202_test.c fips202.c fips202.h
 	$(CC) $(CFLAGS) -o fips202_test fips202_test.c fips202.c
 kem_toy: kem_toy.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o kem_toy kem_toy.c rmdq.c fips202.c
 kem_fo: kem_fo.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o kem_fo kem_fo.c rmdq.c fips202.c
-kem256: kem256.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -o kem256 kem256.c rmdq.c ntt.c fips202.c
-kem768: kem256.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=3 -o kem768 kem256.c rmdq.c ntt.c fips202.c
-kem1024: kem256.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=4 -o kem1024 kem256.c rmdq.c ntt.c fips202.c
+kem256: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -o kem256 kem256.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+kem768: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=3 -o kem768 kem256.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+kem1024: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=4 -o kem1024 kem256.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 test768: kem768
 	./kem768 ../tests/kat_kem768.json
 	./kem768 ../tests/kat_kem768_cbd.json
 test1024: kem1024
 	./kem1024 ../tests/kat_kem1024.json
 	./kem1024 ../tests/kat_kem1024_cbd.json
-sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=2 -o sigprod512 sig_prod.c rmdq.c ntt.c fips202.c
-sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=3 -o sigprod768 sig_prod.c rmdq.c ntt.c fips202.c
-sigprod1024: sig_prod.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=4 -o sigprod1024 sig_prod.c rmdq.c ntt.c fips202.c
+sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=2 -o sigprod512 sig_prod.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=3 -o sigprod768 sig_prod.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+sigprod1024: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=4 -o sigprod1024 sig_prod.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 test-sigprod: sigprod512 sigprod768 sigprod1024
 	./sigprod512 ../tests/kat_sigprod_512.json
 	./sigprod768 ../tests/kat_sigprod_768.json
@@ -35,16 +44,16 @@ sig_v1: sig_v1.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o sig_v1 sig_v1.c rmdq.c fips202.c
 mitm_toy32: mitm_toy32.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_stream -o mitm_toy32 mitm_toy32.c rmdq.c
-bench: bench.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h
-	$(CC) $(CFLAGS) -o bench bench.c rmdq.c ntt.c
+bench: bench.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
+	$(CC) $(CFLAGS) -o bench bench.c rmdq.c ntt.c $(AVX2SRC)
 pack_test: pack_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o pack_test pack_test.c rmdq.c
 cbd_test: cbd_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o cbd_test cbd_test.c rmdq.c
 barrett_test: barrett_test.c ntt_tables.h
 	$(CC) $(CFLAGS) -o barrett_test barrett_test.c
-trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c fips202.c -lm
+trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c $(AVX2SRC) fips202.c -lm
 compress_test: compress_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o compress_test compress_test.c rmdq.c
 test: selftest fips202_test kem_toy kem_fo sig_v1 pack_test cbd_test barrett_test
@@ -102,7 +111,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fip
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 trial_kem compress_test enum_toy32
+	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test trial_kem compress_test enum_toy32
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest

@@ -73,12 +73,28 @@ def test_prod_256():
     okt, whyt = sig_verify_prod(pk, msg, sigt, p)
     assert not okt, f"tampered z_lat must fail (got {whyt})"
     print("z_lat tamper correctly rejected")
+    # hint tampers: drop a hint, flip a sign, break canonicality
+    if sig["hints"]:
+        s1 = dict(sig); s1["hints"] = sig["hints"][1:]
+        okh, _ = sig_verify_prod(pk, msg, s1, p)
+        assert not okh, "dropped hint must fail"
+        pos, sgn = sig["hints"][0]
+        s2 = dict(sig); s2["hints"] = [(pos, -sgn)] + sig["hints"][1:]
+        okh2, _ = sig_verify_prod(pk, msg, s2, p)
+        assert not okh2, "flipped hint must fail"
+        s3 = dict(sig); s3["hints"] = list(reversed(sig["hints"]))
+        okh3, whyh3 = sig_verify_prod(pk, msg, s3, p)
+        assert not okh3, f"non-canonical hints must fail (got {whyh3})"
+        print("hint tampers correctly rejected")
+    else:
+        print("note: zero hints this transcript (skip hint tampers)")
     # residual measurement: ||c*e|| over the transcript justifies slack=8*tau
     ce = [poly_mul_negacyclic(sig["c_poly"], ei, p.q) for ei in sk["e"]]
     rmax = max(norm_inf_poly(c, p.q) for c in ce)
     print(f"max ||c*e|| = {rmax} vs slack {8 * sig['tau']}")
     assert rmax <= 8 * sig["tau"], "slack covers honest residual"
     print(f"sig wire estimate: {sig_size_bytes(sig, p)}B")
+    print(f"hints: {len(sig['hints'])} (rate {len(sig['hints']) / (p.k * p.n):.3f})")
     print("prod 256 sign/verify/determinism/hedge ok")
 
 

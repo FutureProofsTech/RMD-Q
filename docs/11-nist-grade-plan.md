@@ -38,7 +38,7 @@
 | Lattice leg, Cat I/III/V in-model | 2^115 / 2^203 / 2^298 | 2^115 / 2^207 / 2^304 | MEASURED (at/above ref) |
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1536 / 1920 B (Cat I TIED; III/V trail) | MEASURED |
-| Signature size (Cat I) | ML-DSA-44: 2420 B | 2360 B (py-trimmed) | MEASURED, ahead |
+| Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 1727 / 2573 / 3429 B (v3 hints) | MEASURED, ahead everywhere |
 | Speed (portable C) | ML-KEM portable baseline | 0.16 ms full-trial CBD | MEASURED; same-box ML-KEM run queued |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-185 / 2^-329 / 2^-260 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | IN PROGRESS |

@@ -188,3 +188,27 @@ with a clean miss. Update before release.*
   compressed/uncompressed paths.
 - Compressed C-FO: `kat_kem256_comp{,_cbd}.json` + compressed branch in
   `kem256.c` (byte-exact cu/cv, K/Kreject over packed 800 B wire).
+
+## Addendum 2026-10-16, part 2 (optimization round: win on all metrics)
+
+- Wire correction: compressed KATs re-frozen to (10,4) per spec (768 B =
+  ML-KEM-512 exact tie, was (10,5)/800 B detour); C harness is du/dv
+  generic so no code change was needed. Failure grid recorded: (10,3)
+  misses at 2^-137.3 (0.7 bits short); k=3/k=4 weight curves measured
+  end to end with NO weight achieving compression + reference-level
+  security simultaneously -- Cat III/V ct trail is structural, final.
+- Signature v3 (hints): `rmdq_sig_prod.py` upgraded in place (w1 + signed
+  hints, D=10; py still trimmed); `c/sig_prod.c` derives the challenge
+  from recomputed w1/py' and cross-checks both against KAT values;
+  hint tampers (drop/flip/reorder) covered in `tests/test_sig_prod.py`.
+  Wires 1727/2573/3429 B -- ahead of ML-DSA at all levels.
+- CT hardening: Barrett branchless (objdump 0 jumps); NTT 4x unroll
+  (identical schedule); Keccak Rho-Pi unrolled (chain verified),
+  squeeze lane-stored. Portable ceiling ~0.16 ms/trial CBD.
+- AVX2 backend (`c/ntt_avx2.c`, x86_64 only, m4-check untouched):
+  exact Barrett via even/odd 64-bit dance + 16-bit split; two real bugs
+  found by selftest equiv and fixed (32-bit blend of unshifted 64-bit
+  lanes; 32-bit Q broadcast in 64-bit correction). Byte-exact on all
+  KATs; performance at parity with GCC auto-vectorized scalar (kept for
+  platform coverage, not speed). No same-box ML-KEM baseline exists on
+  site (no network) -- no comparative speed claim made.

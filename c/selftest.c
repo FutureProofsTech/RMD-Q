@@ -153,6 +153,41 @@ int main(void) {
         for (t = 0; t < 2*256; t++) if (o1[t] != o2[t]) { bad = 1; break; }
         CHECK(!bad, "ntt matvec ct equiv");
     }
+#ifdef __AVX2__
+    /* AVX2 twins byte-exact vs scalar ct (multiple LCG seeds incl. edge values) */
+    {
+        static int x[256], f1[256], f2[256], g1[256], g2[256];
+        static int A[4*256], s[2*256], o1[2*256], o2[2*256];
+        rmdq_params p2;
+        unsigned s2 = 777;
+        int t, bad = 0, trial;
+        p2.n = 256; p2.q = 3329; p2.k = 2;
+        for (trial = 0; trial < 4; trial++) {
+            for (t = 0; t < 256; t++) { s2 = s2 * 1103515245u + 12345u; x[t] = (int)((s2 >> 8) % 3329u); }
+            x[trial * 64 % 256] = 0;
+            x[(trial * 64 + 1) % 256] = 3328;
+            for (t = 0; t < 256; t++) { f1[t] = x[t]; f2[t] = x[t]; }
+            rmdq_ntt_fwd_ct(f1);
+            rmdq_ntt_fwd_avx2(f2);
+            for (t = 0; t < 256; t++) if (f1[t] != f2[t]) { bad = 1; break; }
+            for (t = 0; t < 256; t++) { g1[t] = f1[t]; g2[t] = f2[t]; }
+            rmdq_ntt_inv_ct(g1);
+            rmdq_ntt_inv_avx2(g2);
+            for (t = 0; t < 256; t++) if (g1[t] != g2[t] || g1[t] != x[t]) { bad = 1; break; }
+        }
+        CHECK(!bad, "avx2 fwd/inv equiv");
+        for (t = 0; t < 4*256; t++) { s2 = s2 * 1103515245u + 12345u; A[t] = (int)((s2 >> 8) % 3329u); }
+        for (t = 0; t < 2*256; t++) { s2 = s2 * 1103515245u + 12345u; s[t] = (int)((s2 >> 8) % 3329u); }
+        rmdq_mat_vec_mul_ntt_ct(A, s, o1, &p2);
+        rmdq_mat_vec_mul_ntt_avx2(A, s, o2, &p2);
+        for (t = 0; t < 2*256; t++) if (o1[t] != o2[t]) { bad = 1; break; }
+        CHECK(!bad, "avx2 matvec equiv");
+        rmdq_poly_mul_ntt_ct(x, s, o1, 256, 3329);
+        rmdq_poly_mul_ntt_avx2(x, s, o2, 256, 3329);
+        for (t = 0; t < 256; t++) if (o1[t] != o2[t]) { bad = 1; break; }
+        CHECK(!bad, "avx2 polymul equiv");
+    }
+#endif
     /* Ahat-precomputed matvec */
     {
         static int A[4*256], Ah[4*256], s[2*256], o1[2*256], o2[2*256];

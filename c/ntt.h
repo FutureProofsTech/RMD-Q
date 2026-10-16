@@ -20,11 +20,28 @@ void rmdq_ntt_inv(int *a);
 void rmdq_ntt_fwd_ct(int *a);
 void rmdq_ntt_inv_ct(int *a);
 void rmdq_poly_mul_ntt_ct(const int *a, const int *b, int *out, int n, int q);
+#ifdef __AVX2__
+/* AVX2 twins (c/ntt_avx2.c, compiled with -mavx2 on x86_64 only):
+ * byte-identical outputs, data-independent integer SIMD. Selected
+ * automatically below; other platforms keep the scalar _ct path. */
+void rmdq_ntt_fwd_avx2(int *a);
+void rmdq_ntt_inv_avx2(int *a);
+void rmdq_poly_mul_ntt_avx2(const int *a, const int *b, int *out, int n, int q);
+void rmdq_mat_vec_mul_ntt_avx2(const int *A, const int *s, int *out, const rmdq_params *p);
+#endif
 #ifndef RMDQ_NTT
+#ifdef __AVX2__
+#define RMDQ_NTT rmdq_poly_mul_ntt_avx2
+#else
 #define RMDQ_NTT rmdq_poly_mul_ntt_ct
 #endif
+#endif
 #ifndef RMDQ_MATVEC_NTT
+#ifdef __AVX2__
+#define RMDQ_MATVEC_NTT rmdq_mat_vec_mul_ntt_avx2
+#else
 #define RMDQ_MATVEC_NTT rmdq_mat_vec_mul_ntt_ct
+#endif
 #endif
 void rmdq_mat_vec_mul_ntt_ct(const int *A, const int *s, int *out, const rmdq_params *p);
 /* Precomputed-Ahat variant: Ahat = NTT(A) entrywise (use rmdq_ntt_batch_fwd

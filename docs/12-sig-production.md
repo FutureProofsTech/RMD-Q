@@ -1,8 +1,9 @@
-# Production signature (v2): specification and analysis
+# Production signature (v2/v3): specification and analysis
 
-> Status: MECHANISM DONE (Python + KATs at all three sets), C port queued,
-> proof sketch queued (plan M4). This document is the spec the C port and
-> the proof will be checked against. Implementation: `ref/rmdq_sig_prod.py`.
+> Status: MECHANISM DONE (Python + C byte-exact KATs at all three sets),
+> proof sketch queued (plan M4). Implementation: `ref/rmdq_sig_prod.py`,
+> C port `c/sig_prod.c`. v3 (hints) is the wire format; v2 lines below
+> marked where superseded.
 
 ## Mechanism
 
@@ -20,9 +21,41 @@ Fiat-Shamir Sigma protocol with dual opening, one transcript:
    `h = linear_opening(P, y, s)`.
 5. Wire: `(w, py, c_poly, c_scalar, z_lat, z_mq, h)`.
 
-Verification: recompute `w' = A*z_lat - c*b`, require `||w' - w||∞ ≤ 8τ`;
-recompute `py' = P(z_mq) - c*h`, require exact equality; re-derive `c`
-from `(mu, w, py)` and compare; check `mu`, challenge weight τ, scalar domain.
+Verification: recompute `w' = A*z_lat - c*b`, recover `w1` via hints,
+re-derive `c` from `(mu, w1, py')` and compare; recompute `py'` exactly and
+check the MQ identity through it. No rounding games, no aborts.
+
+## v3: hints (current wire)
+
+The lattice commitment `w` (k*n full coefficients) is replaced by high
+bits `w1` (D=10, 2 bits/coeff) plus signed hints. The signer knows `e`
+(`sk` carries it), computes `ce = c*e` exactly, and emits per-coefficient
+steps in {-1,0,+1} from `high(w-ce)` back to `high(w)` mod 4. Positions
+strictly increasing (canonical; verifier rejects otherwise). The verifier
+recovers `w1` exactly and feeds it to challenge re-derivation.
+
+Why signed: an unsigned step confuses 0→3 wraps with plain crossings;
+signed mod-4 recovery is exact in both directions. Why exact: hints derive
+from the true transcript (no Dilithium-style boundary retries, zero
+aborts). Measured hint rates ~1% (ce is typically tiny: max 27-36 vs slack
+312), so hints cost ~5-11 entries, not the hundreds a worst-case bound
+suggests. The per-signature slack check is retired (nothing to compare `w`
+against); the `ce` bound moves to parameter analysis where the extractor
+argument carries it (two transcripts sharing `(w1, py)` give a noisy
+relation with noise < 2^D + 2*tau < q/2).
+
+## Parameters and measured analysis (v3 wire)
+
+| set | τ | challenge space (bits) | hints (measured) | wire |
+|-----|---|------------------------|------------------|------|
+| 512 | 39 | ~198 | 5 | 1727 B (ML-DSA-44: 2420) |
+| 768 | 49 | ~228 | 5 | 2573 B (ML-DSA-65: 3309) |
+| 1024 | 60 | ~260 | 11 | 3429 B (ML-DSA-87: 4627) |
+
+Ahead of ML-DSA at every level (-693 / -736 / -1198 B). Falcon-class
+sizes (~666 B) remain structurally out of reach (uniform responses are
+incompressible; the single-opening merger is blocked by the linear-term
+defect) -- recorded, not hidden.
 
 ## Why uniform masking (not Dilithium-style abort sampling)
 

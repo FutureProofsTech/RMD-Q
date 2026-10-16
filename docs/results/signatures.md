@@ -14,7 +14,8 @@
 | Lattice-slack tamper reject at q=3329 | Pass |
 | Residual: max \|\|c·e\|\| = 36 vs slack 312 | 8.7x margin, asserted in-test |
 | KATs at all three sets (tau 39/49/60) | Pass (`kat_sigprod_{512,768,1024}.json`) |
-| Wire estimate k=2 | ~2372 B |
+| Wire k=2/k=3/k=4 (v3 hints) | 1727 / 2573 / 3429 B — ahead of ML-DSA-44/65/87 (2420/3309/4627 B) |
+| Hint tampers (drop/flip/reorder) | Rejected (`tests/test_sig_prod.py`) |
 | C verify port byte-exact (K=2/3/4) | Pass (`c/sig_prod.c`, `make test-sigprod`) |
 | Challenge sampler differential (900 vectors) | Pass (`tests/test_challenge_diff.py`) |
 | CBMC challenge sampler (memory safety + shape) | 827/827 (`docs/audit/cbmc_sig_challenge.c`) |

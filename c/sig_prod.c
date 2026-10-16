@@ -130,13 +130,13 @@ int main(int argc, char **argv) {
     long len;
     char *js;
     static int A[KMAX*KMAX*N], b[KMAX*N], s[KMAX*N], e[KMAX*N];
-    static int w[KMAX*N], zlat[KMAX*N], zmq[KMAX*N], cb[KMAX*N], Az[KMAX*N];
-    static int diff[N], cpoly[N], cpoly2[N];
+    static int w[KMAX*N], w1[KMAX*N], zlat[KMAX*N], zmq[KMAX*N], cb[KMAX*N], Az[KMAX*N];
+    static int diff[KMAX*N], cpoly[N], cpoly2[N], hints[2*KMAX*N];
     static int triples[2048], eqoff[TMAX], eqlen[TMAX], py[TMAX], h[TMAX], pz[TMAX];
     static unsigned char seed_A[64], seed_P[64], mu[32], mu_exp[32], msg[256];
     static unsigned char pkhash[32], cseed[32];
     rmdq_params pp;
-    int fails = 0, i, j, t, tau, cscalar, nmsg;
+    int fails = 0, i, j, t, tau, cscalar, nmsg, nhints = 0, D = 10;
 
     if (argc != 2) { printf("usage: sig_prod kat.json\n"); return 2; }
     f = fopen(argv[1], "rb");
@@ -167,6 +167,7 @@ int main(int argc, char **argv) {
         extract_ints(js, "e_flat", e, K*N) != K*N ||
         extract_ints(js, "b_flat", b, K*N) != K*N ||
         extract_ints(js, "w_flat", w, K*N) != K*N ||
+        extract_ints(js, "w1_flat", w1, K*N) != K*N ||
         extract_ints(js, "z_lat_flat", zlat, K*N) != K*N ||
         extract_ints(js, "z_mq_flat", zmq, K*N) != K*N ||
         extract_ints(js, "c_poly", cpoly, N) != N ||
@@ -186,6 +187,15 @@ int main(int argc, char **argv) {
         }
     }
     cscalar = extract_int(js, "c_scalar");
+    nhints = extract_int(js, "nhints");
+    D = extract_int(js, "D");
+    if (D != 10) { printf("FAIL D (want 10)\n"); return 1; }
+    if (nhints < 0 || nhints > K * N) { printf("FAIL nhints\n"); return 1; }
+    if (nhints > 0 && extract_ints(js, "hints_flat", hints, 2 * nhints) != 2 * nhints) {
+        free(js);
+        printf("FAIL parse hints\n");
+        return 1;
+    }
     free(js);
     if (cscalar != 1 && cscalar != 2) { printf("FAIL c_scalar domain\n"); return 1; }
     {
@@ -246,7 +256,9 @@ int main(int argc, char **argv) {
         else printf("mu ok\n");
     }
 
-    /* 3. lattice leg: w' = A*z_lat - c*b, ||w'-w|| <= 8*tau */
+    /* 3. lattice leg: w' = A*z_lat - c*b.
+     * (a) v2 regression: ||w'-w|| <= 8*tau against recorded full w.
+     * (b) v3 protocol: w1rec = use_hints(hints, w') must equal w1. */
     RMDQ_MATVEC_NTT(A, zlat, Az, &pp);
     for (i = 0; i < K; i++) {
         RMDQ_NTT(cpoly, b + i * N, cb + i * N, N, Q);
@@ -267,6 +279,41 @@ int main(int argc, char **argv) {
         if (worst > 8 * tau) { printf("FAIL wprime slack\n"); fails++; }
         else printf("wprime slack ok\n");
     }
+    /* hint canonicality: positions strictly increasing, in range, signs +-1 */
+    {
+        int prev = -1, hh;
+        for (hh = 0; hh < nhints; hh++) {
+            int pos = hints[2 * hh], sgn = hints[2 * hh + 1];
+            if (pos <= prev || pos < 0 || pos >= K * N || (sgn != 1 && sgn != -1)) {
+                printf("FAIL hints canonical at %d\n", hh);
+                fails++;
+                break;
+            }
+            prev = pos;
+        }
+        if (!fails) printf("hints canonical ok (%d hints)\n", nhints);
+    }
+    /* use_hints: w1rec[i] = high(w'[i]), stepped by hint signs */
+    {
+        int hh;
+        for (i = 0; i < K * N; i++) {
+            int v = Az[i] >> D;
+            if (v < 0 || v > 3) { printf("FAIL w1 range\n"); fails++; break; }
+            diff[i] = v; /* diff as scratch: w1rec flat */
+        }
+        for (hh = 0; hh < nhints && !fails; hh++) {
+            int pos = hints[2 * hh], sgn = hints[2 * hh + 1];
+            int v = (diff[pos] + sgn) % 4;
+            if (v < 0) v += 4;
+            diff[pos] = v;
+        }
+        for (i = 0; i < K * N && !fails; i++) if (diff[i] != w1[i]) {
+            printf("FAIL w1 recovery at %d: got %d want %d\n", i, diff[i], w1[i]);
+            fails++;
+            break;
+        }
+        if (!fails) printf("w1 recovery ok\n");
+    }
 
     /* 4. MQ leg: py' = P(z_mq) - c*h exact; must equal recorded py.
      * This equality proves the py-trim: the challenge below is derived
@@ -281,8 +328,8 @@ int main(int argc, char **argv) {
     }
     if (!fails) printf("MQ identity ok (py' == py)\n");
 
-    /* 5. challenge re-derivation from (mu, w, py') -- py' recomputed,
-     * never the KAT value (trim proof) */
+    /* 5. challenge re-derivation from (mu, w1rec, py') -- w1 from hints,
+     * py' recomputed; KAT w/w1/py only cross-checked, never trusted */
     {
         unsigned char in[47 + KMAX*N + TMAX];
         int pos = 0;
@@ -290,7 +337,7 @@ int main(int argc, char **argv) {
         pos = 15;
         memcpy(in + pos, mu, 32);
         pos += 32;
-        for (i = 0; i < K*N; i++) in[pos++] = (unsigned char)(w[i] & 0xFF);
+        for (i = 0; i < K*N; i++) in[pos++] = (unsigned char)(diff[i] & 0x03);
         for (i = 0; i < t; i++) in[pos++] = (unsigned char)(pz[i] & 0xFF);
         rmdq_shake256(cseed, 32, in, (unsigned long)pos);
     }

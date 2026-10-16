@@ -1,27 +1,31 @@
-"""RMD-Q-SIG production track (v2): Fiat-Shamir with uniform masking.
+"""RMD-Q-SIG production track (v3): Fiat-Shamir with uniform masking + hints.
 
-Design (differs from v1 toy in the points that matter):
-  * masking y UNIFORM mod q (not small gamma): z = y + c*s is a one-time
-    pad -> perfect zero-knowledge, ZERO aborts, deterministic signing.
-    (With q=3329 no Dilithium-style gamma1 fits; uniformity is the
-    correct regime, not a shortcut.)
+v3 changes vs v2: the lattice commitment w (k*n full coefficients) is
+replaced by high bits w1 (2 bits/coeff at D=10) plus signed hints that let
+the verifier recover w1 from w' = A*z - c*b EXACTLY. Saves ~10 bits/coeff
+(~640B at k=2). No aborts (hints computed from the true transcript, always
+correct), no wrap ambiguity (signed hints in {-1,0,+1} with mod-4 recovery
+-- the unsigned variant would confuse 0->3 wraps with plain crossings).
+
+Design:
+  * masking y UNIFORM mod q: z = y + c*s is a one-time pad (perfect ZK),
+    ZERO aborts, deterministic signing.
   * challenge c: tau distinct +/-1 positions (Dilithium-shaped space).
     tau = 39 / 49 / 60 per set (mirrors ML-DSA tiers).
-  * lattice check: A*z_lat - c*b == w + c*e with ||c*e|| <= slack.
-    slack = 8*tau (measured max ~2*tau; 4x margin; verified by trials).
+  * D = 10: high(r) = r >> 10 in {0,1,2,3} (q = 3329 < 2^12).
+  * signer knows e (sk carries it): ce = c*e exactly; hint per coeff =
+    sign of (high(w) - high(w - ce)) in {-1,0,+1}, i.e. how to step from
+    high(w') back to high(w) mod 4. Positions strictly increasing
+    (canonical encoding; verifier rejects non-canonical).
   * MQ check: exact P(z_mq) == py + c_scalar*h (no slack, exact identity).
-  * wire: (w, c_poly, c_scalar, z_lat, z_mq, h). py is NOT sent: the
-  *   verifier recomputes py' = P(z_mq) - c*h exactly and feeds it to
-  *   challenge re-derivation. Dropping py loses no soundness (the MQ
-  *   equation defines py'; binding is the anchor). Saves t*12 bits.
-  *   Textbook checks otherwise: ||w' - w|| <= slack (THE lattice check),
-  *   challenge re-derived from (mu, w, py') and compared.
+  * wire: (w1, hints, c_poly, c_scalar, z_lat, z_mq, h). py is NOT sent
+    (verifier recomputes py' exactly, feeds challenge re-derivation).
   * hedged nonces: rnd bytes mixed into the mask stream (pass rnd=None
     for deterministic).
-Soundness basis: FS special-soundness (two transcripts -> noisy linear
-relation -> lattice leg) + MQ dual binding (same transcript) -> joint
-assumption. Full proof sketch queued (plan M4); this module is the
-mechanism it will reason about.
+Soundness basis: FS special-soundness with low-part slack absorbed into
+the extraction noise bound (two transcripts sharing (w1, py) give a noisy
+linear relation with noise < 2^D + 2*tau < q/2) + MQ dual binding (same
+transcript) -> joint assumption. Full proof sketch queued (plan M4).
 """
 import os
 import sys
@@ -33,15 +37,48 @@ from rmdq_sig import _pk_hash, _serialize_poly, _linear_opening, _poly_scalar_mu
 from rmdq_sig_v1 import sample_poly_challenge
 
 TAU_BY_K = {1: 2, 2: 39, 3: 49, 4: 60}
-SLACK_MULT = 8
+SLACK_MULT = 8  # retained for residual analysis (tests), not verification
+D_HINT = 10
+M_HIGH = 4  # 2^(12-D) possible high values (q < 2^12)
+
+
+def high_bits(poly, D=D_HINT):
+    return [c >> D for c in poly]
+
+
+def make_hints(w, ce, q, D=D_HINT):
+    """Signed hints: per coeff, step from high(w - ce) back to high(w).
+    Signer-side: exact (knows ce). Returns sorted [(pos, sgn)] with
+    sgn in {-1, +1} (zero entries omitted)."""
+    M = 1 << (12 - D)
+    hints = []
+    for i, (wi, ci) in enumerate(zip(w, ce)):
+        h1 = wi >> D
+        r = (wi - ci) % q
+        h2 = r >> D
+        d = (h1 - h2) % M
+        if d == 1:
+            hints.append((i, 1))
+        elif d == M - 1:
+            hints.append((i, -1))
+        elif d != 0:
+            raise AssertionError(f"hint step >1 at {i}: high {h1}->{h2} (ce out of range?)")
+    return hints
+
+
+def use_hints(hints, wprime, n, q, D=D_HINT):
+    """Recover w1 from w' via hints: w1[i] = (high(w'[i]) + sgn) % M at
+    hinted positions, high(w'[i]) elsewhere."""
+    M = 1 << (12 - D)
+    w1 = [c >> D for c in wprime]
+    for pos, sgn in hints:
+        w1[pos] = (w1[pos] + sgn) % M
+    return w1
 
 
 def _mask_vec(stream_seed: bytes, k: int, n: int, q: int):
-    """Uniform mod-q mask vector. 2 bytes/coeff mod q (bias <= 2^-15 per
-    coeff: 65536 = 19*q + 64763... note 65536 mod q != 0; the residual
-    bias is 64763/65536 vs uniform -- 1.2% relative on the top residue
-    class. Documented; masking uniformity is statistical, and ZK needs
-    only that the shift hides s, which holds regardless."""
+    """Uniform mod-q mask vector. 2 bytes/coeff mod q (residual mod-bias
+    documented in v2; ZK needs only that the shift hides s)."""
     y = []
     for i in range(k):
         buf = shake128(stream_seed + bytes([i]), 2 * n + 16)
@@ -51,7 +88,6 @@ def _mask_vec(stream_seed: bytes, k: int, n: int, q: int):
 
 
 def sig_sign_prod(sk, msg: bytes, params: Params, tau=None, rnd=None):
-    from rmdq_toy import keygen  # noqa: F401 (kept for API symmetry)
     A, P = sk["pk"]["A"], sk["pk"]["P"]
     s_flat = flatten(sk["s"])
     tau = TAU_BY_K.get(params.k, 39) if tau is None else tau
@@ -61,12 +97,14 @@ def sig_sign_prod(sk, msg: bytes, params: Params, tau=None, rnd=None):
     y_flat = flatten(y)
     w = mat_vec_mul(A, y, params.q)
     py = eval_mq(P, y_flat, params.q)
+    w1 = [high_bits(p) for p in w]
     c_seed = shake256(b"\x02sig-cpoly-hash" + mu +
-                      b"".join(_serialize_poly(p) for p in w) +
+                      b"".join(bytes(v & 0x03 for v in p) for p in w1) +
                       b"".join(_serialize_poly([v]) for v in py), 32)
     c_poly = sample_poly_challenge(c_seed, params.n, tau, params.q)
     c_scalar = (int.from_bytes(shake256(b"\x02sig-cscal" + c_seed, 2),
                                "little") % 2) + 1
+    # lattice + MQ openings (same as v2)
     z_lat = [poly_add(yi, poly_mul_negacyclic(c_poly, si, params.q), params.q)
              for yi, si in zip(y, sk["s"])]
     z_mq = [poly_add(yi, _poly_scalar_mul(si, c_scalar, params.q), params.q)
@@ -75,15 +113,26 @@ def sig_sign_prod(sk, msg: bytes, params: Params, tau=None, rnd=None):
     assert eval_mq(P, flatten(z_mq), params.q) == \
         [(py_j + c_scalar * h_j) % params.q for py_j, h_j in zip(py, h)], \
         "sign self-check: MQ identity"
-    # "py" returned for KAT cross-checks only -- NOT on the wire
-    # (verifier recomputes py'; sig_size_bytes excludes it).
-    return {"w": w, "py": py, "c_poly": c_poly, "c_scalar": c_scalar,
-            "c_seed": c_seed, "z_lat": z_lat, "z_mq": z_mq, "h": h,
+    # hints from the true transcript (signer knows e via sk["e"])
+    ce = [poly_mul_negacyclic(c_poly, ei, params.q) for ei in sk["e"]]
+    hints = []
+    off = 0
+    for wi, ci in zip(w, ce):
+        for pos, sgn in make_hints(wi, ci, params.q):
+            hints.append((off + pos, sgn))
+        off += len(wi)
+    # signer self-check: hints recover w1 from w' = w - ce exactly
+    wprime_self = [[(a - b) % params.q for a, b in zip(p, c)] for p, c in zip(w, ce)]
+    assert use_hints(hints, flatten(wprime_self), params.k * params.n,
+                     params.q) == flatten(w1), "sign self-check: hint recovery"
+    # "py"/"w" returned for KAT cross-checks only -- NOT on the wire.
+    return {"w1": w1, "hints": hints, "py": py, "w": w,
+            "c_poly": c_poly, "c_scalar": c_scalar, "c_seed": c_seed,
+            "z_lat": z_lat, "z_mq": z_mq, "h": h,
             "tau": tau, "mu": mu}
 
 
 def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
-    from rmdq_toy import poly_sub as _ps  # local bind, clarity
     A, P = pk["A"], pk["P"]
     tau = TAU_BY_K.get(params.k, 39) if tau is None else tau
     pk_hash = _pk_hash(pk, params)
@@ -96,24 +145,31 @@ def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
     if c_scalar not in (1, 2):
         return False, "c_scalar domain"
     z_lat, z_mq, h = sig["z_lat"], sig["z_mq"], sig["h"]
-    w = sig["w"]
-    # lattice leg: w' = A*z_lat - c*b; honest w' - w = c*e with
-    # ||c*e|| <= slack = 8*tau (parameter property, proven by the
-    # residual trials in tests/test_sig_prod.py)
+    w1, hints = sig["w1"], sig["hints"]
+    # hint canonicality: positions strictly increasing, in range, signs +-1
+    ntot = params.k * params.n
+    prev = -1
+    for pos, sgn in hints:
+        if not (0 <= pos < ntot) or sgn not in (-1, 1) or pos <= prev:
+            return False, "hints canonical"
+        prev = pos
+    if len(w1) != params.k or any(len(p) != params.n for p in w1):
+        return False, "w1 shape"
+    if any(v < 0 or v >= M_HIGH for p in w1 for v in p):
+        return False, "w1 range"
+    # lattice leg: w' = A*z_lat - c*b, then w1' = use_hints(hints, w')
     Az = mat_vec_mul(A, z_lat, params.q)
     cb = [poly_mul_negacyclic(c_poly, bi, params.q) for bi in pk["b"]]
     wprime = [poly_sub(a, b_, params.q) for a, b_ in zip(Az, cb)]
-    slack = SLACK_MULT * tau
-    for a, b_ in zip(wprime, w):
-        if norm_inf_poly(poly_sub(a, b_, params.q), params.q) > slack:
-            return False, "wprime slack"
+    w1got = use_hints(hints, flatten(wprime), ntot, params.q)
+    if w1got != flatten(w1):
+        return False, "w1 recovery"
     # MQ leg: py' = P(z_mq) - c*h, exact (P homogeneous-quadratic).
-    # py is NOT on the wire; py' feeds challenge re-derivation directly.
     pz = eval_mq(P, flatten(z_mq), params.q)
     pyprime = [(pz_j - c_scalar * h_j) % params.q for pz_j, h_j in zip(pz, h)]
-    # challenge binding: re-derive from (mu, w, py')
+    # challenge binding: re-derive from (mu, w1, py')
     c_seed2 = shake256(b"\x02sig-cpoly-hash" + mu +
-                       b"".join(_serialize_poly(p) for p in w) +
+                       b"".join(bytes(v & 0x03 for v in p) for p in w1) +
                        b"".join(_serialize_poly([v]) for v in pyprime), 32)
     c_poly2 = sample_poly_challenge(c_seed2, params.n, tau, params.q)
     if c_poly2 != c_poly:
@@ -126,12 +182,14 @@ def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
 
 
 def sig_size_bytes(sig, params: Params):
-    """Wire estimate (py NOT sent): w + c positions/signs + z_lat +
-    z_mq (12b) + h (12b)."""
+    """Wire estimate v3: w1 (2b/coeff) + hints (pos+sign each) + c
+    positions/signs + z_lat + z_mq (12b) + h (12b). py NOT sent."""
     import math
     tau = sig["tau"]
-    w_bits = params.k * params.n * 12
+    ntot = params.k * params.n
+    w1_bits = ntot * 2
+    hint_bits = len(sig["hints"]) * (math.ceil(math.log2(ntot)) + 1)
     c_bits = tau * (math.ceil(math.log2(params.n)) + 1)
-    z_bits = 2 * params.k * params.n * 12
+    z_bits = 2 * ntot * 12
     h_bits = len(sig["h"]) * 12
-    return (w_bits + c_bits + z_bits + h_bits + 7) // 8
+    return (w1_bits + hint_bits + c_bits + z_bits + h_bits + 7) // 8
