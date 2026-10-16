@@ -243,8 +243,10 @@ uniform over $[-\eta,\eta]$, subset by partial Fisher-Yates (secrets).
 $\mathrm{CBD}(\eta)$: Kyber-style centered binomial, fixed-shape sampling;
 errors and encryption randomness. $U(\mathbb{Z}_q)$: uniform; matrix $A$
 expansion. Symmetric layer is FIPS-202 SHAKE128/256 only~\cite{FIPS202},
-with fixed domain separation (matrix expand, FO coins/shared-secret,
-signature hashes, implicit reject, planting stream). KEM security target:
+with fixed domain separation (matrix expand \texttt{0x00kem-a}, FO
+coins/shared-secret \texttt{0x01...}, signature hashes \texttt{0x02...},
+implicit reject \texttt{reject}, planting stream \texttt{planted-mqs};
+full table in the yellowpaper). KEM security target:
 IND-CCA2 via the modular Fujisaki-Okamoto transform~\cite{HHK17};
 sketches with gap tables in the repository. Signatures follow Fiat-Shamir
 with uniform masking (zero aborts) and Dilithium-shaped challenges and

@@ -24,3 +24,82 @@ KEM; API-driven signature checks at all three sets); proof sketches carry
 explicit gap tables. Sizes: pk 800/1184/1568\,B (ML-KEM ties), ct
 768/1536/1920\,B, sig 1727/2573/3429\,B. One-command reproduction:
 \texttt{run\_all.sh} (fresh-clone green).
+
+\subsection{C modules (what each file does)}
+
+The core library (\texttt{rmdq.c}) holds ring arithmetic (streaming
+schoolbook plus constant-time twins), branchless Barrett, the FY and CBD
+samplers, 12-bit packing, and $(10,4)$--$(11,5)$ compression.
+\texttt{fips202.c} is self-contained Keccak/SHAKE with lane-wise squeeze
+and fully unrolled Rho-Pi. \texttt{ntt.c} is the scalar CT backend
+(precomputed tables, ZINVW, Ahat hot-cache, 24\,KB shared workspace,
+$4\times$ unrolling); \texttt{ntt\_avx2.c} the x86-64 SIMD twin (exact
+Barrett via the even/odd \texttt{mul\_epu32} dance, empty TU elsewhere).
+Cross-check harnesses recompute every KAT byte-for-byte:
+\texttt{kem\_toy}, \texttt{kem\_fo}, \texttt{kem256/768/1024} (compile-time
+$K$, sparse+CBD+compressed branch), \texttt{sig\_v1} (regression),
+\texttt{sig\_prod} (API-driven v3 checks at all sets),
+\texttt{kat\_verify} (blind bundle prover over the public API),
+\texttt{chal\_test} (differential driver). Measurement and attack tools:
+\texttt{selftest} (incl.\ AVX2 equivalence), \texttt{bench},
+\texttt{trial\_kem}, \texttt{enum\_toy32}, \texttt{mitm\_toy32}, plus unit
+cross-checks. All file reads hardened (\texttt{fseek} checks, size caps,
+parse-count validation); the Makefile targets are the machine-readable
+definition of done.
+
+\subsection{Python reference and test suite}
+
+\texttt{rmdq\_toy} (CPA-PKE semantics), \texttt{rmdq\_kem} (FO with
+implicit rejection, compressed paths), \texttt{rmdq\_sig} /
+\texttt{rmdq\_sig\_v1} (toy baseline), \texttt{rmdq\_sig\_prod} (v3:
+masking, challenges, hints, trimmed wire), \texttt{rmdq\_ntt},
+\texttt{rmdq\_planted} (MT v2 + SHAKE-stream v3 planting). Every KAT
+family has a deterministic generator (toy, FO, codecs, production KEM at
+all sets raw and frozen-wire, v3 transcripts, attack calibration).
+The suite proves roundtrips, tamper rejection, NTT/schoolbook agreement,
+hint recovery and tamper behavior, planted statistics, the $g{=}0$ hybrid
+optimum, estimator regression pins, and KAT/parameter consistency ---
+all inside \texttt{run\_all.sh}.
+
+\subsection{Verification instruments}
+
+CBMC (core 772/772, challenge sampler 827/827 over all byte streams);
+Frama-C, cppcheck, semgrep (clean), flawfinder/bandit (High: 0, test-only
+remainder), pip-audit/trufflehog (clean), GCC analyzer (silent),
+clang-tidy over all harnesses (fixables fixed, the rest triaged with
+reasoning); ASan/UBSan/valgrind clean; libFuzzer 512k and atheris 177M
+executions zero-crash; hypothesis properties; timing smoke (0 sign-jumps)
+plus Welch $t{=}-1.65$; PARI/GP and Singular as third engines. Unavailable
+after genuine attempts (AFL++, Sage, Magma, qemu M-profile, power/EM/fault
+hardware, network baselines) is recorded, not hidden.
+
+\subsection{Wire formats and public API}
+
+KEM: $pk=seed_A\|seed_P\|\mathrm{pack12}(b)$;
+$sk=\mathrm{pack12}(s)\|pkhash\|\sigma\|pk$;
+frozen $ct$ is $(10,4)$-packed at $k{=}2$ (768\,B) and 12-bit elsewhere
+(1536/1920\,B), with KDF bindings that mirror the reference exactly (low
+bytes raw, packed bytes compressed). Signatures concatenate the raw $w_1$
+bytes, hint count and entries, challenge count and entries, packed
+openings and $h$, and $c_s$ --- 1727/2573/3429\,B.
+(\texttt{c/rmdq\_api.h}; strict C90; coins-explicit randomness.)
+
+\subsection{Milestone status}
+
+M1 parameter freeze, M2 KEM at all sets, M3 constant-time by default, M4
+signature plus C port plus signing API plus proof sketches, M5 submission
+package with blind bundle and fresh-clone reproduction --- done. M6
+(external review) is the only milestone that confers trust, and remains
+open by design.
+
+\subsection{KAT inventory (blind bundle)}
+
+Production KEM: \texttt{kat\_kem256}, \texttt{kat\_kem768},
+\texttt{kat\_kem1024} (each with CBD twin; raw wires) plus
+\texttt{kat\_kem256\_comp} with CBD twin (frozen wire) --- seeds, flats,
+$K$, $K_{\mathrm{reject}}$, wire values. Signatures:
+\texttt{kat\_sigprod\_512/768/1024} --- seeds, key flats, $P$
+triples/offsets/lengths, $w/w_1$/hints/$\mathit{py}$ expected values, both
+openings, $h$, $\mu$. Calibration and codecs: toy, FO, pack/cbd/compress,
+attack KATs. Every vector deterministic; regeneration is stage one of
+\texttt{run\_all.sh}, so stale vectors fail loudly.

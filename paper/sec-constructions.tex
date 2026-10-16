@@ -63,5 +63,9 @@ The ring is shared with ML-KEM deliberately (NTT reuse, mature ring
 cryptanalysis, comparability); $k{=}2/3/4$ matches ML-KEM dimensions;
 $W{=}256$ closes the modeled gap to the Kyber reference at $\approx$ zero
 size cost (Section~\ref{sec:analysis}); $t/m$ supported by Gr\"obner
-scaling and XL-infeasibility results below. Public keys tie ML-KEM
-byte-for-byte (800/1184/1568\,B); signatures run 1727/2573/3429\,B.
+scaling and XL-infeasibility results below. The wire rule is measured, not
+chosen: the strongest compression whose exact failure rate clears
+$2^{-160}$ ($(10,4)$ fails at $k{=}3/4$; a full weight sweep finds no
+weight achieving compression with reference-level security there).
+Public keys tie ML-KEM byte-for-byte (800/1184/1568\,B); signatures run
+1727/2573/3429\,B.
