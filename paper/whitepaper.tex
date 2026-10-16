@@ -7,27 +7,31 @@
 \usepackage{longtable}
 \usepackage[margin=1in]{geometry}
 
-\title{RMD-Q Whitepaper\\--- One Assumption for Post-Quantum Keys and Signatures\\on Ultra-Constrained Devices}
-\date{October 2026 \\ v0.2 --- full engineering whitepaper (companion: yellowpaper with the formal specification)}
+\title{RMD-Q Whitepaper\\--- One Assumption for Post-Quantum Keys and Signatures\\at and above the NIST Standard Bar}
+\date{October 2026 \\ v0.3 --- NIST-grade track edition (companion: yellowpaper with the formal specification)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Post-quantum standards secure the general case. Ultra-constrained devices
---- sensors, meters, wearables, field nodes --- need cryptography that fits
-in kilobytes, sips energy, and still resists quantum attackers. RMD-Q is a
-research program toward that goal: a \emph{new} hardness assumption coupling
-a lattice problem with a multivariate-quadratic problem over one secret,
-yielding \emph{both} key encapsulation and signatures from \emph{one} shared
-$\approx$3.9\,KB codebase. This whitepaper documents the entire program in
-full engineering detail: the assumption, every parameter set, both
-constructions, every C module, every Python reference module, every attack
-script and what it found, every verification and audit tool and what it
-reported --- and, just as carefully, everything that is not yet proven or
-not claimed. The formal specification lives in the companion yellowpaper and
-in \texttt{spec/}; the measurements live in \texttt{docs/results/}; the
-audit record lives in \texttt{docs/audit/REPORT.md}.
+NIST's post-quantum standards (ML-KEM, ML-DSA, Falcon, SLH-DSA) secure the
+general case --- but a battery-powered sensor cannot comfortably carry two
+separate post-quantum stacks, and the community's security eggs sit in few
+baskets. RMD-Q is a \emph{new} hardness assumption coupling a lattice
+problem with a multivariate-quadratic problem over one secret, yielding
+\emph{both} key encapsulation and signatures from \emph{one} shared
+codebase with constant-time-by-default builds and an AVX2 backend. This
+whitepaper documents the entire program in full engineering detail: the
+assumption, every parameter set, both constructions, every C module
+(including the AVX2 backend and the production signature port), every
+Python reference module, every attack script and what it found, every
+verification and audit tool and what it reported, the head-to-head metric
+tables against the NIST standards --- and, just as carefully, everything
+that is not yet proven or not claimed. The formal specification lives in
+the companion yellowpaper and in \texttt{spec/}; the measurements live in
+\texttt{docs/results/}; the audit record lives in
+\texttt{docs/audit/REPORT.md}; the NIST-grade plan with milestone checks
+lives in \texttt{docs/11-nist-grade-plan.md}.
 \end{abstract}
 
 \tableofcontents
@@ -37,31 +41,35 @@ audit record lives in \texttt{docs/audit/REPORT.md}.
 \section{How to read this document}
 %=====================================================================
 
-This is a long document because the project is fully documented and the
-author believes every claim must name its artifact. Each part ends with
-pointers to the exact repository paths that back it. The repository layout:
+This is a long document because the project is fully documented and every
+claim must name its artifact. Each part ends with pointers to the exact
+repository paths that back it. The repository layout:
 
 \begin{center}
 \begin{tabular}{lp{9cm}}
 \toprule
 Path & Contents \\
 \midrule
-\texttt{c/} & Portable C implementation, test harnesses, Makefile \\
+\texttt{c/} & Portable C + AVX2 implementation, harnesses, Makefile \\
 \texttt{ref/} & Python reference, KAT generators, attack and analysis scripts \\
 \texttt{tests/} & Known-answer vectors (\texttt{kat\_*.json}) and test suites \\
-\texttt{spec/} & Frozen v0.1 specification (8 files, \texttt{00}--\texttt{07}) \\
-\texttt{docs/} & Design notes (\texttt{00}--\texttt{10}) and measured results \\
+\texttt{spec/} & Frozen v0.1 spec (8 files) + v0.2-draft NIST-target sets \\
+\texttt{docs/} & Design notes (\texttt{00}--\texttt{12}) and measured results \\
 \texttt{docs/results/} & Eight results files: KEM, signatures, failures, cryptanalysis, estimates, NTT, embedded, constant-time \\
-\texttt{docs/audit/} & Audit report, harnesses, evidence logs \\
+\texttt{docs/audit/} & Audit report, harnesses (incl.\ CBMC), evidence logs \\
 \texttt{paper/} & This whitepaper, the ePrint-style paper, the yellowpaper \\
-\texttt{run\_all.sh} & One-command full verification \\
+\texttt{run\_all.sh} & One-command full verification (ends \texttt{ALL\_OK}) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 Document history: v0.1 (September 2026) was a short vision paper. v0.2
-(October 2026) is this full rewrite, covering every module and every tool
-after the kill-phase cryptanalysis and the full security audit.
+(October 2026) covered every module and tool after the kill-phase
+cryptanalysis and security audit. v0.3 (this edition) covers the NIST-grade
+track: frozen Category I/III/V sets, KEM at all sets in C and Python,
+compressed wire end to end, the production signature through v3 hints, the
+CT-only flip, the AVX2 backend, the optimization round, and the metric
+tables against ML-KEM, ML-DSA, Falcon, and SLH-DSA.
 
 %=====================================================================
 \part{Vision and context}
@@ -69,14 +77,13 @@ after the kill-phase cryptanalysis and the full security audit.
 
 \section{Why: the gap after standardization}
 
-NIST's post-quantum standards (ML-KEM per FIPS~203, ML-DSA per FIPS~204,
-SLH-DSA) are the right answer for servers, phones, and browsers. But a
-battery-powered sensor cannot comfortably carry two separate post-quantum
-stacks (one for key exchange, one for signatures), each with its own math,
-code, and audit surface. And the community's security eggs sit in few
-baskets (module lattices plus hash-based backups) --- assumption diversity,
-which NIST itself pursues in its additional-signatures process, is valuable
-in its own right.
+NIST's post-quantum standards are the right answer for servers, phones,
+and browsers. But a battery-powered sensor cannot comfortably carry two
+separate post-quantum stacks (one for key exchange, one for signatures),
+each with its own math, code, and audit surface. And the community's
+security eggs sit in few baskets (module lattices plus hash-based backups)
+--- assumption diversity, which NIST itself pursues in its
+additional-signatures process, is valuable in its own right.
 
 RMD-Q answers both concerns at once: \textbf{one new assumption, two
 primitives, one codebase.} The arithmetic ring is deliberately the standard
@@ -84,7 +91,8 @@ lattice ring $(n,q)=(256,3329)$ shared with ML-KEM, so no novelty is claimed
 for the arithmetic itself; the novelty is claimed only for the joint
 assumption and for the two constructions built on it. Everything reuses
 NIST-approved primitives (SHAKE from FIPS~202, the Fujisaki-Okamoto recipe
-from FIPS~203, Fiat-Shamir structure as in FIPS~204).
+from FIPS~203, Fiat-Shamir structure as in FIPS~204, Dilithium-shaped
+challenges and hint mechanics).
 
 \section{The idea in full}
 
@@ -100,7 +108,8 @@ MQ-only attacker finds roots that violate the noisy equations. Breaking the
 scheme needs \emph{both} solvers \emph{combined} --- that jointness is the
 assumption. From it we derive key encapsulation (Fujisaki-Okamoto
 transform, the standard recipe also behind ML-KEM) and signatures
-(Fiat-Shamir with a dual opening that proves both relations at once).
+(Fiat-Shamir with a dual opening that proves both relations at once, plus
+hint-compressed commitments in the current wire format).
 
 Key generation \emph{plants} the quadratic system around the sampled
 secret, so it always terminates (rejection sampling would never finish at
@@ -111,21 +120,23 @@ planting leaks, and the numbers are published, not hidden).
 \section{Design principles}
 
 \begin{enumerate}
-\item \textbf{NIST-shaped everywhere.} Ring, hashes, transforms, and
-  failure methodology follow FIPS~202/203/204 and SP~800 series practice,
-  so reviewers compare apples to apples.
+\item \textbf{NIST-shaped everywhere.} Ring, hashes, transforms, challenges,
+  hints, and failure methodology follow FIPS~202/203/204/205/206 and SP~800
+  series practice, so reviewers compare apples to apples --- including the
+  head-to-head tables in Part~\ref{part:tables}.
 \item \textbf{Evidence first.} Every claim names the script, command, and
   artifact. Kill-phase discipline: attacks must either break the toy
   (proving the methods bite) or stall with measured scaling.
 \item \textbf{Honest non-claims.} A dedicated section lists everything not
   claimed (Section~\ref{sec:nonclaims}); the audit report scopes itself the
-  same way.
-\item \textbf{One codebase for both primitives.} The crypto core
-  ($\approx$3.9\,KB of object code) serves KEM and signatures alike.
+  same way. Metric leads are stated with their exact conditions; structural
+  trails are stated as final where measured so.
+\item \textbf{One codebase for both primitives.} The crypto core serves KEM
+  and signatures alike, constant-time by default, with an AVX2 backend on
+  x86-64 and a streaming fallback for tiny microcontrollers.
 \item \textbf{Embedded from day one.} No \texttt{malloc} in the core, no
   float, strict C90 (except Keccak's standard \texttt{uint64\_t}), measured
-  stack frames, a streaming fallback path for tiny RAM, and a Cortex-M4
-  build check in the default verification loop.
+  stack frames, and a Cortex-M4 build check in the default verification loop.
 \end{enumerate}
 
 %=====================================================================
@@ -176,6 +187,8 @@ supports independent of $s$. Properties, all measured:
   quantifies the residual leakage: $+14\%$ coefficient bias, 0.316
   precision --- published as a sizing input for future analysis, not
   dismissed.
+\item The signing key carries $e$ alongside $s$ (needed for hint
+  computation in the v3 wire; decapsulation never touches it).
 \end{itemize}
 
 \section{Hardness posture}
@@ -187,18 +200,13 @@ project publishes everything needed to attempt that: challenge instances,
 reference code, attack scripts, estimator models, and the open-problem
 list (\texttt{docs/06-open-items.md}, yellowpaper Section~6).
 Model-based estimates (dual-BKZ Core-SVP proxy, hybrid guessing, XL
-analysis) and the full empirical attack log are given in Parts~\ref{part:crypt}
-and~\ref{part:verify}.
+analysis) and the full empirical attack log are given in Part~\ref{part:crypt}.
 
 %=====================================================================
 \part{Parameters}
 %=====================================================================
 
-\section{Frozen sets (v0.1)}
-
-\texttt{spec/03-parameters.md} freezes four sets. $w$ is the per-polynomial
-weight bound ($W_{\mathrm{total}} = k\cdot w$); $B_e$ is residual slack;
-$t$/$m$ are the MQ load (equations / system size):
+\section{Toy scales (attack calibration, kept permanently)}
 
 \begin{center}
 \begin{tabular}{lcccccccl}
@@ -207,45 +215,57 @@ Set & $n$ & $q$ & $k$ & $\eta$ & $w$/poly & $t$ & $m$ & Purpose \\
 \midrule
 TOY-16 & 16 & 17 & 1 & 1 & 4 & 2 & 4 & brute force in seconds; sig toy \\
 TOY-32 & 32 & 97 & 1 & 1 & 6 & 3 & 6 & MITM/Gr\"obner calibration \\
-PROD-256 & 256 & 3329 & 2 & 2 & 128 & 8 & 12 & primary target; KATs green \\
-PROD-384 & 256 & 3329 & 3 & 2 & 160 & 10 & 12 & estimates only; no KATs yet \\
 \bottomrule
 \end{tabular}
 \end{center}
+Toy scales stay forever: they are how the project proves its attacks bite
+(the kill phase breaks every toy), not deliverables.
 
-Wire format is raw coefficients at toy scale and 12-bit lossless packing
-at production scale; a compressed $(10,5)$ wire format is analyzed
-($2^{-268.6}$ exact failure rate) but not yet wired into C.
+\section{NIST-target sets (v0.2-draft, active track)}
 
-\section{Rationale, column by column}
+Frozen in \texttt{spec/03-parameters.md} on 2026-10-16, targeting NIST
+Categories I/III/V head-on. Status is ``candidate'': estimates, KATs, and
+C cross-checks landed with the freeze; external review (plan milestone M6)
+is what promotes candidate to trusted.
 
-\begin{itemize}
-\item $n=256$, $q=3329$: \textbf{the} standard lattice ring (ML-KEM /
-  FIPS~203). Chosen deliberately for NTT reuse, for the mature
-  cryptanalysis of the ring itself, and for implementation comparability.
-  Novelty is claimed only for the joint assumption and constructions.
-\item $k=2/3$: module rank; scales dimension $N=512/768$ to match
-  ML-KEM-512/768 for apples-to-apples comparison.
-\item $\eta=2$, $\eta_e=2$: CBD-standard noise levels with Kyber-compatible
-  margins.
-\item $w=128$ ($k=2$): total weight 256, the hybrid-analysis recommendation
-  (\texttt{docs/09-hybrid-analysis.md}): it closes the $\approx$5-bit model
-  gap to the Kyber reference at near-zero size cost. KATs and tests were
-  aligned to $w=128$ on 2026-09-25 (previously 64; the churn is logged).
-  $w=160$ ($k=3$) keeps the same density class; its analysis is flagged
-  pending.
-\item $t=8/m=12$ ($k=2$): MQ load supported by Gr\"obner scaling evidence
-  (0.3\,s at $n=16$, 180\,s at $n=24$, see Part~\ref{part:crypt}) and by XL
-  infeasibility at production scale; the degree-of-regularity study
-  remains open work.
-\end{itemize}
+\begin{center}
+\begin{tabular}{lcccccccc}
+\toprule
+Set & Cat & $k$ & $w$/poly & $W$ & $t$ & $m$ & Wire & Failure \\
+\midrule
+RMD-Q-512 & I & 2 & 128 & 256 & 8 & 12 & (10,4) & $2^{-184.9}$ \\
+RMD-Q-768 & III & 3 & 160 & 480 & 10 & 12 & 12-bit & $2^{-328.9}$ \\
+RMD-Q-1024 & V & 4 & 160 & 640 & 12 & 16 & 12-bit & $2^{-260.2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+All sets share $(n,q)=(256,3329)$, $\eta=\eta_e=2$. $W$ is total secret
+weight; the wire rule is measured, not chosen: the strongest compression
+whose exact per-KEM failure rate clears $2^{-160}$ with margin
+(\texttt{failure\_exact.py}). Concretely: $(10,4)$ fails at $k=3$
+($2^{-80.5}$) and $k=4$ ($2^{-48.8}$); $(11,5)$ fails at $k=4$
+($2^{-101.4}$) and is marginal at $k=3$ ($2^{-154.4}$) --- so 768/1024 ship
+lossless 12-bit wire. A full weight sweep confirmed no weight achieves
+compression with reference-level security at $k=3/4$ (even $W=320$ at $k=3$
+fails at $2^{-117.9}$ while already sitting below the ML-KEM reference
+in-model): the Category III/V ciphertext trail is structural and final,
+recorded in the plan scoreboard.
+
+Per-column rationale: $(256,3329)$ is the standard ring (novelty claimed
+only for the joint assumption); $k=2/3/4$ matches ML-KEM dimensions for
+apples-to-apples comparison; $W=256$ at $k=2$ is the hybrid-analysis
+recommendation that closed the model gap to the Kyber reference at
+near-zero size cost; $t/m$ follow the Gr\"obner scaling evidence and XL
+infeasibility at production scale. Resulting sizes: public keys
+800/1184/1568\,B (equal to ML-KEM byte for byte); ciphertexts 768
+(tied)/1536/1920\,B.
 
 \section{Explicitly not specified}
 
-Signature production parameters (challenge $\tau/\gamma_1/\beta$ with size
-analysis), hedged-signing policy, rejection-rate analysis, compressed wire
-formats, KATs for PROD-384, and any security-category mapping. The blocking
-list is \texttt{spec/07-evidence.md} row N5 and yellowpaper Section~6.
+Signature C \emph{signing} at n=256, the formal proof sketches, compressed
+wire at 768/1024 (ruled out by measurement), the degree-of-regularity
+study, BKW/quantum-walk analysis, and external review. The blocking list is
+\texttt{spec/07-evidence.md} row N5 and yellowpaper Section~6.
 
 %=====================================================================
 \part{Constructions}
@@ -253,230 +273,221 @@ list is \texttt{spec/07-evidence.md} row N5 and yellowpaper Section~6.
 
 \section{CPA public-key encryption (the foundation)}
 
-The CPA-PKE is textbook module-LWE encryption over $R_q$, kept
-deliberately boring so that all novelty sits in the assumption rather than
-the mechanism: key generation samples sparse-short $s$ and error $e$,
-publishes seed-derived $A$ and $b = As+e$; encryption samples ephemeral
-$r$ plus errors and outputs $(u = A^T r + e_1,\; v = b^T r + e_2 +
-\mathrm{encode}(m))$; decryption computes $v - s^T u$ and rounds. Both
-sparse secrets (fixed-weight random support) and CBD secrets (Kyber-style
-binomial sampling) are supported end to end, with byte-exact C/Python
-agreement on every KAT. Correctness needs per-coefficient noise below
-$q/4 = 832$; the failure analysis (Part~\ref{part:crypt}) shows exact rates
-from $2^{-910}$ to $2^{-512}$ uncompressed.
+Textbook module-LWE encryption over $R_q$, kept deliberately boring so
+that all novelty sits in the assumption: key generation samples
+sparse-short $s$ and error $e$, publishes seed-derived $A$ and $b = As+e$;
+encryption samples ephemeral $r$ plus errors and outputs
+$(u = A^T r + e_1,\; v = b^T r + e_2 + \mathrm{encode}(m))$; decryption
+computes $v - s^T u$ and rounds. Sparse secrets (fixed-weight) and CBD
+secrets both work end to end with byte-exact C/Python agreement on every
+KAT. Correctness needs per-coefficient noise below $q/4 = 832$; exact
+failure rates per set are in the table above.
 
 \section{FO-KEM (key encapsulation)}
 
-The KEM applies the Fujisaki-Okamoto transform --- the same standard
-recipe used by ML-KEM --- with implicit rejection: decapsulation of an
-invalid ciphertext returns a pseudorandom key derived from a secret reject
-seed rather than failing visibly, which defeats chosen-ciphertext probing.
-The C harness verifies byte-equivalence with Python on expansion,
-sampling, ciphertext, shared key $K$, and reject-key paths across five KAT
-suites (\texttt{kat\_toy16}, \texttt{kat\_fo16}, \texttt{kat\_fo\_cbd16},
-\texttt{kat\_kem256}, \texttt{kat\_kem256\_cbd}). Tampered-ciphertext tests
-confirm implicit rejection on every path. Compressed $(10,4)$ FO with
-768-byte ciphertexts (exact ML-KEM-512 tie) passes end to end in Python
-and in C, sparse and CBD; the $(10,5)$ 800-byte setting passes in Python
-with a byte-exact C codec. Ciphertexts carry no MQ opening in v0.1
+The Fujisaki-Okamoto transform with implicit rejection (the ML-KEM
+recipe): invalid ciphertexts yield a pseudorandom key from a secret reject
+seed instead of a visible failure. The C harness verifies byte-equivalence
+with Python on expansion, sampling, ciphertext, shared key $K$, and
+reject-key paths across nine KAT suites (toy16, fo16, fo-cbd16, kem256,
+kem256-cbd, kem768, kem768-cbd, kem1024, kem1024-cbd, plus compressed
+kem256-comp and comp-cbd). Tampered-ciphertext tests confirm implicit
+rejection on every path.
+
+Compressed wire end to end: $(10,4)$ at RMD-Q-512 gives \textbf{768-byte}
+ciphertexts (exact ML-KEM-512 tie), proven in Python and recomputed in C
+(compress byte-exact, $K$/reject over the packed wire, decapsulation from
+decompressed values), sparse and CBD. Ciphertexts carry no MQ opening
 (jointness lives in key generation); the toy-path \texttt{pk\_hash} uses a
 consistent-but-not-canonical truncated serialization, recorded as a
 limitation.
 
-Measured sizes at $k=2$: public key $\approx$0.8\,KB ($\approx$0.7\,KB
-compressed), ciphertext $\approx$1.15\,KB uncompressed / \textbf{768\,B}
-compressed (tied), secret key $\approx$250\,B sparse. Full KEM runs in
-$\approx$0.25\,ms on host x86-64 portable C (NTT path), $\approx$1.6M
-Cortex-M4 cycles projected.
+Measured sizes: public key 800/1184/1568\,B; ciphertext 768 (tied) /
+1536 / 1920\,B; secret key $\approx$250/430/670\,B sparse. Full-trial CBD
+runs 0.16\,ms on host x86-64; $\approx$1.6M Cortex-M4 cycles projected
+for $k=2$.
 
-\section{Signature v1 (research mechanism)}
+\section{Signatures v3 (production track)}
 
-The signature is Fiat-Shamir with a \textbf{dual opening}: the response
-proves the lattice relation and the MQ relation simultaneously, bound by a
-scalar challenge at toy scale (n=16 sign/verify plus tamper rejection in
-Python and byte-exact in C). The production track (v2) is implemented and
-measured: Fiat-Shamir with uniform masking (zero aborts, deterministic or
-hedged), $\tau=39/49/60$ challenges, dual opening, full-transcript
-verification with exact MQ identity and hint-recovered commitments (v3:
-$\approx$1.73/2.57/3.43\,KB wires, ahead of ML-DSA-44/65/87's
-2.42/3.31/4.63\,KB at every level) --- n=256
-sign/verify in 0.02\,s per side in Python, byte-exact C verification at
-all three sets. Unspecified: the formal proof sketch, n=256 C \emph{signing},
-rounded-commitment compression, and any security claim. The linear-term
-soundness defect and its fix are
-documented in Section~\ref{sec:homog}.
+Fiat-Shamir with a \textbf{dual opening} ($z_{\mathrm{lat}} = y + c\cdot s$
+for the lattice leg, $z_{\mathrm{mq}} = y + c_{\mathrm{scalar}}\cdot s$ for
+the MQ leg) and three production decisions that separate it from the v1
+toy mechanism:
+
+\begin{enumerate}
+\item \textbf{Uniform masking.} $y$ is uniform mod $q$, so $z$ is a
+  one-time pad: perfect zero-knowledge, \textbf{zero aborts},
+  deterministic signing, with a hedged mode that rerandomizes the mask.
+  (With $q=3329$ no Dilithium-style $\gamma_1$ fits; uniformity is the
+  correct regime, not a shortcut.)
+\item \textbf{Dilithium-tier challenges.} $\tau=39/49/60$ distinct $\pm1$
+  positions ($\approx$198/228/260 challenge bits), bound with the
+  commitments as $c = H(\mu, w_1, \mathit{py})$.
+\item \textbf{Hint-compressed commitments (v3).} The lattice commitment $w$
+  ($k\cdot n$ full coefficients) is replaced on the wire by high bits $w_1$
+  (2 bits/coefficient at $D=10$) plus \textbf{signed hints} in
+  $\{-1,0,+1\}$: the signer knows $e$, computes $ce = c\cdot e$ exactly,
+  and emits the per-coefficient step from $\mathrm{high}(w-ce)$ back to
+  $\mathrm{high}(w)$ mod 4. Positions strictly increasing (canonical;
+  non-canonical encodings rejected). The verifier recovers $w_1$ exactly
+  and feeds it to challenge re-derivation. Signed (not unsigned) because an
+  unsigned step confuses $0\to3$ wraps with plain crossings; signed mod-4
+  recovery is exact in both directions. Measured hint rates are
+  $\approx$1\% (5/5/11 hints at the three sets), because $ce$ is typically
+  tiny (max 27--36 vs slack 312).
+\end{enumerate}
+The MQ leg stays exact: $P(z_{\mathrm{mq}}) = \mathit{py} + c\cdot h$ with
+no slack (homogeneous-quadratic identity); $\mathit{py}$ itself is trimmed
+from the wire (verifier recomputes $\mathit{py}'$ exactly --- proven by
+deriving the challenge from $\mathit{py}'$ and cross-checking against the
+KAT value in C).
+
+Wire: $(w_1, \mathrm{hints}, c, z_{\mathrm{lat}}, z_{\mathrm{mq}}, h)$ at
+\textbf{1727 / 2573 / 3429\,B} --- ahead of ML-DSA-44/65/87
+(2420/3309/4627\,B) at every level. n=256 signs/verifies in 0.02\,s per
+side in Python; C verification is byte-exact at all three sets including
+the hint path, with hint tamper tests (drop/flip/reorder all rejected).
+Unspecified: the formal proof sketch and n=256 C \emph{signing}.
 
 %=====================================================================
 \part{C implementation, module by module}
 %=====================================================================
 
-The C code (\texttt{c/}) is portable, strict-C90 core (Keccak uses C99
-\texttt{uint64\_t}, universal practice, documented and accepted as audit
-item A-06), with no \texttt{malloc} and no float in the crypto path. The
-crypto core compiles to $\approx$3.9\,KB of object code on Cortex-M4.
+The C code (\texttt{c/}) is portable strict-C90 core (Keccak uses C99
+\texttt{uint64\_t}, universal practice, audit A-06), no \texttt{malloc} and
+no float in the crypto path, \textbf{constant-time by default} since the M3
+flip (the dispatch macros \texttt{RMDQ\_MUL}, \texttt{RMDQ\_MATVEC},
+\texttt{RMDQ\_NTT}, \texttt{RMDQ\_MATVEC\_NTT} default to the branch-free
+twins; only the MITM attack tool keeps an explicit speed-path opt-in). An
+AVX2 backend (\texttt{c/ntt\_avx2.c}, x86-64 only, empty TU elsewhere)
+provides byte-identical SIMD twins selected automatically via
+\texttt{\_\_AVX2\_\_}; the M4 cross-compile check is untouched.
 
 \section{Core library: \texttt{rmdq.c} / \texttt{rmdq.h}}
 
-The core library holds everything both primitives share:
-
+Everything both primitives share:
 \begin{itemize}
-\item \textbf{Ring arithmetic.} Schoolbook polynomial multiplication and
-  matrix-vector multiplication with a streaming variant whose stack frames
-  are 37--38$\times$ smaller than the buffered path --- the embedded story
-  for tiny RAM. Constant-time twins \texttt{rmdq\_poly\_mul\_ct} and
-  \texttt{rmdq\_mat\_vec\_mul\_ct} replace data-dependent zero-skips with
-  masked adds/subtractions and Barrett reduction only; the timing-smoke
-  scan finds zero sign-jumps in all four CT entry points while the
-  reference (branching) twin still shows its jump, proving the scan's
-  sensitivity.
-\item \textbf{Modular reduction.} Barrett reduction with
-  $\mathrm{MU}=20158$, exhaustively proven over all 11M input products by
-  \texttt{barrett\_test}; a third-engine PARI/GP check confirms the NTT
-  constants (order, inverse, MU).
-\item \textbf{Sampling.} Fixed-weight sparse sampler
-  (\texttt{rmdq\_sample\_sparse\_rb}, rejection-based with resampling
-  discipline) and CBD sampler \texttt{rmdq\_cbd} (fixed loops, bit
-  operations only --- fixed-shape by construction). The legacy sort-based
-  sparse sampler is retired behind \texttt{-DRMDQ\_NO\_LEGACY} and excluded
-  from the constant-time build.
-\item \textbf{Codec.} Lossless 12-bit \texttt{rmdq\_pack}/\texttt{unpack},
-  plus \texttt{rmdq\_compress}/\texttt{decompress} for the $(10,5)$ and
-  $(11,5)$ compressed formats; all byte-exact against Python on dedicated
-  KATs.
-\item \textbf{Build variants.} The same sources compile three ways: default
-  (speed paths allowed), constant-time (\texttt{ct-test}: branch-free KAT
-  rebuilds with byte-identical outputs), and no-legacy
-  (\texttt{no-legacy-test}). \texttt{strict} enforces
-  \texttt{-Wconversion -Wpedantic} cleanliness; \texttt{analyze} runs the
-  GCC static analyzer silent; \texttt{hardened} adds PIE/stack-protector
-  flags (audit A-05, verified); \texttt{sanitize} runs ASan+UBSan.
+\item \textbf{Ring arithmetic.} Streaming schoolbook path (37--38$\times$
+  smaller frames, the tiny-RAM story) plus constant-time twins; the M3
+  round made CT the default build with all KATs byte-identical.
+\item \textbf{Modular reduction.} Barrett $\mathrm{MU}=20158$, exhaustive
+  over all 11M products, \textbf{branchless since the optimization round}
+  (objdump-verified zero jumps --- a genuine side-channel improvement, not
+  just speed); PARI/GP third-checks the constants.
+\item \textbf{Sampling.} Fixed-weight sparse sampler plus CBD sampler
+  (fixed loops, bit ops only). The legacy sort-based sampler is retired
+  behind \texttt{-DRMDQ\_NO\_LEGACY}.
+\item \textbf{Codec.} Lossless 12-bit pack plus \texttt{compress/decompress}
+  for $(10,4)$--$(11,5)$; byte-exact against Python on dedicated KATs. The
+  KEM harness reads $(d_u,d_v)$ from the KAT, so new wire settings need no
+  code changes.
+\item \textbf{Build variants.} Default (now CT), \texttt{ct-test} (compat
+  alias, still green), \texttt{no-legacy-test}, \texttt{strict}
+  (\texttt{-Wconversion -Wpedantic}), \texttt{analyze} (GCC analyzer
+  silent), \texttt{hardened} (PIE/stack-protector, A-05),
+  \texttt{sanitize} (ASan+UBSan).
 \end{itemize}
 
 \section{SHAKE: \texttt{fips202.c} / \texttt{fips202.h}}
 
-A self-contained Keccak/SHAKE-128/256 implementation (no external
-dependency, so constrained targets carry no library burden). Audit finding
-A-03 --- a squeeze double-advance overflow on multi-block output --- was
-found here by KAT mismatch, fixed, and pinned by a multi-block regression
-KAT. Byte-exactness against Python's \texttt{hashlib.shake} is checked on
-every KAT that involves expansion.
+Self-contained Keccak/SHAKE-128/256. Audit A-03 (multi-block overflow)
+fixed and pinned. Optimization round: lane-wise squeeze stores plus a fully
+unrolled Rho-Pi (chain verified mechanically: lanes 1--24 exactly once;
+dead tables deleted). Byte-exact on every expansion KAT.
 
-\section{NTT backend: \texttt{ntt.c} / \texttt{ntt.h} / \texttt{ntt\_tables.h}}
+\section{NTT backends: scalar and AVX2}
 
-A full Number-Theoretic-Transform backend for the $(256,3329)$ ring only
-(roots provably exist; the schedule is verified: forward pairs equal direct
-CRT reduction and full multiply equals schoolbook; all other parameter
-sets fall back to schoolbook automatically). Engineering details:
+The scalar backend (\texttt{ntt.c}) covers $(256,3329)$ with verified
+schedule, precomputed tables, ZINVW, Ahat hot-cache ($\approx$20\%
+steady-state), one 24\,KB shared workspace, and 4$\times$-unrolled
+butterflies (identical schedule, ILP-friendly). Measured: multiply
+51.0\,$\mu$s $\to$ 4.2\,$\mu$s (\textbf{12.1$\times$}); matrix-vector $k=2$
+202.5\,$\mu$s $\to$ $\approx$17\,$\mu$s.
 
-\begin{itemize}
-\item Precomputed tables (generated by \texttt{ref/ntt\_gen.py}, pinned in
-  \texttt{ref/ntt\_tables.json}) killed the fast path's per-block
-  \texttt{pow()} calls --- which is why the constant-time NTT twin runs at
-  near-parity (1.04$\times$) with the branching twin instead of slower.
-\item The inverse table (ZINVW, all 127 entries verified against
-  \texttt{pow(z,-1)}) and the Ahat hot-cache (NTT-domain matrix caching,
-  $\approx$20\% steady-state saving) are measured in \texttt{c/bench}.
-\item Memory diet: per-function statics totalling 60\,KB of bss were
-  consolidated into one 24\,KB shared workspace (single-threaded),
-  recorded honestly as still too fat for small MCUs --- the streaming
-  schoolbook path is the embedded story until buffers become
-  caller-provided (audit A-07, mitigated).
-\end{itemize}
-Measured speedups on host x86-64 portable C at -O2: polynomial multiply
-51.0\,$\mu$s $\to$ 4.2\,$\mu$s (\textbf{12.1$\times$}); matrix-vector
-$k=2$ 202.5\,$\mu$s $\to$ 15.0\,$\mu$s (\textbf{13.5$\times$}).
+The AVX2 backend adds exact 32/64-bit Barrett via the even/odd
+\texttt{mul\_epu32} dance with 16-bit split, masked corrections, and 32-bit
+blend packing. Two real SIMD bugs were found by the selftest equivalence
+checks before merge and fixed (blending unshifted 64-bit lanes takes
+zeroes; a 32-bit $Q$ broadcast corrupts 64-bit corrections) --- the
+equivalence net working as designed. Result: byte-exact on all KATs, at
+parity with GCC's auto-vectorized scalar (kept for platform coverage and
+as the base for future pointwise work). The M4 build never sees this file.
 
 \section{KAT cross-check harnesses}
 
-Four harnesses read the Python-generated KAT JSON and recompute everything
-in C, byte for byte. All were hardened in the audit round: \texttt{fseek}
-return checks, \texttt{ftell} size caps (16\,MB ceiling), close-on-all-paths,
-\texttt{malloc}/\texttt{fread} failure handling, and parse-count validation
-so a truncated vector can never produce a false pass:
-
+All harnesses use hardened file reads (\texttt{fseek} checks,
+\texttt{ftell} caps, close-on-all-paths, parse-count validation) and
+compile-time $K$ selection ($K=2/3/4$ via \texttt{-DK}):
 \begin{itemize}
-\item \texttt{kem\_toy.c} --- TOY-16 CPA-PKE recompute (keys, ciphertext,
-  shared secret).
-\item \texttt{kem\_fo.c} --- TOY-16 FO-KEM incl.\ implicit-reject path.
-\item \texttt{kem256.c} --- PROD-256 FO-KEM, sparse and CBD variants.
-\item \texttt{sig\_v1.c} --- signature v1 dual opening incl.\
-  masking-$y$ recompute and the $v_j \ne -1$ assertion.
+\item \texttt{kem\_toy.c} --- TOY-16 CPA-PKE recompute.
+\item \texttt{kem\_fo.c} --- TOY-16 FO-KEM incl.\ implicit reject.
+\item \texttt{kem256.c} --- FO-KEM at $K=2/3/4$ (binaries
+  \texttt{kem256}/\texttt{kem768}/\texttt{kem1024}), sparse + CBD +
+  \textbf{compressed branch} (byte-exact $c_u/c_v$, $K$/reject over the
+  packed 768\,B wire, decapsulation from decompressed values).
+\item \texttt{sig\_v1.c} --- v1 toy dual opening (regression).
+\item \texttt{sig\_prod.c} --- v3 production verification at $K=2/3/4$
+  (binaries \texttt{sigprod512/768/1024}): $b=As+e$ via expanded $A$,
+  $\mu$ recompute, lattice slack regression check, hint canonicality +
+  $w_1$ recovery, exact MQ identity, challenge re-derivation from
+  recomputed $w_1'$/$\mathit{py}'$ cross-checked against KAT values. The
+  compiler caught an undersized wire buffer at $K=4$ pre-merge.
+\item \texttt{chal\_test.c} --- differential driver for the challenge
+  sampler (900 vectors vs Python, byte-exact).
 \end{itemize}
 
 \section{Measurement and attack harnesses (C)}
 
-\begin{itemize}
-\item \texttt{selftest.c} --- NTT equivalence/roundtrip on LCG vectors,
-  Barrett spot checks, codec roundtrips; the first binary every build runs.
-\item \texttt{bench.c} --- cycle-timed polynomial/matrix/KEM benchmarks
-  behind the NTT table.
-\item \texttt{trial\_kem.c} --- 200\,000 randomized encaps/decaps trials
-  (100k sparse + 100k CBD at n=256, plus a compressed batch), zero
-  failures; catches systematic bugs, complements the analytic failure
-  distributions.
-\item \texttt{enum\_toy32.c} --- support+value enumeration attack at
-  TOY-32: exact key in 268k checks / 0.2\,s (in the Makefile).
-\item \texttt{mitm\_toy32.c} --- full meet-in-the-middle at TOY-32 noisy:
-  exact key in 23.35M checks.
-\item \texttt{pack\_test.c}, \texttt{cbd\_test.c},
-  \texttt{compress\_test.c}, \texttt{barrett\_test.c},
-  \texttt{fips202\_test.c} --- unit cross-checks, each against its own
-  Python-generated KAT, each gated in \texttt{make test}.
-\end{itemize}
+\texttt{selftest.c} (incl.\ AVX2-vs-scalar equivalence on LCG vectors with
+edge values), \texttt{bench.c}, \texttt{trial\_kem.c} (full-trial CBD
+0.16\,ms, sparse 0.21\,ms; 200k-trial failure batches),
+\texttt{enum\_toy32.c} (268k checks / 0.2\,s), \texttt{mitm\_toy32.c}
+(23.35M checks), plus unit cross-checks (\texttt{pack/cbd/compress/barrett/fips202\_test}),
+each gated in \texttt{make test}.
 
 \section{The Makefile as a verification instrument}
 
-\texttt{c/Makefile} is not just a build file; its targets are the
-machine-readable definition of ``done'': \texttt{test} (unit KATs),
-\texttt{ct-test} (branch-free rebuild, byte-identical),
-\texttt{no-legacy-test}, \texttt{timing-smoke} (objdump sign-jump scan),
-\texttt{m4-check} (Cortex-M4 cross-compile, \texttt{-Werror} clean),
-\texttt{hardened}, \texttt{strict}, \texttt{analyze},
+Targets are the machine-readable definition of done: \texttt{test},
+\texttt{test768}, \texttt{test1024}, \texttt{test-sigprod},
+\texttt{ct-test}, \texttt{no-legacy-test}, \texttt{timing-smoke},
+\texttt{m4-check}, \texttt{hardened}, \texttt{strict}, \texttt{analyze},
 \texttt{sanitize}, \texttt{trials}, \texttt{mitm-test}. \texttt{run\_all.sh}
-runs all of them plus KAT regeneration and the Python suites in one
-command, ending in \texttt{ALL\_OK} or a named failure.
+regenerates every KAT deterministically, runs all of them plus the Python
+suites, and ends in \texttt{ALL\_OK} or a named failure.
 
 %=====================================================================
 \part{Python reference, KATs, and test suite}
 %=====================================================================
 
 The Python code (\texttt{ref/}) is the executable specification: readable,
-variable-time by design (audit A-10, documented), and the source of every
-KAT the C code must match.
+variable-time by design (audit A-10), source of every KAT.
 
 \section{Reference modules}
 
 \begin{itemize}
-\item \texttt{rmdq\_toy.py} --- CPA-PKE at toy scales; the semantics every
-  other module builds on.
-\item \texttt{rmdq\_kem.py} --- FO-KEM with implicit rejection, sparse and
-  CBD flavors, compressed $(10,5)$ path.
-\item \texttt{rmdq\_sig.py} and \texttt{rmdq\_sig\_v1.py} --- signature
-  mechanisms incl.\ the dual $(z_{\mathrm{lat}}, z_{\mathrm{mq}})$ opening
-  and the \texttt{\_quad\_opening} routine carrying the $v_j \ne -1$
-  assertion.
-\item \texttt{rmdq\_ntt.py} --- NTT reference shadowing the C backend
-  (equivalence source for \texttt{ntt\_gen.py}).
-\item \texttt{rmdq\_planted.py} --- planted key generation v2 (independent
-  supports, fix-coefficient uniformity, resample-to-nonzero) plus the
-  statistical-equivalence checks.
+\item \texttt{rmdq\_toy.py} --- CPA-PKE semantics; \texttt{Params} dataclass
+  already $k$-generic (new sets needed no mechanism changes).
+\item \texttt{rmdq\_kem.py} --- FO-KEM with implicit rejection, sparse/CBD,
+  compressed $(d_u,d_v)$ path with canonical packed-wire KDF binding.
+\item \texttt{rmdq\_sig.py} / \texttt{rmdq\_sig\_v1.py} --- v1 toy mechanism
+  (regression baseline).
+\item \texttt{rmdq\_sig\_prod.py} --- v3 production mechanism: uniform
+  masking, $\tau$ challenges, dual opening, hint make/use routines,
+  trimmed wire, size estimator.
+\item \texttt{rmdq\_ntt.py} --- NTT reference; \texttt{rmdq\_planted.py} ---
+  planted keygen v2 (instant even at n=256, measured 0.0\,s).
 \end{itemize}
 
-\section{KAT generators (one per vector family)}
+\section{KAT generators}
 
-Each \texttt{ref/kat\_*\_gen.py} is deterministic (fixed seeds) and writes
-the JSON under \texttt{tests/} that both languages consume; audit A-04
-(hardcoded parameters drifting between generator and consumer) was fixed by
-making the C harnesses parse parameters from the KAT and adding the
-\texttt{test\_kat\_meta.py} guard. Families: \texttt{kat\_gen} (toy CPA),
-\texttt{kat\_fo\_gen} / \texttt{kat\_fo\_cbd\_gen} (FO sparse/CBD),
-\texttt{kat\_sigv1\_gen} (signature v1), \texttt{kat\_pack\_gen},
-\texttt{kat\_cbd\_gen}, \texttt{kat\_compress\_gen} (codecs),
-\texttt{kat\_kem256\_gen} / \texttt{kat\_kem256\_cbd\_gen} (production
-KEM), \texttt{kat\_fo\_gen} variants, \texttt{kat\_toy32\_gen} (attack
-calibration), and \texttt{ntt\_gen.py} (NTT tables + vectors). KAT
-regeneration is the first stage of \texttt{run\_all.sh}, so stale vectors
-fail loudly instead of passing silently.
+All deterministic (fixed seeds); regeneration is stage one of
+\texttt{run\_all.sh}. Families: toy CPA/FO/CBD, sig-v1, pack/cbd/compress
+codecs, \texttt{kat\_kem256\_gen} (+cbd), \textbf{\texttt{kat\_kemN\_gen.py}}
+($k=3/4$ sparse+CBD in one parameterized script),
+\textbf{\texttt{kat\_kem256\_comp\_gen.py}} (compressed (10,4) sparse+CBD),
+\textbf{\texttt{kat\_sigprod\_gen.py}} (v3 transcripts at all three sets
+with $w_1$/hints/$\mathit{py}$ expected values),
+\texttt{kat\_toy32\_gen} (attack calibration), \texttt{ntt\_gen.py}.
 
 \section{Test suite (what each file proves)}
 
@@ -486,16 +497,18 @@ fail loudly instead of passing silently.
 File & Proves \\
 \midrule
 \texttt{test\_toy.py} & Toy CPA roundtrip correctness. \\
-\texttt{test\_kem\_sig.py} & Toy FO-KEM plus signature sign/verify and tamper rejection. \\
+\texttt{test\_kem\_sig.py} & Toy FO-KEM plus v1 sign/verify and tamper rejection. \\
 \texttt{test\_kem\_cbd.py} & FO-KEM with CBD secrets, toy and n=256. \\
-\texttt{test\_kem256.py} & n=256 FO with full 32-byte messages, sparse + CBD. \\
-\texttt{test\_kem\_compressed.py} & Compressed $(10,4)$/$(10,5)$ FO mechanisms. \\
+\texttt{test\_kem256/768/1024.py} & FO at each set: NTT/schoolbook agreement, roundtrip, tamper reject, sparse+CBD. \\
+\texttt{test\_kem\_compressed.py} & Compressed FO mechanisms ($(10,4)$/$(10,5)$). \\
 \texttt{test\_sig\_v1.py} & v1 dual opening, challenge binding, MQ check. \\
-\texttt{test\_sig256.py} & n=256 planted-key signature roundtrip (nightly). \\
+\texttt{test\_sig256.py} & n=256 planted-key roundtrip (nightly). \\
+\texttt{test\_sig\_prod.py} & v3: toy + n=256 roundtrips, determinism, hedging, slack/hint tampers, residual margin asserted in-test. \\
+\texttt{test\_challenge\_diff.py} & 900-vector C/Python challenge byte-exactness. \\
 \texttt{test\_planted.py} / \texttt{test\_planted\_joint.py} & Planted-keygen statistics and joint soundness. \\
 \texttt{test\_hybrid.py} & Hybrid-guessing optimum $g=0$ empirically. \\
-\texttt{test\_properties.py} & Hypothesis property tests: codecs, SHAKE, FO roundtrips on randomized messages. \\
-\texttt{test\_estimator\_pins.py} & Regression pins on the dual-BKZ model numbers. \\
+\texttt{test\_properties.py} & Hypothesis properties: codecs, SHAKE, FO roundtrips. \\
+\texttt{test\_estimator\_pins.py} & Regression pins on all three sets' model numbers. \\
 \texttt{test\_kat\_meta.py} & KAT/parameter consistency guard (audit A-04). \\
 \bottomrule
 \end{longtable}
@@ -534,186 +547,153 @@ fpylll BKZ (\texttt{break\_bkz.py}) & n=16/24/32 &
   Instant break at n=16 (BKZ-10); clean enumeration misses at n=24
   (BKZ$\le$35) and n=32 (BKZ$\le$45). \\
 Joint lattice-enum + MQ filter (\texttt{break\_joint.py}) & TOY-16 &
-  \textbf{Exact recovery in 299 nodes} vs 147k brute space --- the hybrid
-  demonstrably wins at toy scale. \\
-Gr\"obner, sympy (\texttt{grobner\_toy.py}, \texttt{grobner\_gf.py},
-  \texttt{grobner\_joint.py}) & TOY-16 planted &
+  \textbf{Exact recovery in 299 nodes} vs 147k brute space. \\
+Gr\"obner, sympy & TOY-16 planted &
   Basis 2.1\,s / 53 polys; \textbf{full solve $>$300\,s}. \\
-msolve (\texttt{msolve\_toy.py}, \texttt{msolve\_scaling.py}) &
-  n=16/24/28/32 & 0.3--0.5\,s / 180\,s / \textbf{$>$1200\,s unfinished} /
-  \textbf{OOM at 114\,GB on 16 cores} (kernel-logged). \\
+msolve & n=16/24/28/32 & 0.3--0.5\,s / 180\,s /
+  \textbf{$>$1200\,s unfinished} / \textbf{OOM at 114\,GB on 16 cores}. \\
 Pure-MQ, no bounds & any scale & Trivial basis (0.1\,s), recovers nothing
   (positive-dimensional variety). \\
 Gr\"obner + field-equation slice & TOY-16 & Exact key in $\approx$2\,s
   (unique solution --- bounds do the work). \\
-Planted-structure probes (\texttt{break\_planted.py}) & TOY-16 &
-  No measurable planted non-genericity (planted $\equiv$ random). \\
+Planted-structure probes & TOY-16 & No measurable non-genericity. \\
 Support/value enumeration (\texttt{c/enum\_toy32}) & TOY-32 noisy &
   \textbf{Break, 268k checks, 0.2\,s}, exact. \\
 Mid-scale projections (\texttt{mid64\_*.py}) & n=64 & Documented
-  stepping-stone toward prod; no break. \\
-Participation-bias probe (\texttt{participation\_attack.py}) & planted &
-  $+14\%$ coefficient bias, 0.316 precision --- quantified, published. \\
-Degree-of-regularity study (\texttt{dreg\_study.py}) & MQ shape &
-  Bardet bounds uninformative here (15/27/past-80 predicted vs 2--4
-  observed) --- empirical scaling is the evidence. \\
-Dual-model cross-check (\texttt{dual\_validate.py}) & estimator &
-  fpylll BKZ constants agree within 0.3\% (conservative direction). \\
+  stepping-stone; no break. \\
+Participation-bias probe & planted & $+14\%$ bias, 0.316 precision. \\
+Degree-of-regularity study & MQ shape & Bardet bounds uninformative
+  (15/27/past-80 vs 2--4) --- empirical scaling is the evidence. \\
+Dual-model cross-check & estimator & fpylll agrees within 0.3\%. \\
 \bottomrule
 \end{longtable}
 \end{center}
 
-\section{Structural findings}
+Structural findings: bases cheap/solutions hard (cost sits in
+solution-filtering, where the hybrid wins at toy scale); hardness sits
+where theory says (0.5\,s $\to$ 180\,s $\to$ $>$1200\,s $\to$ OOM);
+lattice-only candidates always rejected by the MQ filter (jointness works
+at toy scale).
 
-\begin{enumerate}
-\item \textbf{Bases cheap, solutions hard:} with field equations the basis
-  is trivial but the variety is enormous --- MQ cost sits in
-  solution-filtering for the sparse root, where the hybrid wins at toy
-  scale.
-\item \textbf{Hardness sits where theory says:} bounds force
-  zero-dimensionality and drive the blowup (0.5\,s $\to$ 180\,s $\to$
-  $>$1200\,s $\to$ OOM across n=16/24/28/32).
-\item \textbf{Lattice-only candidates are correctly rejected} by the MQ
-  filter in every run --- jointness works as designed at toy scale.
-\item Singular serves as a third Gr\"obner engine (instant on toy pure-MQ;
-  syntax gotchas documented); PARI/GP third-checks the NTT constants.
-\end{enumerate}
+\section{Model estimates at frozen weights (explicitly NOT claims)}
 
-\section{Model estimates (explicitly NOT claims)}
+Dual-BKZ Core-SVP proxy at the frozen total weights, with the model
+validated within 3 bits on ML-KEM-512 and regression-pinned:
 
-Dual-BKZ Core-SVP proxy (\texttt{estimate\_security.py},
-\texttt{attack\_estimate.py}): the model reproduces ML-KEM-512 within 3
-bits (2$^{115}$/2$^{104}$ vs published 2$^{118}$/2$^{107}$), then rates
-RMD-Q k=2 at 2$^{110}$/2$^{99}$ ($\approx$5 bits under the reference
-in-model) and k=3 at 2$^{196}$/2$^{178}$. The 20-bit optimism at N=768 vs
-published figures is stated as model tolerance; the fpylll full-attack
-cross-check is queued. Hybrid guessing (\texttt{hybrid\_attack.py}):
-position+value optimum is \textbf{$g=0$ at all densities} (guessing
-uneconomical at 25\% density; validated in \texttt{test\_hybrid.py}); the
-weight lever $w=256$ closes the 5-bit gap at near-zero size cost; the
-perfect-hints curve ($\approx$10 bits lost per 32 leaked coordinates)
-sizes the side-channel requirements. Joint lattice+MQ round 2
-(\texttt{joint\_hybrid.py}): XL with field equations, attacker-favorable
-counting, is infeasible at production scale at every degree $\le 14$.
-Planted-structure-specific attacks are unmodeled --- the open
-cryptanalytic question. Full tables:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Instance & Classical & Quantum & vs reference in-model \\
+\midrule
+RMD-Q-512 & $2^{115}$ & $2^{104}$ & equal to ML-KEM-512 \\
+RMD-Q-768 & $2^{207}$ & $2^{188}$ & +4 bits over ML-KEM-768 \\
+RMD-Q-1024 & $2^{304}$ & $2^{276}$ & +5--6 bits over ML-KEM-1024 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Hybrid guessing optimum is $g=0$ at all frozen weights (costs match the
+dual numbers: $2^{115}/2^{207}/2^{304}$). The perfect-hints curve
+($\approx$10 bits per 32 leaked coordinates) sizes side-channel
+requirements. XL with field equations is infeasible at production scale at
+every degree $\le 14$. Planted-structure-specific attacks remain unmodeled
+--- the open cryptanalytic question. Full tables:
 \texttt{docs/results/security-estimates.md}.
 
 \section{Decrypt-failure analysis}
 
-Correctness needs per-coefficient noise $< q/4 = 832$. Three evidence
-lines (\texttt{failure\_exact.py} à la FIPS~203 exact convolution,
-\texttt{failure\_rate.py}, \texttt{trial\_kem.c}):
+Exact distributions (\texttt{failure\_exact.py}, FIPS~203 convolution
+method) plus 300\,000 zero-failure C trials:
 
 \begin{center}
 \begin{tabular}{lc}
 \toprule
 Design & Per-KEM failure \\
 \midrule
-Uncompressed, wt=64--256 & $2^{-910}$ -- $2^{-512}$ \\
-Compressed (11,5) & $2^{-382}$ \\
-Compressed (10,5) & $2^{-269}$ \\
-Compressed (10,4, Kyber-style) & $\mathbf{2^{-235}}$ \\
+RMD-Q-512, (10,4) wire & $2^{-184.9}$ \\
+RMD-Q-768, 12-bit wire & $2^{-328.9}$ \\
+RMD-Q-1024, 12-bit wire & $2^{-260.2}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
-All far under the $2^{-138}$ bar. Method notes: exact roundoff
-distributions by enumerating all $q$ inputs (no modeling of compression
-noise); union bound over $n$ (valid upper bound despite cross-coefficient
-correlation); sparse secrets at worst-case full weight (conservative). An
-earlier loose Hoeffding bound ($2^{-53}$) was superseded --- the record
-says so. Empirically: 300\,000 C trials (sparse, CBD, compressed), zero
-failures. Full account: \texttt{docs/results/failures.md}.
+All far under the $2^{-138}$ bar (and the project's $2^{-160}$ internal
+target). Method: exact roundoff pmfs over all $q$ inputs, union bound over
+$n$, worst-case full weight. An earlier loose Hoeffding bound
+($2^{-53}$) was superseded --- the record says so.
 
 %=====================================================================
 \part{Verification, audit, and embedded posture}
 \label{part:verify}
 %=====================================================================
 
-Full record: \texttt{docs/audit/REPORT.md} (white-box, evidence-first;
-every claim names tool, command, and artifact). Environment: Fedora 44,
-x86-64, GCC 16.2.1, clang 22.1.8, Python 3.14, SINGULAR, msolve 0.10.1,
-fpylll 0.6.4, PARI/GP, CBMC, Frama-C, and some twenty further tools ---
-installed for the audit beyond what was preinstalled, with project
-dependencies pinned in \texttt{requirements.txt}.
+Full record: \texttt{docs/audit/REPORT.md} plus two dated addenda
+(NIST-track machinery; optimization round). Environment: Fedora 44,
+x86-64 (Intel i5-14400F, AVX2), GCC 16.2.1, clang 22.1.8, Python 3.14,
+SINGULAR, msolve 0.10.1, fpylll 0.6.4, PARI/GP, CBMC, Frama-C, and some
+twenty further tools; project dependencies pinned in
+\texttt{requirements.txt}.
 
 \section{Every tool, and what it reported}
 
 \begin{itemize}
-\item \textbf{CBMC} (bounded model checking): 772/772 core assertions
-  proven; the extended NTT SAT run computes long (recorded as pending at
-  report time) without affecting any finding.
-\item \textbf{Frama-C}, \textbf{cppcheck} (\texttt{--enable=all}),
-  \textbf{flawfinder} (191 hits, severity High = 0, all in test/attack
-  scripts), \textbf{semgrep} (auto rules: clean, exit 0),
-  \textbf{clang-tidy} (bugprone/cert/misc over all harnesses: only
-  accepted notes --- printf/memcpy err33 in test tools, bounded
-  index-widening, swappable-params, and triaged analyzer false positives
-  on file-read indexing, each documented with its reasoning),
-  \textbf{bandit} (High = 0; Medium 18 all test-script issues),
-  \textbf{pip-audit} (clean), \textbf{trufflehog} (0 secrets).
-\item \textbf{ASan + UBSan}: clean on all KAT binaries.
-  \textbf{valgrind}: 0 errors (selftest, kem\_fo, kem256). \textbf{GCC
-  analyzer} (\texttt{make analyze}): silent.
-\item \textbf{libFuzzer} harness (\texttt{docs/audit/fuzz\_harness.c}):
-  512k executions, zero crashes. \textbf{atheris} harness
-  (\texttt{docs/audit/atheris\_fuzz.py}): 177M executions, zero crashes.
-\item \textbf{hypothesis} property tests: codecs, SHAKE expansion, FO
-  roundtrips on randomized inputs.
-\item \textbf{z3}: Barrett-reduction proof support; CBMC harness
-  companion (\texttt{docs/audit/cbmc\_harness.c}).
-\item \textbf{Timing}: \texttt{timing\_smoke.sh} objdump scan (0
-  sign-jumps in all 4 CT functions); Welch t-test harness
-  (\texttt{docs/audit/timing\_welch.c}, $t=-1.65$, no leakage signal);
-  \texttt{mid64\_ctiming.py} / \texttt{mid64\_probe.py} timing probes.
-\item \textbf{Third engines}: PARI/GP confirms NTT constants; Singular
-  confirms Gr\"obner behavior; msolve provides the scaling wall.
-\item \textbf{Unavailable after genuine attempts} (recorded, not hidden):
-  AFL++ (not packaged; libFuzzer used instead), Sage (too heavy), Magma
-  (proprietary), the \texttt{ent} randomness tester (the distribution
-  ships an unrelated Go framework under that name), qemu M-profile
-  execution (qemu-arm cannot run bare-metal firmware), and hardware for
-  power/EM/fault work.
+\item \textbf{CBMC}: 772/772 core assertions proven; new
+  \texttt{cbmc\_sig\_challenge.c} proves 827/827 (challenge-sampler memory
+  safety + shape over all byte streams, SHAKE stubbed to nondet, with the
+  termination assumption documented in-harness). The extended NTT SAT run
+  exceeds session budget (recorded, like-for-like with the core run).
+\item \textbf{Static}: semgrep clean; Frama-C, cppcheck
+  (\texttt{--enable=all}) notes only; flawfinder severity High = 0 (all in
+  test/attack scripts); clang-tidy over all harnesses incl.\ the new files
+  (fixable casts fixed; \texttt{js[got]} ArrayBounds triaged as
+  fread-postcondition false positives with reasoning; bounded widenings
+  accepted); bandit High = 0; pip-audit clean; trufflehog 0 secrets; GCC
+  analyzer silent.
+\item \textbf{Dynamic}: ASan+UBSan clean on all KAT binaries incl.\
+  \texttt{sig\_prod} ($K=2/4$) and compressed paths; valgrind 0 errors;
+  libFuzzer 512k + atheris 177M executions, zero crashes; hypothesis
+  properties green.
+\item \textbf{Differential}: 900-vector C/Python challenge byte-exactness;
+  z3 Barrett support; PARI/GP third-checks NTT constants; Singular third
+  engine for Gr\"obner behavior.
+\item \textbf{Timing}: \texttt{timing-smoke} 0 sign-jumps in all CT
+  functions (reference twin still shows its jump); Welch $t=-1.65$ (no
+  leakage signal); Barrett objdump-verified jump-free after the
+  branchless rewrite.
+\item \textbf{Unavailable} (recorded, not hidden): AFL++, Sage, Magma, the
+  \texttt{ent} name collision, qemu M-profile execution, power/EM/fault
+  hardware, network access for upstream baselines (no same-box ML-KEM run
+  exists on site --- no comparative speed claim is made).
 \end{itemize}
 
 \section{Findings (abridged; full table in the audit report)}
 
-High-severity findings were both found by testing and both fixed with
-regression pins: the signature MQ soundness defect (A-02, now the
-homogeneous-quad restriction) and the SHAKE multi-block overflow (A-03,
-now a pinned KAT). Medium findings: KAT parameter drift (A-04, fixed with
-parse-from-KAT + meta guard), missing binary hardening flags (A-05, fixed
-with \texttt{make hardened}), Keccak's C99 \texttt{uint64\_t} (A-06,
-accepted as universal practice), the 60\,KB static bss (A-07, mitigated to
-24\,KB shared plus the streaming path). The toy-scale key-recovery
-demonstrations (C-01) are the kill phase working as designed; no attack
-below modeled costs at production scale was found (C-02 --- open research,
-not a claim).
+Both HIGH findings were caught by testing and are regression-pinned: the
+MQ soundness defect (A-02, homogeneous-quad restriction) and the SHAKE
+multi-block overflow (A-03, pinned KAT). Mediums fixed or mitigated:
+KAT drift (A-04), hardening flags (A-05), Keccak C99 (A-06, accepted),
+60\,KB bss (A-07, 24\,KB shared + streaming path). The M3 flip, the KAT
+harness hardening round, the two AVX2 SIMD bugs, and the $K=4$ wire-buffer
+bug were all caught by the project's own checks before merge --- listed in
+the addenda with the catching instrument named. Toy-scale key recovery
+(C-01) is the kill phase working; no sub-model attack at production scale
+found (C-02, open research not a claim).
 
 \section{Constant-time posture (measured, not proven)}
 
-The timing inventory (\texttt{docs/04-ct-audit.md},
-\texttt{docs/results/constant-time.md}): NTT butterflies, basemul, CBD
-sampling, packing, and Keccak are branch-free / fixed-shape; the schoolbook
-speed path keeps data-dependent zero-skips (variable-time, documented);
-legacy sort-based sampling is retired; Python and toy fallbacks are
-variable-time by design. CT penalty is 1.04--1.17$\times$ measured. Accepted
-residuals: no formal object-level timing proof, no power/EM/fault
-analysis, the \texttt{>>31} shift-semantics portability note,
+NTT butterflies, basemul, Barrett (now branchless), CBD, packing, Keccak:
+branch-free/fixed-shape. Schoolbook speed paths keep zero-skips but are no
+longer reachable from KEM/signature builds (M3: explicit opt-in for the
+MITM tool only). Legacy sampling retired. Python variable-time by design.
+CT penalty 1.04--1.17$\times$. Accepted residuals: no object-level timing
+proof, no power/EM/fault work, \texttt{>>31} portability note,
 single-thread-only statics.
 
 \section{Embedded posture (measured statically)}
 
-Cortex-M4 cross-compile is \texttt{-Werror} clean with crypto core objects
-\texttt{rmdq.o} 1550\,B + \texttt{fips202.o} 1368\,B + \texttt{ntt.o}
-4464\,B ($\approx$3.9\,KB total text), primitive stack frames $\le$56\,B,
-matrix-vector $\approx$1100\,B locals, no malloc, no float. The 24\,KB NTT
-workspace note is stated honestly (Section~5.3 of Part~V). Not available on
-site: bare-metal execution, M4 cycle counts (projections only:
-$\approx$1.6M cycles / $\approx$10\,ms at 168\,MHz for k=2;
-$\approx$3.4M / $\approx$20\,ms for k=3), power measurements.
-Full account: \texttt{docs/results/embedded.md},
-\texttt{docs/results/ntt-performance.md}.
+M4 cross-compile \texttt{-Werror} clean: $\approx$3.9\,KB core text,
+frames $\le$56\,B, matrix-vector $\approx$1100\,B locals, no malloc, no
+float, 24\,KB shared NTT workspace with streaming fallback. No bare-metal
+execution on site (qemu cannot run M-profile firmware); M4 cycles
+projected ($\approx$1.6M $k=2$). Host: full-trial CBD 0.16\,ms.
 
 %=====================================================================
 \part{Limits, roadmap, and call to action}
@@ -723,29 +703,87 @@ Full account: \texttt{docs/results/embedded.md},
 \label{sec:nonclaims}
 
 No NIST security category. No deployment recommendation. No proof sketches
-(they are explicitly queued). The signature scheme is toy-grade. Side
-channels beyond measured timing shape are unstudied. Compressed C-FO,
-signature production parameters, PROD-384 KATs, the degree-of-regularity
-study, BKW/quantum-walk analysis, and external review are all open. Anyone
-telling you otherwise has not read yellowpaper Section~6, which lists every
-non-claim in one place with its blocking row.
+(they are explicitly queued). Side channels beyond measured timing shape
+are unstudied. Category III/V ciphertext parity is ruled out by measurement
+(final). Falcon-class signature sizes are structurally out of reach
+(recorded). n=256 C \emph{signing}, rounded-commitment studies beyond
+hints, the degree-of-regularity study, BKW/quantum walks, same-box
+baselines, and external review are all open. Anyone telling you otherwise
+has not read yellowpaper Section~6.
 
-\section{Roadmap}
+\section{Roadmap (with milestone status)}
 
-Short term: signature production parameters and proofs; compressed wire
-formats in C; embedded deployment diet (caller-provided buffers).
-Medium term: joint-attack analysis with stronger engines; external review;
-fpylll full-attack cross-checks. Long term: the assumption earns trust the
-only way assumptions ever do --- by surviving years of public attack. We
-publish everything needed to attempt it.
+\begin{itemize}
+\item \textbf{M1 parameter freeze} --- DONE 2026-10-16.
+\item \textbf{M2 KEM at all sets} --- DONE (C+Python+failures per set).
+\item \textbf{M3 CT-only + hardened} --- DONE (dispatch flip, all green).
+\item \textbf{M4 production signature} --- mechanism + C port DONE; proof
+  sketch queued.
+\item \textbf{M5 submission package} --- queued (docs+API+blind KAT bundle).
+\item \textbf{M6 external review} --- queued; the only milestone that
+  confers trust.
+\end{itemize}
+No toys in the deliverables: toy scales remain solely as attack
+calibration (the kill-phase evidence).
+
+%=====================================================================
+\part{Head-to-head tables vs the NIST standards}
+\label{part:tables}
+%=====================================================================
+
+RMD-Q numbers measured in this repository; standard numbers are published
+FIPS values. Marks compare RMD-Q against the standard in that row.
+
+\section{KEM: RMD-Q vs ML-KEM (FIPS~203)}
+
+\begin{center}
+\begin{tabular}{lrlrlrl}
+\toprule
+ & \multicolumn{2}{c}{Category I} & \multicolumn{2}{c}{Category III} & \multicolumn{2}{c}{Category V} \\
+ & ML-KEM-512 & RMD-Q-512 & ML-KEM-768 & RMD-Q-768 & ML-KEM-1024 & RMD-Q-1024 \\
+\midrule
+Public key & 800\,B & 800\,B & 1184\,B & 1184\,B & 1568\,B & 1568\,B \\
+Ciphertext & 768\,B & 768\,B & 1088\,B & 1536\,B & 1568\,B & 1920\,B \\
+Secret key & 1632\,B & $\approx$250\,B & 1632\,B & $\approx$430\,B & 3168\,B & $\approx$670\,B \\
+Lattice leg & $2^{115}$ & $2^{115}$ & $2^{203}$ & $2^{207}$ & $2^{298}$ & $2^{304}$ \\
+Failures & $<2^{-138}$ & $2^{-185}$ & $<2^{-138}$ & $2^{-329}$ & $<2^{-138}$ & $2^{-260}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Signatures: RMD-Q vs ML-DSA / Falcon / SLH-DSA}
+
+\begin{center}
+\begin{tabular}{lrl}
+\toprule
+Row & Standard & RMD-Q \\
+\midrule
+Cat I signature & ML-DSA-44: 2420\,B & \textbf{1727\,B} \\
+Cat III signature & ML-DSA-65: 3309\,B & \textbf{2573\,B} \\
+Cat V signature & ML-DSA-87: 4627\,B & \textbf{3429\,B} \\
+Cat I signature & Falcon-512: $\approx$666\,B & 1727\,B \\
+Cat V signature & Falcon-1024: $\approx$1280\,B & 3429\,B \\
+Cat I signature & SLH-DSA-128s: 7856\,B & \textbf{1727\,B} \\
+One codebase, KEM + sig & No (separate stacks) & Yes ($\approx$3.9\,KB core) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The row that dwarfs the tables}
+
+ML-KEM, ML-DSA, Falcon, and SLH-DSA carry years of hostile third-party
+review, certified implementations, and hardware-backed side-channel study.
+RMD-Q carries a self-audit, self-models with stated tolerances, and zero
+external review. A 5-bit in-model lead means nothing until strangers fail
+to break it. That is exactly what milestone M6 exists to change --- and
+the project publishes everything needed to attempt it.
 
 \section{Call to action}
 
-Break it. The challenge instances, reference code, attack scripts, estimator
-models, KAT vectors, audit harnesses, and the exact list of open problems
-are in the repository at
-\texttt{https://github.com/FutureProofsTech/RMD-Q}. If the assumption
-falls, we want to know first --- and the kill-phase log shows we report
-breaks, including our own design bugs, as prominently as wins.
+Break it. The challenge instances, reference code, attack scripts,
+estimator models, KAT vectors, audit harnesses, and the exact list of open
+problems are in the repository. If the assumption falls, we want to know
+first --- and the kill-phase log shows we report breaks, including our own
+design bugs, as prominently as wins.
 
 \end{document}
