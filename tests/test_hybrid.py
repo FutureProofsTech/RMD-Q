@@ -3,7 +3,6 @@ import random
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
 from hybrid_attack import guess_trials
-from math import comb
 
 
 def measured_trials(N, wt, eta, g, seed=0, cap=200000):

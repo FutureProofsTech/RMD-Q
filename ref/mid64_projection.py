@@ -2,7 +2,6 @@
 import math
 import sys
 sys.path.insert(0, "ref")
-from rmdq_toy import Params
 
 def log2_space(N, w, eta):
     return math.log2(math.comb(N, w)) + w * math.log2(2 * eta + 1)

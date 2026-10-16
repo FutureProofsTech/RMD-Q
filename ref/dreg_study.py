@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 sys.path.insert(0, "ref")
-from rmdq_toy import Params, expand_mq, flatten
+from rmdq_toy import Params, expand_mq
 from rmdq_planted import keygen_planted
 
 
@@ -61,7 +61,6 @@ def bardet_dreg(n, degs):
 
     def coeff_of(num, d):
         # num = list of (deg, cnt): expand product of (1-z^deg)^cnt to degree d
-        from functools import reduce
         poly = [1] + [0] * d
         for deg, cnt in num:
             # multiply by (1 - z^deg)^cnt truncated

@@ -1,7 +1,7 @@
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
-from rmdq_toy import Params, keygen, encrypt, decrypt, flatten
+from rmdq_toy import Params, keygen
 from rmdq_ntt import mat_vec_mul_ntt
 from rmdq_kem import kem_keygen, kem_encaps, kem_decaps
 

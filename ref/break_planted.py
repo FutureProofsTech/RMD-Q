@@ -8,7 +8,7 @@
 import sys
 import time
 sys.path.insert(0, "ref")
-from rmdq_toy import Params, flatten, eval_mq
+from rmdq_toy import Params, flatten
 from rmdq_planted import keygen_planted
 
 

@@ -6,7 +6,7 @@ import json
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import Params, flatten, keygen, compress_poly
+from rmdq_toy import Params, flatten, keygen
 from rmdq_kem import kem_keygen, kem_encaps, kem_decaps
 
 DU, DV = 10, 4  # frozen RMD-Q-512 wire: exact 2^-184.9, 768B = ML-KEM-512 tie

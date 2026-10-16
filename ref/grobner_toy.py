@@ -2,7 +2,7 @@
 import sys
 import time
 sys.path.insert(0, "ref")
-from rmdq_toy import Params, keygen, flatten
+from rmdq_toy import Params, keygen
 
 def main():
     from sympy import symbols, groebner

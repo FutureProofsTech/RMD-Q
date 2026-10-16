@@ -9,7 +9,6 @@ exploitable planting signal (must fix); none = evidence for planting.
 import sys
 from collections import Counter
 sys.path.insert(0, "ref")
-from rmdq_toy import Params, flatten
 from rmdq_planted import plant_mq
 import random
 

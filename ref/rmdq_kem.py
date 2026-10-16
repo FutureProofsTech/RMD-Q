@@ -2,11 +2,10 @@
 
 Built on ref/rmdq_toy CPA-PKE. SHAKE only. Toy correctness measured, not claimed secure.
 """
-import hashlib
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import Params, keygen, encrypt, dot, poly_sub, shake256, flatten
+from rmdq_toy import Params, keygen, encrypt, shake256
 
 def _pack_ct(u, v, du, dv):
     # canonical compressed wire bytes (lossless packing of compressed coeffs)

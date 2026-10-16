@@ -1,7 +1,7 @@
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
-from rmdq_toy import Params, cbd_poly, sample_cbd_vec, shake128
+from rmdq_toy import Params, cbd_poly
 from rmdq_kem import kem_keygen, kem_encaps, kem_decaps
 
 def test_cbd_matches_legacy_shape():

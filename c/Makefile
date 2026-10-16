@@ -6,8 +6,10 @@ UNAME_M := $(shell uname -m)
 ifeq ($(UNAME_M),x86_64)
 AVX2SRC = ntt_avx2.c
 CFLAGS += -mavx2
+STRICT_AVX = $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c ntt_avx2.c -o /tmp/strict_avx.o
 else
 AVX2SRC =
+STRICT_AVX = @echo "(strict-avx skipped: no AVX2 on this host)"
 endif
 all: selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
 selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
@@ -138,6 +140,8 @@ strict:
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -c rmdq.c -o /tmp/strict_rmdq.o
 	$(CC) -std=c99 -Wall -Wextra -O2 -Werror -c fips202.c -o /tmp/strict_fips.o
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -c ntt.c -o /tmp/strict_ntt.o
+	$(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -c rmdq_api.c -o /tmp/strict_api.o
+	$(STRICT_AVX)
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -o /tmp/strict_st selftest.c rmdq.c ntt.c
 	/tmp/strict_st
 analyze:

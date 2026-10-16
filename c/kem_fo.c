@@ -19,7 +19,16 @@ static int extract_ints(const char *js, const char *key, int *out, int maxn) {
     char pat[64];
     const char *p;
     int n = 0;
-    sprintf(pat, "\"%s\"", key);
+    {
+        /* bounded key-pattern build (no sprintf): fixed 64B buffer,
+         * keys are short literals; overlong keys rejected loudly */
+        size_t kl = strlen(key);
+        if (kl + 3 > sizeof pat) return -1;
+        pat[0] = '"';
+        memcpy(pat + 1, key, kl);
+        pat[1 + kl] = '"';
+        pat[2 + kl] = 0;
+    }
     p = strstr(js, pat);
     if (!p) return -1;
     p = strchr(p, '[');
@@ -38,7 +47,16 @@ static int extract_hex(const char *js, const char *key, unsigned char *out, int 
     char pat[64];
     const char *p, *q;
     int n = 0;
-    sprintf(pat, "\"%s\"", key);
+    {
+        /* bounded key-pattern build (no sprintf): fixed 64B buffer,
+         * keys are short literals; overlong keys rejected loudly */
+        size_t kl = strlen(key);
+        if (kl + 3 > sizeof pat) return -1;
+        pat[0] = '"';
+        memcpy(pat + 1, key, kl);
+        pat[1 + kl] = '"';
+        pat[2 + kl] = 0;
+    }
     p = strstr(js, pat);
     if (!p) return -1;
     p = strchr(p, ':');
@@ -60,7 +78,16 @@ static int extract_hex(const char *js, const char *key, unsigned char *out, int 
 static int extract_int(const char *js, const char *key) {
     char pat[64];
     const char *p;
-    sprintf(pat, "\"%s\"", key);
+    {
+        /* bounded key-pattern build (no sprintf): fixed 64B buffer,
+         * keys are short literals; overlong keys rejected loudly */
+        size_t kl = strlen(key);
+        if (kl + 3 > sizeof pat) return -1;
+        pat[0] = '"';
+        memcpy(pat + 1, key, kl);
+        pat[1 + kl] = '"';
+        pat[2 + kl] = 0;
+    }
     p = strstr(js, pat);
     if (!p) return -1;
     p = strchr(p, ':');

@@ -1,7 +1,7 @@
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
-from rmdq_toy import Params, flatten, eval_mq, shake256
+from rmdq_toy import Params, flatten, eval_mq
 from rmdq_planted import keygen_planted
 from rmdq_sig import _pk_hash, sig_sign, sig_verify
 from rmdq_sig_v1 import sig_sign_v1, sig_verify_v1

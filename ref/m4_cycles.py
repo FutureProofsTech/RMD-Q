@@ -8,7 +8,6 @@ Model (Cortex-M4, from ARM DDI0403 + pqm4 practice):
 
 Counts are static upper bounds for branch-free CT path (fixed trip counts).
 """
-import math
 
 MUL, ADD, MEM, MOD64, BR = 1, 1, 2, 45, 2
 

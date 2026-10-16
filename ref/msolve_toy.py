@@ -4,7 +4,6 @@ import sys
 sys.path.insert(0, "ref")
 from rmdq_toy import Params
 from rmdq_planted import keygen_planted
-from rmdq_toy import flatten
 
 
 def to_msolve(P, N, q, bounds=True):

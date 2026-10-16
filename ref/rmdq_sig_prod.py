@@ -32,7 +32,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 from rmdq_toy import (Params, mat_vec_mul, poly_add, poly_sub,
                       poly_mul_negacyclic, shake256, shake128, flatten,
-                      eval_mq, norm_inf_poly)
+                      eval_mq)
 from rmdq_sig import _pk_hash, _serialize_poly, _linear_opening, _poly_scalar_mul
 from rmdq_sig_v1 import sample_poly_challenge
 

@@ -4,7 +4,6 @@ Implements docs/00 + docs/02 for tiny params so tests break it fast.
 NOT constant-time, NOT production. For correctness + KAT + attack calibration only.
 """
 import hashlib
-import os
 
 # ---------------- ring utils (naive, toy only) ----------------
 

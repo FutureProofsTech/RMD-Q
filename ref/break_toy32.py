@@ -8,7 +8,7 @@ import itertools
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import Params, expand_matrix, expand_mq, mat_vec_mul, poly_sub, poly_add, norm_inf_poly, flatten, unflatten, eval_mq, sample_vec
+from rmdq_toy import Params, expand_matrix, expand_mq, mat_vec_mul, poly_sub, norm_inf_poly, flatten, unflatten, eval_mq, sample_vec
 
 def mitm_noiseless():
     print("=== MITM on noiseless TOY-32 (e=0) ===")

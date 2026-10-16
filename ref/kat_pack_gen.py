@@ -2,7 +2,6 @@
 import json
 import os
 import random
-import sys
 
 def pack_py(coeffs, bits):
     acc = accbits = 0

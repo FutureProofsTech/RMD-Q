@@ -364,7 +364,7 @@ int sigprod_sample_challenge(const unsigned char *seed, int tau, int n, int q, i
     int buflen = 64, i = 0, npos = 0, kk;
     int used[256] = {0};
     {
-        unsigned char tag[10] = {0x02,'s','i','g','-','c','p','o','l','y'};
+        const unsigned char tag[10] = {0x02,'s','i','g','-','c','p','o','l','y'};
         unsigned char ib[10 + 32];
         memcpy(ib, tag, 10);
         memcpy(ib + 10, seed, 32);
@@ -545,16 +545,16 @@ static int sig_plant(const unsigned char *seedP, const int *s_flat, int kN,
                 } else {
                     /* dense-s fallback (essentially unreachable with sparse
                      * s): insert (0,0,0) at a drawn position, mirroring Python */
-                    int ipos = stream_randrange(&st, m);
-                    if (ipos < 0) return -1;
-                    for (j = m - 1; j > ipos; j--) {
+                    int ipos0 = stream_randrange(&st, m);
+                    if (ipos0 < 0) return -1;
+                    for (j = m - 1; j > ipos0; j--) {
                         T[3 * j] = T[3 * (j - 1)];
                         T[3 * j + 1] = T[3 * (j - 1) + 1];
                         T[3 * j + 2] = T[3 * (j - 1) + 2];
                     }
-                    T[3 * ipos] = 0;
-                    T[3 * ipos + 1] = 0;
-                    T[3 * ipos + 2] = 0;
+                    T[3 * ipos0] = 0;
+                    T[3 * ipos0 + 1] = 0;
+                    T[3 * ipos0 + 2] = 0;
                 }
                 break;
             } else {
@@ -750,7 +750,7 @@ int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
     }
     if (sigprod_sample_challenge(cseed, tau, N, Q, cpoly) != 0) return -1;
     {
-        unsigned char pre[10] = {0x02, 's', 'i', 'g', '-', 'c', 's', 'c', 'a', 'l'};
+        const unsigned char pre[10] = {0x02, 's', 'i', 'g', '-', 'c', 's', 'c', 'a', 'l'};
         unsigned char ib[42], ob[2];
         int cscalar;
         memcpy(ib, pre, 10);
@@ -777,7 +777,7 @@ int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
             for (j = 0; j < m; j++) {
                 int c = Ptri[(i * m + j) * 3], vi = Ptri[(i * m + j) * 3 + 1];
                 int vj = Ptri[(i * m + j) * 3 + 2];
-                acc += (unsigned long)c * (unsigned long)((unsigned long)y[vi] * s[vj] + (unsigned long)y[vj] * s[vi]);
+                acc += (unsigned long)c * ((unsigned long)y[vi] * (unsigned long)s[vj] + (unsigned long)y[vj] * (unsigned long)s[vi]);
             }
             h[i] = (int)(acc % Q);
         }
@@ -973,7 +973,7 @@ int rmdq_sig_verify(int k, int t, int m, const unsigned char *pk,
     if (sigprod_sample_challenge(cseed, tau, N, Q, cpoly2) != 0) return -1;
     for (i = 0; i < N; i++) if (cpoly2[i] != cpoly[i]) return 0;
     {
-        unsigned char pre[10] = {0x02, 's', 'i', 'g', '-', 'c', 's', 'c', 'a', 'l'};
+        const unsigned char pre[10] = {0x02, 's', 'i', 'g', '-', 'c', 's', 'c', 'a', 'l'};
         unsigned char ib[42], ob[2];
         int cs2;
         memcpy(ib, pre, 10);

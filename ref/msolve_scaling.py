@@ -14,7 +14,6 @@ def point(n, q, k, t, m, tag, budget):
     kg = keygen_planted(p, f"{tag}A".encode().ljust(16, b"0")[:16],
                         f"{tag}P".encode().ljust(16, b"0")[:16],
                         f"{tag}S".encode().ljust(16, b"0")[:16])
-    from rmdq_toy import flatten
     N = n * k
     src = to_msolve(kg["P"], N, q)
     open("/tmp/scal.ms", "w").write(src)

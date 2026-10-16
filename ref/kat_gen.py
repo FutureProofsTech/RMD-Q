@@ -3,7 +3,7 @@ import json
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import Params, expand_matrix, keygen, encrypt, flatten
+from rmdq_toy import Params, keygen, encrypt, flatten
 
 def main():
     p = Params(n=16, q=17, k=1, eta=1, w=4, eta_e=1, t=2, m=4)

@@ -212,3 +212,36 @@ with a clean miss. Update before release.*
   KATs; performance at parity with GCC auto-vectorized scalar (kept for
   platform coverage, not speed). No same-box ML-KEM baseline exists on
   site (no network) -- no comparative speed claim made.
+
+## Addendum: highest-standard code campaign (all tools, this round)
+
+- GCC `-fanalyzer`: silent on `rmdq_api.c`, `sig_prod.c`, `ntt_avx2.c`
+  (and all prior files).
+- clang-tidy (bugprone/cert/analyzers): no crash/analyzer bugs in crypto
+  code; remaining notes are the accepted A-08 classes (bounded widening,
+  swappable params, printf/memcpy err33 in test tools, triaged
+  fread-postcondition ArrayBounds). `readability-*` checks are NOT
+  adopted by policy (explicit literals + short math names are house
+  style for crypto code) -- recorded here, not hidden.
+- cppcheck `--enable=all`: zero errors/warnings. Style notes triaged:
+  `constVariable` + `shadowVariable` FIXED; `variableScope` on hoisted
+  static workspaces DECLINED by policy (function-top declaration is the
+  stack-audit discipline; relocation is churn with identical semantics);
+  `knownConditionTrueFalse` on defensive parse guards KEPT (documents
+  intent against future type changes).
+- `strict` (`-Wconversion -Wpedantic -Werror`) extended to `rmdq_api.c`
+  (one sign-conversion in the polar form FIXED) and `ntt_avx2.c`, locked
+  in the Makefile (x86-guarded). Harnesses stay at `-Wall -Wextra` by
+  policy (test tools, documented).
+- flawfinder: `sprintf`-pattern eliminated in all 8 harnesses (bounded
+  key-pattern builder) -- level 4-5 hits repo-wide now 0 (was 6).
+- semgrep (auto rules, 52 rules): 0 findings on all new files.
+- ASan/UBSan + valgrind (exit-code checked): clean on `sigprod`
+  (K=2/4 through the new API code) and `kat_verify` (compressed CBD).
+- libFuzzer refresh: 262,549 runs, zero crashes (codec paths unchanged
+  since the 512k/177M clean runs; refresh keeps the claim current).
+- bandit: High 0; Medium 19, all B108 test-`/tmp` (accepted test-only
+  class, no key material touches /tmp).
+- Python hygiene: 38 stale imports removed repo-wide (AST-verified unused,
+  no dynamic imports anywhere); `py_compile` clean; full `run_all.sh`
+  green after every batch.

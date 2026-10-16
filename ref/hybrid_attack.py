@@ -20,7 +20,7 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from estimate_security import dual_beta, costs
+from estimate_security import dual_beta
 
 
 def guess_trials(N, wt, eta, g, dense=False):

@@ -23,7 +23,7 @@ def analytic_gamma():
     # balls-in-bins upper bound on log2(max fiber), then gamma = 256 - that.
     # P[bin gets >= L balls] <= C(2^256, L) * (2^-5120)^(L-1); find L with
     # union bound over 2^5120 bins << 1.
-    import math as m
+    import math as
     for logL in range(1, 200):
         L = 2 ** logL
         # log2 of union bound: 5120 + logC(2^256,L) - 5120*L; logC <= L*256

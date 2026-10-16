@@ -1,9 +1,9 @@
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
-from rmdq_toy import Params, keygen, flatten, poly_mul_negacyclic, poly_sub, norm_inf_poly, mat_vec_mul
+from rmdq_toy import Params, poly_mul_negacyclic, norm_inf_poly
 from rmdq_sig import _pk_hash
-from rmdq_sig_prod import sig_sign_prod, sig_verify_prod, sig_size_bytes, TAU_BY_K
+from rmdq_sig_prod import sig_sign_prod, sig_verify_prod, sig_size_bytes
 
 
 def test_prod_toy_roundtrip():

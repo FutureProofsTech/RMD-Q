@@ -9,7 +9,7 @@ from rmdq_kem import kem_keygen, kem_encaps, kem_decaps
 def main():
     p = Params(n=256, q=3329, k=2, eta=2, w=128, eta_e=2, t=0, m=0)
     seed_A, seed_P, seed_S = b"C256-A-000000000", b"C256-P-000000000", b"C256-S-000000000"
-    from rmdq_toy import keygen, encrypt
+    from rmdq_toy import keygen
     kg = keygen(p, seed_A, seed_P, seed_S)
     pk = {"A": kg["A"], "P": kg["P"], "b": kg["b"], "seed_A": seed_A, "seed_P": seed_P}
     from rmdq_kem import kem_keygen, kem_encaps, kem_decaps

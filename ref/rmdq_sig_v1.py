@@ -10,7 +10,7 @@ Toy: n=16 tau=2 => lattice |C|=480 (~9 bits demo). Prod: n=256 tau=39+.
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import Params, keygen, mat_vec_mul, poly_add, poly_sub, poly_mul_negacyclic, shake256, shake128, flatten, eval_mq, norm_inf_poly
+from rmdq_toy import Params, mat_vec_mul, poly_add, poly_sub, poly_mul_negacyclic, shake256, shake128, flatten, eval_mq, norm_inf_poly
 from rmdq_sig import _pk_hash, _serialize_poly, _linear_opening, _poly_scalar_mul
 
 def sample_poly_challenge(seed: bytes, n: int, tau: int, q: int):

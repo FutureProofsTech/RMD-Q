@@ -4,7 +4,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 from rmdq_toy import Params
-from rmdq_kem import kem_keygen, kem_encaps, kem_decaps, _ct_bytes
+from rmdq_kem import kem_keygen, kem_encaps, kem_decaps
 
 def main():
     p = Params(n=16, q=97, k=1, eta=1, w=4, eta_e=1, t=2, m=4)
@@ -12,7 +12,6 @@ def main():
     pk, sk = kem_keygen(p, seed_A, seed_P, seed_S)
     K, ct, m = kem_encaps(pk, p, m32=b"\xAB\xCD" + b"\x00" * 30)
     # tampered ct (flip v[0]) -> expected implicit-reject K
-    import copy
     ct_bad = {"u": [list(x) for x in ct["u"]], "v": list(ct["v"])}
     ct_bad["v"][0] = (ct_bad["v"][0] + 1) % p.q
     K_bad, ok_bad = kem_decaps(sk, ct_bad, p)

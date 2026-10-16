@@ -4,9 +4,8 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
 from hypothesis import given, settings, strategies as st
-from rmdq_toy import (Params, poly_mul_negacyclic, shake128,
+from rmdq_toy import (Params, shake128,
                       compress_poly, decompress_poly)
-from rmdq_ntt import mul_ntt
 
 q = 3329
 n = 256

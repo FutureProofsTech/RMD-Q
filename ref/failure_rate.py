@@ -9,7 +9,7 @@ Failure event (CPA): ||e^T r - s^T e1 + e2||_inf >= q/4 (decode threshold).
 import math
 import sys
 sys.path.insert(0, "ref")
-from rmdq_toy import Params, keygen, encrypt, decrypt
+from rmdq_toy import Params
 
 
 def trial(params, seedtag, cbd):
