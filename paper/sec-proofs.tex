@@ -1,0 +1,69 @@
+%=====================================================================
+\section{Proof sketches}
+\label{sec:proofs}
+%=====================================================================
+
+Sketches, not proofs: each names its hops, assumptions, and explicit
+gaps (full tables in the repository). A sketch becomes a proof when every
+gap below is closed and machine-checked or peer-reviewed.
+
+\subsection{FO-KEM IND-CCA}
+
+Let $\mathrm{PKE}$ be the CPA-PKE of Section~\ref{sec:kemech} and let
+$\mathrm{KEM}$ be its Fujisaki-Okamoto transform with implicit rejection
+(HHK modularization~\cite{HHK17}). For IND-CCA adversary $\mathcal{A}$:
+\begin{equation}
+\mathbf{Adv}^{\mathrm{IND\text{-}CCA}}_{\mathrm{KEM}}(\mathcal{A})
+\le q_H\cdot\delta
++ \mathbf{Adv}^{\mathrm{spread}}
++ \mathbf{Adv}^{\mathrm{IND\text{-}CPA}}_{\mathrm{PKE}}
++ \mathbf{Adv}^{\mathrm{plant}},
+\label{eq:fokem}
+\end{equation}
+where $q_H$ counts random-oracle queries, $\delta$ is the correctness
+error (bounded by the exact failure analysis: $2^{-185}$ and below, so
+$q_H\cdot\delta$ is negligible for any feasible $q_H$),
+$\mathbf{Adv}^{\mathrm{spread}}$ is the ciphertext-spreadness gap (G-A1:
+unbounded, analysis only), $\mathbf{Adv}^{\mathrm{IND\text{-}CPA}}$ reduces
+to decisional module-LWE under the sparse-secret distributions (G-A2: no
+published reduction at our exact distributions --- modeled, not reduced),
+and $\mathbf{Adv}^{\mathrm{plant}}$ is planted-vs-uniform MQ
+indistinguishability (G-A3: participation bias quantified, not bounded).
+The MQ layer does not appear in the KEM games (ciphertexts carry no
+opening at v0.1): the KEM theorem is a lattice-leg theorem, with
+jointness entering only through keygen.
+
+\begin{theorem}[FO-KEM sketch, conditional]
+Assuming G-A1 (spreadness), G-A2 (sparse-secret MLWE), and G-A3
+(planted-MQ indistinguishability), the RMD-Q KEM is IND-CCA secure in the
+random-oracle model with the bound of~\eqref{eq:fokem}.
+\end{theorem}
+
+\subsection{Fiat-Shamir signatures}
+
+Let $\Sigma$ be the Sigma protocol of Section~\ref{sec:sig} with
+commitments $(w,\mathit{py})$, challenge $(c,c_s)$, responses
+$(z_{\mathrm{lat}},z_{\mathrm{mq}},h)$. Special soundness: two accepting
+transcripts sharing $(w_1,\mathit{py})$ with $c\ne c'$ yield
+\begin{equation}
+A(z-z') - (c-c')b = e^*,\qquad
+\|e^*\|_\infty < 2^D + 4\tau < q/2,
+\label{eq:extract}
+\end{equation}
+a noisy linear relation (lattice leg), while both transcripts satisfy the
+MQ identity over the same $P$ (dual binding, same transcript).
+Fiat-Shamir in the ROM lifts this to unforgeability via the forking lemma
+at the outer query $H(\mu,\mathrm{com})$: equal commitments mean equal
+$(w,\mathit{py})$ up to hash collision (G-B1: formalize hinted extraction
+with the noise bound above). Zero-knowledge: uniform masking makes $z$ a
+one-time pad (perfect, zero aborts); hints are transcript-deterministic
+and simulatable (G-B2: simulator plus hint-leakage bound; measured hint
+rate $\approx$1\% sizes it). The 1-bit scalar challenge is auxiliary
+binding only, never standalone soundness.
+
+\begin{theorem}[Signature sketch, conditional]
+Assuming G-B1 (hinted special soundness), G-B2 (ZK simulator), G-B3
+($=$ G-A3 for signing keys), the v3 signature scheme is unforgeable in
+the ROM with extraction noise bounded by~\eqref{eq:extract}.
+QROM lifting is explicitly out of scope (G-B4).
+\end{theorem}

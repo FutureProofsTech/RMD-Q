@@ -25,7 +25,7 @@ Failures & $<2^{-138}$ & $2^{-185}$ & $<2^{-138}$ & $2^{-329}$ & $<2^{-138}$ & $
 }
 \end{center}
 
-\subsection{Signatures vs ML-DSA, Falcon, SLH-DSA}
+\subsection[Signatures vs ML-DSA/Falcon/SLH-DSA]{Signatures vs ML-DSA, Falcon, SLH-DSA}
 
 \begin{center}
 \begin{tabular}{lrl}
@@ -42,6 +42,29 @@ One codebase & No (separate stacks) & Yes ($\approx$3.9\,KB core) \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small, xscale=0.9]
+  \node[left] at (-0.2,4.4) {ML-DSA-44};
+  \fill[gray!50] (0,4.1) rectangle (4.84,4.7);
+  \node[left] at (-0.2,3.6) {RMD-Q-512};
+  \fill[black!70] (0,3.3) rectangle (3.45,3.9);
+  \node[left] at (-0.2,2.6) {ML-DSA-65};
+  \fill[gray!50] (0,2.3) rectangle (6.62,2.9);
+  \node[left] at (-0.2,1.8) {RMD-Q-768};
+  \fill[black!70] (0,1.5) rectangle (5.15,2.1);
+  \node[left] at (-0.2,1.0) {ML-DSA-87};
+  \fill[gray!50] (0,0.7) rectangle (9.25,1.3);
+  \node[left] at (-0.2,0.2) {RMD-Q-1024};
+  \fill[black!70] (0,-0.1) rectangle (6.86,0.5);
+  \draw[->] (0,-0.5) -- (10,-0.5) node[right] {bytes (500\,B per unit)};
+  \foreach \x in {0,2,4,6,8,10} \draw (\x,-0.5) -- (\x,-0.65) node[below] {\x};
+\end{tikzpicture}
+\caption{Signature sizes: RMD-Q (dark) against ML-DSA (light) at all
+three levels. Scale: 500 bytes per horizontal unit.}
+\label{fig:sizes}
+\end{figure}
 
 \subsection{The row that dwarfs the tables}
 

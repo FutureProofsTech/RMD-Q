@@ -18,7 +18,29 @@ $v=b^Tr+e_2+\mathrm{encode}(m)$ with $K$ derived alongside over the wire
 bytes. \textsf{Decaps} decodes $m'=v-s^Tu$, re-encrypts, byte-compares,
 and returns $K$ or $\mathrm{SHAKE256}(\text{reject}\|\sigma\|ct)$ (implicit
 rejection). Correctness needs per-coefficient noise $< q/4$; exact failure
-distributions are computed in Section~\ref{sec:analysis}. Raw wire is
+distributions are computed in Section~\ref{sec:analysis}.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox{0.92\textwidth}{
+\textbf{KEM algorithms.} \textsf{KeyGen}$(seed_A,seed_P,seed_s)$:
+$A\gets\mathrm{Expand}(seed_A)$; $s\gets S$; $P\gets\mathrm{Plant}(s)$;
+$e\gets\mathrm{noise}$; $b=As+e$; $pkhash$, $\sigma$ derived.\\
+\textsf{Encaps}$(pk,m)$: $coins=H(\text{coins}\|m\|pkhash)$;
+$r,e_1,e_2\gets\mathrm{noise}(coins)$;
+\begin{equation*}
+u=A^Tr+e_1,\qquad v=b^Tr+e_2+\mathrm{encode}(m),
+\end{equation*}
+wire-encode $(u,v)$; $K=H(\text{shared}\|m\|\mathrm{wire})$.\\
+\textsf{Decaps}$(sk,ct)$: decode, decrypt to $m'$; recompute $coins'$,
+re-encrypt to $(u_2,v_2)$, re-encode; if wire-equal return
+$K(m',\mathrm{wire})$, else
+$K_{\mathrm{rej}}=H(\text{reject}\|\sigma\|\mathrm{wire})$.
+}}
+\caption{FO-KEM with implicit rejection; all hashes SHAKE256 with the
+domains of the yellowpaper.}
+\label{fig:kem}
+\end{figure} Raw wire is
 12-bit packed; the frozen $(10,4)$ wire at Category I gives 768-byte
 ciphertexts (exact ML-KEM-512 tie), proven end to end in Python and C,
 sparse and CBD.
@@ -39,6 +61,32 @@ crossings). Commitments are hint-compressed ($w_1$ high bits plus
 $\approx$1\% hints, exact recovery, canonical encodings enforced),
 giving 1727/2573/3429-byte wires. C keygen, signing, and verification are
 byte-exact through a public API at all three sets.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,
+  party/.style={font=\bfseries},
+  msg/.style={->, >=stealth, thick},
+  box/.style={rectangle, draw, rounded corners, align=center, inner sep=4pt}]
+  \node[party] (S) at (0,0) {Signer};
+  \node[party] (V) at (10,0) {Verifier};
+  \draw[msg] (1.2,-0.8) -- node[above] {$y\gets U;\;\; w=Ay;\;\; \mathit{py}=P(y)$} (8.8,-0.8);
+  \node[box] at (5,-1.7) {$c = H(\mu, w_1, \mathit{py}),\quad
+    z_{\mathrm{lat}} = y + c\cdot s,\quad
+    z_{\mathrm{mq}} = y + c_s\cdot s$};
+  \draw[msg] (1.2,-2.6) -- node[above]
+    {$(w_1, \mathrm{hints}, c, z_{\mathrm{lat}}, z_{\mathrm{mq}}, h)$} (8.8,-2.6);
+  \node[box] at (5,-3.7) {$w' = Az_{\mathrm{lat}}-c\cdot b;\;\;
+    w_1' = \mathrm{use\_hints}(\cdot,w');\;\;
+    \mathit{py}' = P(z_{\mathrm{mq}})-c_s h$};
+  \node[box] at (5,-4.8) {accept iff $w_1'=w_1$, $\mathit{py}'$ consistent,
+    $c$ re-derives};
+\end{tikzpicture}
+\caption{Signature transcript: one mask, two openings, hint-compressed
+commitment. The verifier recomputes everything; $w$ and $\mathit{py}$
+never travel the wire.}
+\label{fig:sig}
+\end{figure}
 Section~\ref{sec:nonclaims} states what remains open (proof sketches with
 gap tables exist; C signing API and n=256 signing are done).
 

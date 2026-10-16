@@ -6,12 +6,16 @@
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows}
 \usepackage{enumitem}
 \usepackage[margin=1in]{geometry}
 \emergencystretch=1.5em
 
 \newtheorem{definition}{Definition}
 \newtheorem{conjecture}{Conjecture}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
 
 \title{RMD-Q: Restricted Module Decoding with Quadratic Constraint\\--- A New Post-Quantum Assumption with Lightweight KEM\\and Signature Constructions, Analysis, and Verified Prototype}
 \date{October 2026 \\ (Research report v0.3 --- not a standard, not a submission)}
@@ -110,6 +114,31 @@ public keys tie ML-KEM byte-for-byte, the Category-I ciphertext ties,
 and signatures beat ML-DSA at every level --- all measured, all
 reproducible, none of it claimed as a security category.
 
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=2.2cm, auto,
+  box/.style={rectangle, draw, rounded corners, text width=3.2cm, minimum height=1.2cm, align=center, font=\small},
+  arrow/.style={->, >=stealth, thick}]
+  \node[box] (s) {$s$ sparse-short\\secret};
+  \node[box, above left of=s, xshift=-2.2cm] (lat) {$b = As+e$\\lattice leg};
+  \node[box, above right of=s, xshift=2.2cm] (mq) {$P(s)=0$\\MQ leg};
+  \node[box, below left of=s, xshift=-2.2cm] (kem) {FO-KEM\\key exchange};
+  \node[box, below right of=s, xshift=2.2cm] (sig) {Fiat-Shamir\\signatures};
+  \node[box, below of=s, yshift=-0.4cm] (code) {one CT codebase\\+ AVX2};
+  \draw[arrow] (s) -- (lat);
+  \draw[arrow] (s) -- (mq);
+  \draw[arrow] (lat) -- (kem);
+  \draw[arrow] (mq) -- (kem);
+  \draw[arrow] (lat) -- (sig);
+  \draw[arrow] (mq) -- (sig);
+  \draw[arrow] (kem) -- (code);
+  \draw[arrow] (sig) -- (code);
+\end{tikzpicture}
+\caption{One secret, two hard problems, two primitives, one codebase.
+Breaking either primitive requires solving \emph{both} legs jointly.}
+\label{fig:arch}
+\end{figure}
+
 \subsection{Contributions}
 
 \begin{enumerate}[leftmargin=*]
@@ -151,7 +180,7 @@ reproducible, none of it claimed as a security category.
   that dwarfs the tables given its own section.
 \end{enumerate}
 
-\subsection{What this report is not (see Section~\ref{sec:nonclaims})}
+\subsection[What this report is not]{What this report is not (see Section~\ref{sec:nonclaims})}
 
 Not a standard, not a submission, not deployment guidance, not a proof.
 Security categories are never claimed; proof sketches carry gap tables;
@@ -166,7 +195,28 @@ This section tells the story in order, including the failures. A sanitized
 history would be marketing; the failures are where the methodology proved
 itself, so they stay in.
 
-\subsection{Phase 1: pragmatic reuse (September 2026)}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,
+  phase/.style={rectangle, draw, rounded corners, text width=2.4cm, minimum height=1.1cm, align=center},
+  arrow/.style={->, >=stealth, thick}]
+  \node[phase] (p1) at (0,0) {1. Reuse\\Sep 2026};
+  \node[phase] (p2) at (3.2,0) {2. Joint + kill\\Sep--Oct};
+  \node[phase] (p3) at (6.4,0) {3. Bugs + audit\\Oct};
+  \node[phase] (p4) at (9.6,0) {4. NIST track\\Oct};
+  \node[phase] (p5) at (12.8,0) {5. M6: attack\\open};
+  \draw[arrow] (p1) -- (p2);
+  \draw[arrow] (p2) -- (p3);
+  \draw[arrow] (p3) -- (p4);
+  \draw[arrow] (p4) -- (p5);
+\end{tikzpicture}
+\caption{Five phases: standard parts first, then the new assumption under
+fire, then the bugs testing caught, then the NIST-grade track, then the
+open invitation to break it.}
+\label{fig:road}
+\end{figure}
+
+\subsection[Phase 1: pragmatic reuse]{Phase 1: pragmatic reuse (September 2026)}
 
 The project began with a deliberately unambitious goal: build a working
 module-LWE KEM and signature from standard parts (the ML-KEM ring, SHAKE,
@@ -176,7 +226,7 @@ NTT backend, the Python reference, and the KAT discipline that everything
 since has inherited. Its lesson: boring mechanisms, verified byte-for-byte,
 are the foundation novelty must stand on.
 
-\subsection{Phase 2: the joint assumption and the kill phase}
+\subsection[Phase 2: assumption and kill phase]{Phase 2: the joint assumption and the kill phase}
 
 With working lattice code in hand, the project introduced the new idea:
 bind the same sparse secret to a quadratic system, forcing attackers to
@@ -190,7 +240,7 @@ out-of-memory kill on a 16-core box. The attacks that broke toys are kept
 in the repository permanently: they are how we prove our methods bite, so
 that the stalls at production scale mean something.
 
-\subsection{Phase 3: the bugs the methodology caught}
+\subsection[Phase 3: bugs caught by testing]{Phase 3: the bugs the methodology caught}
 
 Three defects were found by testing, not by review, and each reshaped the
 design. First, the signature's MQ opening identity turned out \textbf{false}
@@ -219,7 +269,7 @@ measurement allowed --- and measured exactly where the levers stop:
 Category-III/V ciphertext parity and Falcon-class signatures are
 structurally out of reach, and the report says so in print.
 
-\subsection{Phase 5: this report, and what comes next}
+\subsection[Phase 5: this report and next]{Phase 5: this report, and what comes next}
 
 Milestones M1--M5 are done (freeze, KEM, CT-only, signature+proofs,
 submission package with fresh-clone reproduction). What remains is M6:
@@ -258,6 +308,7 @@ quantum, $2^{0.2075\beta}$ paranoid.
 \input{sec-constructions}
 \input{sec-analysis}
 \input{sec-implementation}
+\input{sec-proofs}
 \input{sec-compare}
 
 %=====================================================================

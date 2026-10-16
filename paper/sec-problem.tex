@@ -21,6 +21,34 @@ Shor structure exists (random module matrix, random sparse MQ); Grover
 gives at most a square-root speedup over the $C(N,w)\cdot(2\eta+1)^w$
 sparse space.
 
+Formally, for adversary $\mathcal{A}$ running in time $T$:
+\begin{equation}
+\mathbf{Adv}^{\mathrm{RMD\text{-}Q}}_{\mathcal{A}} =
+\Pr\left[
+\begin{array}{l}
+(A,b,P)\gets\mathrm{Gen} : \\
+s'\gets\mathcal{A}(A,b,P)\ \text{s.t.}\ \mathrm{wt}(s')\le kw,\
+\|s'\|_\infty\le\eta, \\
+\|As'-b\|_\infty\le B_e,\ P(s')=0
+\end{array}
+\right],
+\label{eq:adv}
+\end{equation}
+and the decision advantage is the distinguishing gap between
+$(A,As+e,P)$ and uniform. The jointness conjecture is the inequality
+\begin{equation}
+\mathbf{Adv}^{\mathrm{RMD\text{-}Q}} \ll
+\min\left(\mathbf{Adv}^{\mathrm{lattice\text{-}only}},
+\mathbf{Adv}^{\mathrm{MQ\text{-}only}}\right)
+\quad\text{at production scales,}
+\label{eq:joint}
+\end{equation}
+i.e.\ the combined instance is strictly harder than either leg alone ---
+supported at toy scales by measurement (lattice-only candidates rejected
+by the MQ filter in every run; pure-MQ roots never satisfy the bounds)
+and at production scale by estimator models plus the absence of any
+sub-model attack (open research, not a theorem).
+
 \subsection{Plantable key generation}
 
 Rejection-sampling $s$ until $P(s)=0$ succeeds with probability $\approx

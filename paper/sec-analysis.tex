@@ -1,22 +1,35 @@
 %=====================================================================
-\section{Security analysis: models, measurements, kill-phase}
+\section[Security analysis]{Security analysis: models, measurements, kill-phase}
 \label{sec:analysis}
 %=====================================================================
 
 All numbers below are directional (model tolerances stated); each result
 points at its reproduction artifact (Section~\ref{sec:impl}).
 
-\paragraph{Lattice leg.} Dual-BKZ model (Bai-Galbraith scaled dual;
-$2^{0.292\beta}$/$2^{0.265\beta}$/$2^{0.2075\beta}$ costs) validates within
-3 bits on ML-KEM-512 ($2^{115}$/$2^{104}$ vs.\ published $2^{118}$/$2^{107}$;
-20-bit optimism at 768, stated). At frozen weights: RMD-Q-512
-$2^{115}$/$2^{104}$ (equal), RMD-Q-768 $2^{207}$/$2^{188}$ (+4 bits),
-RMD-Q-1024 $2^{304}$/$2^{276}$ (+5--6 bits) --- all regression-pinned.
-fpylll cross-check of the BKZ constant agrees within 0.3\% (conservative
-direction).
+\paragraph{Lattice leg.} Dual-BKZ model (Bai-Galbraith scaled dual).
+For blocksize $\beta$ with advantage $\varepsilon$ per dual vector:
+\begin{equation}
+\beta = \min\{\beta : \varepsilon(\beta) \ge 2^{-32}\},\qquad
+T_{\mathrm{cl}} = 2^{0.292\beta},\;\;
+T_{\mathrm{qu}} = 2^{0.265\beta},\;\;
+T_{\mathrm{par}} = 2^{0.2075\beta},
+\label{eq:dual}
+\end{equation}
+validated within 3 bits on ML-KEM-512 ($2^{115}$/$2^{104}$ vs.\ published
+$2^{118}$/$2^{107}$; 20-bit optimism at 768, stated). At frozen weights:
+RMD-Q-512 $2^{115}$/$2^{104}$ (equal), RMD-Q-768 $2^{207}$/$2^{188}$
+(+4 bits), RMD-Q-1024 $2^{304}$/$2^{276}$ (+5--6 bits) --- all
+regression-pinned. fpylll cross-check of the BKZ constant agrees within
+0.3\% (conservative direction).
 
-\paragraph{Hybrid guessing.} Position+value guessing + BKZ remainder:
-optimum is $g{=}0$ at all frozen weights (guessing uneconomical at these
+\paragraph{Hybrid guessing.} Position+value guessing + BKZ remainder.
+For $g$ guessed coordinates at total weight $W$ over dimension $N$:
+\begin{equation}
+T(g) = \frac{\binom{N}{g_W}\cdot(2\eta+1)^g}{\binom{W}{g}}
+\cdot T_{\mathrm{BKZ}}(N-g),
+\label{eq:hybrid}
+\end{equation}
+with optimum $g{=}0$ at all frozen weights (guessing uneconomical at these
 densities; costs match the dual numbers $2^{115}$/$2^{207}$/$2^{304}$);
 enumeration validated empirically. Perfect-hints curve: $\approx$10 bits
 lost per 32 leaked coordinates (sizes side-channel requirements).
@@ -41,7 +54,40 @@ non-genericity at n=16; Bardet bounds uninformative for this shape
 (predicted 15/27 vs.\ observed 2--4). Toy instances additionally fall to
 brute force, MITM (exact key, 23M checks in C), and LLL+Babai hybrids.
 
-\paragraph{Failures.} Exact convolution distributions (FIPS-203 style):
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[->] (0,0) -- (11,0) node[right] {$n$};
+  \draw[->] (0,0) -- (0,4.5) node[above] {log$_{10}$ seconds};
+  \foreach \x/\lbl in {1.5/16, 4.5/24, 7.5/28, 10/n=32} \node[below] at (\x,-0.15) {\lbl};
+  \foreach \y in {1,2,3,4} \draw (0,\y) -- (-0.1,\y) node[left] {\y};
+  \fill[gray!60] (1.0,0) rectangle (2.0,0.7);
+  \node[above, font=\scriptsize] at (1.5,0.7) {0.4\,s};
+  \fill[gray!60] (4.0,0) rectangle (5.0,2.3);
+  \node[above, font=\scriptsize] at (4.5,2.3) {180\,s};
+  \fill[gray!60] (7.0,0) rectangle (8.0,3.1);
+  \node[above, font=\scriptsize] at (7.5,3.1) {$>$1200\,s};
+  \fill[black!70] (9.5,0) rectangle (10.5,4.2);
+  \node[above, font=\scriptsize] at (10,4.2) {OOM 114\,GB};
+\end{tikzpicture}
+\caption{Gr\"obner-basis wall on planted instances: 0.4\,s at $n=16$,
+180\,s at $n=24$, unfinished past 1200\,s at $n=28$, out-of-memory at
+$n=32$. Bases stay cheap; the blowup sits in solution-finding, exactly
+where the bounds force zero-dimensionality.}
+\label{fig:wall}
+\end{figure}
+
+\paragraph{Failures.} Exact convolution distributions (FIPS-203 style).
+Per-coefficient noise is the convolution of the sparse-secret, error, and
+roundoff distributions:
+\begin{equation}
+\Pr[\mathrm{fail}] = \sum_{|x|\ge q/4} (p_s * p_e * p_{\mathrm{rnd}})(x),
+\qquad P_{\mathrm{KEM}} \le n\cdot\Pr[\mathrm{fail}],
+\label{eq:fail}
+\end{equation}
+with exact roundoff pmfs by enumerating all $q$ inputs and a union bound
+over $n$ (a valid upper bound despite cross-coefficient correlation):
 $2^{-184.9}$ (512, frozen wire), $2^{-328.9}$ (768), $2^{-260.2}$ (1024)
-per KEM -- far under the $2^{-138}$ bar and the $2^{-160}$ internal target.
-C-speed failure trials (both flavors, compressed batch): zero failures.
+per KEM --- far under the $2^{-138}$ bar and the $2^{-160}$ internal
+target. C-speed failure trials (both flavors, compressed batch): zero
+failures.
