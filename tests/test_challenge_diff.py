@@ -14,8 +14,8 @@ BIN = "/tmp/chal_test"
 def build():
     r = subprocess.run(
         ["gcc", "-std=c90", "-Wall", "-Wextra", "-O2", "-Werror",
-         "-DSIGPROD_NO_MAIN", "-o", BIN, "chal_test.c", "sig_prod.c",
-         "rmdq.c", "fips202.c", "-I."],
+         "-DSIGPROD_NO_MAIN", "-o", BIN, "chal_test.c", "rmdq_api.c",
+         "rmdq.c", "ntt.c", "fips202.c", "-I."],
         cwd=C, capture_output=True, text=True)
     assert r.returncode == 0, f"chal_test build failed:\n{r.stderr}"
 

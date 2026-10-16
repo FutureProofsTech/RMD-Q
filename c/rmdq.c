@@ -249,33 +249,36 @@ int rmdq_unpack(const unsigned char *in, int n, int bits, int *coeffs) {    long
 
 void rmdq_sample_sparse_rb(const unsigned char *rb, int rblen,
                            int n, int q, int eta, int w, int *out) {
-    /* Mirrors Python sample_sparse_poly exactly, including STABLE insertion
-     * sort (matches sorted() semantics on ties). TEST-ONLY (variable-time).
-     * Compiled out under RMDQ_NO_LEGACY (retired distribution). */
+/* Mirrors Python sample_sparse_poly exactly: values from leading bytes,
+ * then a partial Fisher-Yates subset over the trailing stream (1-byte
+ * words, exact rejection, cycling mod rblen). Deterministic and C/Python
+ * byte-identical. TEST-ONLY variable-time shape (branches on stream);
+ * the fixed-shape option is CBD. Compiled out under RMDQ_NO_LEGACY. */
 #ifndef RMDQ_NO_LEGACY
-    /* Mirrors Python sample_sparse_poly exactly, including STABLE insertion
-     * sort (matches sorted() semantics on ties). TEST-ONLY (variable-time). */
-    int order[256], keep[256], cnt = 0;
-    int i, j;
+    int sel[256], keep[256], cnt = 0;
+    int i, used;
     for (i = 0; i < n; i++) {
         int b = rb[i] % (2 * eta + 1);
         int v = b - eta;
         out[i] = v;
         if (v != 0) cnt++;
-        order[i] = i;
+        sel[i] = i;
     }
     if (cnt > w) {
-        for (i = 1; i < n; i++) {
-            int oi = order[i], ki = rb[(n + oi) % rblen];
-            j = i - 1;
-            while (j >= 0 && rb[(n + order[j]) % rblen] > ki) {
-                order[j + 1] = order[j];
-                j--;
-            }
-            order[j + 1] = oi;
+        used = n;
+        for (i = 0; i < w; i++) {
+            int m = n - i, bound = 256 - (256 % m), b, j, t;
+            do {
+                b = rb[used % rblen];
+                used++;
+            } while (b >= bound);
+            j = i + (b % m);
+            t = sel[i];
+            sel[i] = sel[j];
+            sel[j] = t;
         }
         for (i = 0; i < n; i++) keep[i] = 0;
-        for (i = 0; i < w; i++) keep[order[i]] = 1;
+        for (i = 0; i < w; i++) keep[sel[i]] = 1;
         for (i = 0; i < n; i++) if (!keep[i]) out[i] = 0;
     }
     for (i = 0; i < n; i++) {

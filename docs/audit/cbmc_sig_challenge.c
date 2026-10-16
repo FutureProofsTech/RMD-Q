@@ -10,7 +10,7 @@
  * byte-exactness + the core CBMC harness.
  *
  * Run: cbmc --bounds-check --pointer-check --unwind 80
- *        -DSIGPROD_NO_MAIN docs/audit/cbmc_sig_challenge.c c/sig_prod.c c/rmdq.c -I c
+ *        -DSIGPROD_NO_MAIN docs/audit/cbmc_sig_challenge.c c/rmdq_api.c c/rmdq.c -I c
  */
 #include <assert.h>
 

@@ -33,6 +33,10 @@ arm-none-eabi-gcc (M4 check only). No network, no downloads.
 - `rmdq_kem_keygen(k, cbd, w, eta_e, seedA, seedP, seedS, pk, sk)`
 - `rmdq_kem_encaps(k, cbd, w, eta_e, comp, pk, m, ct, K)`
 - `rmdq_kem_decaps(k, cbd, w, eta_e, comp, sk, ct, K)` → 1 valid / 0 reject
+- `rmdq_sig_keygen(k, t, m, w, eta_e, seedA, seedP, seedS, pk, sk)`
+  (SHAKE-stream planted MQ, byte-exact vs Python stream KATs)
+- `rmdq_sig_sign(k, t, m, sk, msg, msglen, rnd_or_NULL, sig, &siglen)`
+- `rmdq_sig_verify(k, t, m, pk, msg, msglen, sig, siglen)` → 1 / 0 / -1
 - Key formats: `pk = seed_A || seed_P || pack12(b)`;
   `sk = pack12(s) || pk_hash || sigma || pk`;
   `ct` = frozen wire (`(10,4)` packed at k=2, 12-bit otherwise).
@@ -54,7 +58,8 @@ rejection, and exact reject-key replication of the bundle's tamper.
 | kat_kem256_comp(.json) | 512 | sparse / CBD | (10,4), 768 B |
 
 Signature KATs (`kat_sigprod_*.json`, v3 hints) verify through
-`make -C c test-sigprod`.
+`make -C c test-sigprod` (API-driven: keygen/sign/verify each compared
+field-by-field to the bundle, plus tamper rejection).
 
 ## Parameters, claims, and non-claims (one page)
 
@@ -70,6 +75,7 @@ Signature KATs (`kat_sigprod_*.json`, v3 hints) verify through
 
 ## What remains (labeled work, not hidden gaps)
 
-C signature signing + API, formal proof sketches (M4), this package
-reviewed blind on a fresh machine (M5 check), independent cryptanalysis
-and implementation review (M6 -- the only milestone that confers trust).
+Formal proof sketches exist with gap tables (`docs/14-proof-sketches.md`;
+closing G-A2/G-A3/G-B1/G-B3 is genuine research, the M6 program).
+Independent cryptanalysis and implementation review (M6 -- the only
+milestone that confers trust).

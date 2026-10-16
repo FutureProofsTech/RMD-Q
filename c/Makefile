@@ -31,11 +31,11 @@ test1024: kem1024
 	./kem1024 ../tests/kat_kem1024.json
 	./kem1024 ../tests/kat_kem1024_cbd.json
 sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=2 -o sigprod512 sig_prod.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+	$(CC) $(CFLAGS) -DK=2 -o sigprod512 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=3 -o sigprod768 sig_prod.c rmdq.c ntt.c $(AVX2SRC) fips202.c
-sigprod1024: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
-	$(CC) $(CFLAGS) -DK=4 -o sigprod1024 sig_prod.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+	$(CC) $(CFLAGS) -DK=3 -o sigprod768 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+sigprod1024: sig_prod.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -DK=4 -o sigprod1024 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 test-sigprod: sigprod512 sigprod768 sigprod1024
 	./sigprod512 ../tests/kat_sigprod_512.json
 	./sigprod768 ../tests/kat_sigprod_768.json

@@ -133,18 +133,31 @@ def unflatten(flat, k, n):
 # ---------------- sampling ----------------
 
 def sample_sparse_poly(n, q, eta, w, rng_bytes):
-    # map bytes to coeffs in [-eta, eta] then sparsify to weight w (keep first w nonzeros deterministically for testability is avoided; use rng)
+    # map bytes to coeffs in [-eta, eta], then keep a uniform weight-w
+    # subset via partial Fisher-Yates over the trailing stream bytes
+    # (1-byte words, exact rejection, cycling mod len -- deterministic and
+    # identical to the C twin; the old stable-sort subsetter was replaced
+    # for speed, same distribution family, see docs).
     vals = []
     for i in range(n):
         b = rng_bytes[i] % (2 * eta + 1)
         v = b - eta  # in [-eta, eta]
         vals.append(v % q)
-    # sparsify: zero out all but w positions chosen by next bytes
     if weight_poly(vals) > w:
-        idxs = list(range(n))
-        # deterministic shuffle by rng
-        order = sorted(idxs, key=lambda i: rng_bytes[(n + i) % len(rng_bytes)])
-        keep = set(order[:w])
+        rblen = len(rng_bytes)
+        sel = list(range(n))
+        used = n
+        for i in range(w):
+            m = n - i
+            bound = 256 - (256 % m)
+            while True:
+                b = rng_bytes[used % rblen]
+                used += 1
+                if b < bound:
+                    break
+            j = i + (b % m)
+            sel[i], sel[j] = sel[j], sel[i]
+        keep = set(sel[:w])
         vals = [v if i in keep else 0 for i, v in enumerate(vals)]
     return vals
 

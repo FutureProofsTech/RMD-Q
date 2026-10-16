@@ -187,7 +187,7 @@ int main(int argc, char **argv) {
 
     /* (5) KAT tamper replication -> exact reject key */
     {
-        static unsigned char wire[2048], Kr[32];
+        static unsigned char wire[2048], Kro[32];
         int ctl = rmdq_kem_ctlen_mode(k, comp), ok, nb;
         if (du > 0) {
             /* comp KAT tamper: cv[0] = (cv[0]+1) % 2^dv, dv from sizes */
@@ -209,8 +209,8 @@ int main(int argc, char **argv) {
         }
         if (nb != ctl) { printf("FAIL wire len\n"); fails++; }
         else {
-            ok = rmdq_kem_decaps(k, cbd, w, eta_e, comp, sk, wire, Kr);
-            if (ok || memcmp(Kr, Krej, 32) != 0) { printf("FAIL K_reject\n"); fails++; }
+            ok = rmdq_kem_decaps(k, cbd, w, eta_e, comp, sk, wire, Kro);
+            if (ok || memcmp(Kro, Krej, 32) != 0) { printf("FAIL K_reject\n"); fails++; }
             else printf("K_reject ok\n");
         }
     }

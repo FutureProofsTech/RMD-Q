@@ -11,7 +11,7 @@
 | CBD sampling | Fixed loops, bit ops | Fixed-shape |
 | Pack/unpack, Keccak | Fixed loops | Fixed-shape |
 | Schoolbook mul/matvec (default) | Zero-skips | Variable-time (speed path) |
-| Legacy sparse sampler | Sort-based | Retired (`-DRMDQ_NO_LEGACY`) |
+| Sparse sampler | Fisher-Yates subset, stream branches | Variable-time (test/sparse flavors; CBD is the fixed-shape option) |
 | Python reference | Everything | Variable-time by design |
 | Toy fallbacks (`%`, `if`) | Data-dependent | Toy-only, documented |
 

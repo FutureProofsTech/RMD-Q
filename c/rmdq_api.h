@@ -53,13 +53,39 @@ int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
  * ct/K out. Returns 0 ok, -1 on bad parameters. */
 int rmdq_kem_encaps(int k, int cbd, int w, int eta_e, int comp,
                     const unsigned char *pk, const unsigned char m[RMDQ_MLEN],
-                    unsigned char *ct, unsigned char K[RMDQ_KLEN]);
+                    unsigned char *ct, unsigned char Ko[RMDQ_KLEN]);
 
 /* Decapsulate. Returns 1 if the ciphertext re-encrypts (valid), 0 if
  * implicitly rejected; K is set in both cases (reject key on 0).
  * Implementations must not branch on the return in production. */
 int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
                     const unsigned char *sk, const unsigned char *ct,
-                    unsigned char K[RMDQ_KLEN]);
+                    unsigned char Ko[RMDQ_KLEN]);
+
+/* ---- Signatures (v3 wire, production track) ----
+ * pk = seedA[16] || seedP[16] || pack12(b) || pack12(Pflat triples) || t || m
+ *      (Pflat = t*m triples (coeff,vi,vj), each 12-bit packed)
+ * sk = pack12(s) || pack12(e) || pk_hash[32] || pk (full copy)
+ * sig = w1raw[k*N] || nh[2B le] || hints[3B each: pos le16, sgn 1=+1/0=-1] ||
+ *       nc[2B le] || cpos[2B each: pos, sgn01] ||
+ *       pack12(z_lat) || pack12(z_mq) || pack12(h) || cscalar[1]
+ * NOTE: c positions < 256 fit one byte; hint positions < 1024 need two.
+ * Signing is deterministic (mask from mu) with hedged variant via rnd[32]
+ * (pass NULL for deterministic). D=10 fixed (matches Python D_HINT). */
+int rmdq_sig_pklen(int k, int t, int m);
+int rmdq_sig_sklen(int k, int t, int m);
+int rmdq_sig_siglen(int k, int t); /* maximum (hints worst case) */
+int rmdq_sig_keygen(int k, int t, int m, int w, int eta_e,
+                    const unsigned char seedA[RMDQ_SEEDLEN],
+                    const unsigned char seedP[RMDQ_SEEDLEN],
+                    const unsigned char seedS[RMDQ_SEEDLEN],
+                    unsigned char *pk, unsigned char *sk);
+int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
+                  const unsigned char *msg, int msglen,
+                  const unsigned char *rnd_or_null,
+                  unsigned char *sig, int *siglen_out);
+int rmdq_sig_verify(int k, int t, int m, const unsigned char *pk,
+                    const unsigned char *msg, int msglen,
+                    const unsigned char *sig, int siglen);
 
 #endif

@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "rmdq.h"
+#include "rmdq_api.h"
 #include "ntt.h"
 #include "fips202.h"
 
@@ -76,67 +77,27 @@ static int extract_int(const char *js, const char *key) {
 
 #endif /* SIGPROD_NO_MAIN helpers+main guard */
 
-/* sample_poly_challenge mirror of Python: tau distinct positions +/-1.
- * Byte-exact stream discipline: initial shake128(tag+seed, 64); on
- * exhaustion APPEND shake128(fullbuf + [npos, buflen&0xFF], 64).
- * Returns 0 ok, -1 on stream exhaustion (buffer cap). */
-int sigprod_sample_challenge(const unsigned char *seed, int tau, int n, int q, int *c) {
-    static unsigned char buf[4096];
-    int buflen = 64, i = 0, npos = 0, kk;
-    int used[256] = {0};
-    {
-        unsigned char tag[10] = {0x02,'s','i','g','-','c','p','o','l','y'};
-        unsigned char ib[10 + 32];
-        memcpy(ib, tag, 10);
-        memcpy(ib + 10, seed, 32);
-        rmdq_shake128(buf, 64, ib, 42);
-    }
-    for (kk = 0; kk < n; kk++) c[kk] = 0;
-    while (npos < tau) {
-        int p, s;
-        if (i + 2 > buflen) {
-            unsigned char *rb;
-            if (buflen + 64 > 4096) return -1;
-            rb = buf + buflen;
-            /* suffix over a temp copy: shake input = buf[0..buflen] + 2 bytes.
-             * input length buflen+2 <= 4098: stream via two squeezes is NOT
-             * byte-equal to one shake call; use a scratch area instead. */
-            {
-                static unsigned char scratch[4096 + 2];
-                unsigned char ob[64];
-                memcpy(scratch, buf, (size_t)buflen);
-                scratch[buflen] = (unsigned char)npos;
-                scratch[buflen + 1] = (unsigned char)(buflen & 0xFF);
-                rmdq_shake128(ob, 64, scratch, (unsigned long)buflen + 2);
-                memcpy(rb, ob, 64);
-            }
-            buflen += 64;
-            continue;
-        }
-        p = buf[i] % n;
-        s = (buf[i + 1] % 2 == 0) ? 1 : q - 1;
-        i += 2;
-        if (used[p]) continue;
-        used[p] = 1;
-        c[p] = s;
-        npos++;
-    }
-    return 0;
-}
+/* sigprod_sample_challenge lives in c/rmdq_api.c (single home) */
+int sigprod_sample_challenge(const unsigned char *seed, int tau, int n, int q, int *c);
 
 #ifndef SIGPROD_NO_MAIN
+/* API-driven KAT cross-check: parse the KAT, run ONLY rmdq_api.h entry
+ * points, compare every output byte to the KAT, plus tamper rejection.
+ * Usage: ./sigprod512 ../tests/kat_sigprod_512.json (K via -DK=2/3/4)
+ */
 int main(int argc, char **argv) {
     FILE *f;
     long len;
     char *js;
-    static int A[KMAX*KMAX*N], b[KMAX*N], s[KMAX*N], e[KMAX*N];
-    static int w[KMAX*N], w1[KMAX*N], zlat[KMAX*N], zmq[KMAX*N], cb[KMAX*N], Az[KMAX*N];
-    static int diff[KMAX*N], cpoly[N], cpoly2[N], hints[2*KMAX*N];
-    static int triples[2048], eqoff[TMAX], eqlen[TMAX], py[TMAX], h[TMAX], pz[TMAX];
-    static unsigned char seed_A[64], seed_P[64], mu[32], mu_exp[32], msg[256];
-    static unsigned char pkhash[32], cseed[32];
-    rmdq_params pp;
-    int fails = 0, i, j, t, tau, cscalar, nmsg, nhints = 0, D = 10;
+    static unsigned char seedA[16], seedP[16], seedS[16], msg[256], muexp[32];
+    static unsigned char pk[4096], sk[8192], sig[8192];
+    static int sflat[KMAX * 256], eflat[KMAX * 256], bflat[KMAX * 256];
+    static int w1kat[KMAX * 256], zlat[KMAX * 256], zmq[KMAX * 256];
+    static int ckat[256], pykat[16], hkat[16], trikat[16 * 16 * 3];
+    static int s2[KMAX * 256], e2[KMAX * 256], b2[KMAX * 256], t2[16 * 16 * 3];
+    static int zl2[KMAX * 256], zm2[KMAX * 256], h2[16], cc2[256];
+    int fails = 0, i, t, m, tau, nmsg, nh, cscalar, siglen, w, eta_e;
+    int sklen, pklen;
 
     if (argc != 2) { printf("usage: sig_prod kat.json\n"); return 2; }
     f = fopen(argv[1], "rb");
@@ -154,215 +115,171 @@ int main(int argc, char **argv) {
         if (got != ulen) { free(js); return 1; }
         js[got] = 0;
     }
-
-    if (extract_hex(js, "seed_A_hex", seed_A, 64) != 16) { printf("FAIL seed_A\n"); return 1; }
-    extract_hex(js, "seed_P_hex", seed_P, 64);
-    if (extract_hex(js, "mu_hex", mu_exp, 32) != 32) { printf("FAIL mu\n"); return 1; }
-    nmsg = extract_hex(js, "msg_hex", msg, 256);
-    if (nmsg <= 0) { printf("FAIL msg\n"); return 1; }
-    tau = extract_int(js, "tau");
     t = extract_int(js, "t");
-    if (tau <= 0 || t <= 0 || t > TMAX) { printf("FAIL tau/t\n"); return 1; }
-    if (extract_ints(js, "s_flat", s, K*N) != K*N ||
-        extract_ints(js, "e_flat", e, K*N) != K*N ||
-        extract_ints(js, "b_flat", b, K*N) != K*N ||
-        extract_ints(js, "w_flat", w, K*N) != K*N ||
-        extract_ints(js, "w1_flat", w1, K*N) != K*N ||
-        extract_ints(js, "z_lat_flat", zlat, K*N) != K*N ||
-        extract_ints(js, "z_mq_flat", zmq, K*N) != K*N ||
-        extract_ints(js, "c_poly", cpoly, N) != N ||
-        extract_ints(js, "py", py, t) != t ||
-        extract_ints(js, "h", h, t) != t) {
+    m = extract_int(js, "m");
+    tau = extract_int(js, "tau");
+    if (t <= 0 || t > 16 || m <= 0 || m > 16 || tau <= 0) { printf("FAIL params\n"); return 1; }
+    if (extract_hex(js, "seed_A_hex", seedA, 16) != 16 ||
+        extract_hex(js, "seed_P_hex", seedP, 16) != 16 ||
+        extract_hex(js, "seed_S_hex", seedS, 16) != 16 ||
+        extract_hex(js, "mu_hex", muexp, 32) != 32) {
+        free(js);
+        printf("FAIL parse seeds\n");
+        return 1;
+    }
+    nmsg = extract_hex(js, "msg_hex", msg, 256);
+    if (nmsg <= 0) { free(js); printf("FAIL msg\n"); return 1; }
+    if (extract_ints(js, "s_flat", sflat, K * N) != K * N ||
+        extract_ints(js, "e_flat", eflat, K * N) != K * N ||
+        extract_ints(js, "b_flat", bflat, K * N) != K * N ||
+        extract_ints(js, "w1_flat", w1kat, K * N) != K * N ||
+        extract_ints(js, "z_lat_flat", zlat, K * N) != K * N ||
+        extract_ints(js, "z_mq_flat", zmq, K * N) != K * N ||
+        extract_ints(js, "c_poly", ckat, N) != N ||
+        extract_ints(js, "py", pykat, t) != t ||
+        extract_ints(js, "h", hkat, t) != t ||
+        extract_ints(js, "P_triples", trikat, 3 * t * m) != 3 * t * m) {
         free(js);
         printf("FAIL parse\n");
         return 1;
     }
-    {
-        int nt = extract_ints(js, "P_triples", triples, 2048);
-        if (nt <= 0 || extract_ints(js, "P_off", eqoff, TMAX) != t ||
-            extract_ints(js, "P_len", eqlen, TMAX) != t) {
-            free(js);
-            printf("FAIL parse P\n");
-            return 1;
-        }
-    }
+    nh = extract_int(js, "nhints");
     cscalar = extract_int(js, "c_scalar");
-    nhints = extract_int(js, "nhints");
-    D = extract_int(js, "D");
-    if (D != 10) { printf("FAIL D (want 10)\n"); return 1; }
-    if (nhints < 0 || nhints > K * N) { printf("FAIL nhints\n"); return 1; }
-    if (nhints > 0 && extract_ints(js, "hints_flat", hints, 2 * nhints) != 2 * nhints) {
-        free(js);
-        printf("FAIL parse hints\n");
+    w = extract_int(js, "w");
+    eta_e = extract_int(js, "eta_e");
+    free(js);
+    if (nh < 0 || nh > K * N || (cscalar != 1 && cscalar != 2) || w <= 0 || eta_e <= 0) {
+        printf("FAIL nhints/cscalar/params\n");
         return 1;
     }
-    free(js);
-    if (cscalar != 1 && cscalar != 2) { printf("FAIL c_scalar domain\n"); return 1; }
-    {
-        int nz = 0;
-        for (i = 0; i < N; i++) {
-            if (cpoly[i] != 0 && cpoly[i] != 1 && cpoly[i] != Q - 1) {
-                printf("FAIL c_poly domain\n");
-                return 1;
-            }
-            if (cpoly[i]) nz++;
-        }
-        if (nz != tau) { printf("FAIL c weight %d != %d\n", nz, tau); return 1; }
-        printf("c weight/domain ok (tau=%d)\n", tau);
-    }
+    pklen = rmdq_sig_pklen(K, t, m);
+    sklen = rmdq_sig_sklen(K, t, m);
+    printf("KAT: K=%d t=%d m=%d tau=%d nhints=%d\n", K, t, m, tau, nh);
 
-    pp.n = N; pp.q = Q; pp.k = K;
-
-    /* 1. expand A + b = A*s+e check */
-    for (i = 0; i < K; i++) {
-        for (j = 0; j < K; j++) {
-            static const unsigned char tag[6] = {0x00,'k','e','m','-', 'a'};
-            unsigned char in[24], out[1024];
-            int x;
-            memcpy(in, tag, 6);
-            memcpy(in + 6, seed_A, 16);
-            in[22] = (unsigned char)i; in[23] = (unsigned char)j;
-            rmdq_shake128(out, 1024, in, 24);
-            for (x = 0; x < N; x++) {
-                unsigned int wv = (unsigned int)out[2*x] | ((unsigned int)out[2*x+1] << 8);
-                A[(i*K+j)*N+x] = (int)(wv % Q);
-            }
-        }
+    /* (1) API keygen; compare s/e/b/P against KAT */
+    if (rmdq_sig_keygen(K, t, m, w, eta_e, seedA, seedP, seedS, pk, sk) != 0) {
+        printf("FAIL keygen\n");
+        return 1;
     }
-    RMDQ_MATVEC_NTT(A, s, Az, &pp);
-    for (i = 0; i < K*N; i++) {
-        int v = Az[i] + e[i];
-        if (v >= Q) v -= Q;
-        if (v != b[i]) { printf("FAIL b[%d]\n", i); fails++; break; }
-    }
-    if (!fails) printf("b = A*s+e ok\n");
-
-    /* 2. mu recompute: H("sig-mu" + pk_hash + msg), pk_hash=H("sig-pk"+b+seeds) */
-    {
-        unsigned char in[38 + KMAX*N];
-        unsigned char mi[7 + 32 + 256];
-        int blen = 0;
-        memcpy(in, "sig-pk", 6);
-        for (i = 0; i < K*N; i++) in[6 + i] = (unsigned char)(b[i] & 0xFF);
-        blen = 6 + K * N;
-        memcpy(in + blen, seed_A, 16);
-        memcpy(in + blen + 16, seed_P, 16);
-        rmdq_shake256(pkhash, 32, in, (unsigned long)blen + 32);
-        memcpy(mi, "\x02sig-mu", 7);
-        memcpy(mi + 7, pkhash, 32);
-        memcpy(mi + 39, msg, (size_t)nmsg);
-        rmdq_shake256(mu, 32, mi, 39UL + (unsigned long)nmsg);
-        if (memcmp(mu, mu_exp, 32) != 0) { printf("FAIL mu\n"); fails++; }
-        else printf("mu ok\n");
-    }
-
-    /* 3. lattice leg: w' = A*z_lat - c*b.
-     * (a) v2 regression: ||w'-w|| <= 8*tau against recorded full w.
-     * (b) v3 protocol: w1rec = use_hints(hints, w') must equal w1. */
-    RMDQ_MATVEC_NTT(A, zlat, Az, &pp);
-    for (i = 0; i < K; i++) {
-        RMDQ_NTT(cpoly, b + i * N, cb + i * N, N, Q);
-    }
-    for (i = 0; i < K*N; i++) {
-        int v = Az[i] - cb[i];
-        if (v < 0) v += Q;
-        Az[i] = v;
-    }
-    {
-        int worst = 0;
-        for (i = 0; i < K; i++) {
-            rmdq_poly_sub(Az + i * N, w + i * N, diff, N, Q);
-            j = rmdq_norm_inf(diff, N, Q);
-            if (j > worst) worst = j;
-        }
-        printf("max ||w'-w|| = %d vs slack %d\n", worst, 8 * tau);
-        if (worst > 8 * tau) { printf("FAIL wprime slack\n"); fails++; }
-        else printf("wprime slack ok\n");
-    }
-    /* hint canonicality: positions strictly increasing, in range, signs +-1 */
-    {
-        int prev = -1, hh;
-        for (hh = 0; hh < nhints; hh++) {
-            int pos = hints[2 * hh], sgn = hints[2 * hh + 1];
-            if (pos <= prev || pos < 0 || pos >= K * N || (sgn != 1 && sgn != -1)) {
-                printf("FAIL hints canonical at %d\n", hh);
-                fails++;
-                break;
-            }
-            prev = pos;
-        }
-        if (!fails) printf("hints canonical ok (%d hints)\n", nhints);
-    }
-    /* use_hints: w1rec[i] = high(w'[i]), stepped by hint signs */
-    {
-        int hh;
-        for (i = 0; i < K * N; i++) {
-            int v = Az[i] >> D;
-            if (v < 0 || v > 3) { printf("FAIL w1 range\n"); fails++; break; }
-            diff[i] = v; /* diff as scratch: w1rec flat */
-        }
-        for (hh = 0; hh < nhints && !fails; hh++) {
-            int pos = hints[2 * hh], sgn = hints[2 * hh + 1];
-            int v = (diff[pos] + sgn) % 4;
-            if (v < 0) v += 4;
-            diff[pos] = v;
-        }
-        for (i = 0; i < K * N && !fails; i++) if (diff[i] != w1[i]) {
-            printf("FAIL w1 recovery at %d: got %d want %d\n", i, diff[i], w1[i]);
-            fails++;
-            break;
-        }
-        if (!fails) printf("w1 recovery ok\n");
-    }
-
-    /* 4. MQ leg: py' = P(z_mq) - c*h exact; must equal recorded py.
-     * This equality proves the py-trim: the challenge below is derived
-     * from py' (recomputed), never from the KAT value. */
-    rmdq_mq_eval(triples, eqoff, eqlen, t, zmq, K * N, Q, pz);
-    for (i = 0; i < t; i++) {
-        int pyprime = pz[i] - cscalar * h[i];
-        pyprime %= Q;
-        if (pyprime < 0) pyprime += Q;
-        if (pyprime != py[i]) { printf("FAIL MQ eq %d\n", i); fails++; break; }
-        pz[i] = pyprime; /* reuse pz as py' for challenge derivation */
-    }
-    if (!fails) printf("MQ identity ok (py' == py)\n");
-
-    /* 5. challenge re-derivation from (mu, w1rec, py') -- w1 from hints,
-     * py' recomputed; KAT w/w1/py only cross-checked, never trusted */
-    {
-        unsigned char in[47 + KMAX*N + TMAX];
-        int pos = 0;
-        memcpy(in, "\x02sig-cpoly-hash", 15);
-        pos = 15;
-        memcpy(in + pos, mu, 32);
-        pos += 32;
-        for (i = 0; i < K*N; i++) in[pos++] = (unsigned char)(diff[i] & 0x03);
-        for (i = 0; i < t; i++) in[pos++] = (unsigned char)(pz[i] & 0xFF);
-        rmdq_shake256(cseed, 32, in, (unsigned long)pos);
-    }
-    if (sigprod_sample_challenge(cseed, tau, N, Q, cpoly2) != 0) {
-        printf("FAIL challenge stream\n");
+    rmdq_unpack(sk, K * N, 12, s2);
+    rmdq_unpack(sk + (K * N * 12) / 8, K * N, 12, e2);
+    rmdq_unpack(pk + 32, K * N, 12, b2);
+    rmdq_unpack(pk + 32 + (K * N * 12) / 8, 3 * t * m, 12, t2);
+    for (i = 0; i < K * N; i++) if (s2[i] != sflat[i] || e2[i] != eflat[i] || b2[i] != bflat[i]) {
+        printf("FAIL key material at %d\n", i);
         fails++;
-    } else {
-        for (i = 0; i < N; i++) if (cpoly2[i] != cpoly[i]) {
-            printf("FAIL challenge binding at %d\n", i);
+        break;
+    }
+    for (i = 0; i < 3 * t * m; i++) if (t2[i] != trikat[i]) {
+        printf("FAIL P triple %d\n", i);
+        fails++;
+        break;
+    }
+    if (!fails) printf("keygen ok (s/e/b/P byte-exact)\n");
+
+    /* (2) API sign; parse produced sig and compare every field to KAT */
+    if (rmdq_sig_sign(K, t, m, sk, msg, nmsg, NULL, sig, &siglen) != 0) {
+        printf("FAIL sign\n");
+        return 1;
+    }
+    {
+        int pos = 0, hh, cc;
+        for (i = 0; i < K * N; i++) if ((int)sig[pos++] != w1kat[i]) {
+            printf("FAIL w1 at %d\n", i);
             fails++;
             break;
         }
-        if (!fails) printf("challenge binding ok\n");
-    }
-    {
-        unsigned char pre[11] = {0x02,'s','i','g','-','c','s','c','a','l'};
-        unsigned char ib[11 + 32], ob[2];
-        memcpy(ib, pre, 10);
-        memcpy(ib + 10, cseed, 32);
-        rmdq_shake256(ob, 2, ib, 42);
-        j = ((int)ob[0] | ((int)ob[1] << 8)) % 2 + 1;
-        if (j != cscalar) { printf("FAIL c_scalar binding\n"); fails++; }
-        else printf("c_scalar binding ok\n");
+        hh = sig[pos] | (sig[pos + 1] << 8);
+        pos += 2;
+        if (hh != nh) { printf("FAIL nhints %d != %d\n", hh, nh); fails++; }
+        else {
+            static int hkat2[2 * 1024];
+            /* reparse KAT hints for comparison */
+            FILE *f2 = fopen(argv[1], "rb");
+            if (f2) {
+                fseek(f2, 0, SEEK_END);
+                {
+                    long l2 = ftell(f2);
+                    if (l2 > 0 && l2 <= (1 << 24)) {
+                        char *js2 = (char *)malloc((size_t)l2 + 1);
+                        if (js2) {
+                            fseek(f2, 0, SEEK_SET);
+                            if (fread(js2, 1, (size_t)l2, f2) == (size_t)l2) {
+                                js2[l2] = 0;
+                                if (extract_ints(js2, "hints_flat", hkat2, 2 * nh) != 2 * nh) {
+                                    printf("FAIL reparse hints\n");
+                                    fails++;
+                                }
+                            }
+                            free(js2);
+                        }
+                    }
+                }
+                fclose(f2);
+            }
+            for (i = 0; i < hh && !fails; i++) {
+                int p0 = sig[pos] | (sig[pos + 1] << 8), s0 = sig[pos + 2];
+                int p1 = hkat2[2 * i], s1 = hkat2[2 * i + 1] == 1 ? 1 : 0;
+                if (p0 != p1 || s0 != s1) {
+                    printf("FAIL hint %d\n", i);
+                    fails++;
+                    break;
+                }
+                pos += 3;
+            }
+        }
+        cc = sig[pos] | (sig[pos + 1] << 8);
+        pos += 2;
+        if (cc != tau) { printf("FAIL ntau %d\n", cc); fails++; }
+        else {
+            for (i = 0; i < N; i++) cc2[i] = 0;
+            for (i = 0; i < cc && !fails; i++) {
+                int p = sig[pos], sg = sig[pos + 1];
+                cc2[p] = sg ? 1 : Q - 1;
+                pos += 2;
+            }
+            for (i = 0; i < N; i++) {
+                int want = ckat[i];
+                if (cc2[i] != want) { printf("FAIL c at %d\n", i); fails++; break; }
+            }
+        }
+        rmdq_unpack(sig + pos, K * N, 12, zl2);
+        pos += (K * N * 12) / 8;
+        rmdq_unpack(sig + pos, K * N, 12, zm2);
+        pos += (K * N * 12) / 8;
+        rmdq_unpack(sig + pos, t, 12, h2);
+        pos += (t * 12 + 7) / 8;
+        for (i = 0; i < K * N && !fails; i++)
+            if (zl2[i] != zlat[i] || zm2[i] != zmq[i]) { printf("FAIL z at %d\n", i); fails++; break; }
+        for (i = 0; i < t && !fails; i++)
+            if (h2[i] != hkat[i]) { printf("FAIL h at %d\n", i); fails++; break; }
+        if (!fails) {
+            if (sig[pos] != (unsigned char)cscalar) { printf("FAIL cscalar\n"); fails++; }
+            else pos++;
+        }
+        if (!fails) printf("sign ok (every field byte-exact, siglen=%d)\n", siglen);
+        if (pos != siglen) { printf("FAIL siglen walk %d != %d\n", pos, siglen); fails++; }
     }
 
+    /* (3) API verify must accept */
+    if (rmdq_sig_verify(K, t, m, pk, msg, nmsg, sig, siglen) != 1) {
+        printf("FAIL verify\n");
+        fails++;
+    } else printf("verify ok\n");
+
+    /* (4) tamper must reject */
+    {
+        static unsigned char bad[8192];
+        memcpy(bad, sig, (size_t)siglen);
+        bad[siglen / 2] ^= 1;
+        if (rmdq_sig_verify(K, t, m, pk, msg, nmsg, bad, siglen) != 0) {
+            printf("FAIL tamper accepted\n");
+            fails++;
+        } else printf("tamper rejected ok\n");
+    }
+
+    (void)pklen;
+    (void)sklen;
     if (!fails) printf("C SIG-PROD CROSS-CHECK PASSED (K=%d)\n", K);
     return fails ? 1 : 0;
 }

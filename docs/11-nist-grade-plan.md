@@ -60,18 +60,19 @@
   all KATs byte-identical on the default build; `mitm_toy32` keeps an
   explicit speed-path opt-in as an offense tool; timing-smoke still 0
   jumps; `ct-test` retained as a compat alias).
-- **M4 — Production signature.** Spec + Python + C + KATs + rejection-rate
-  analysis. Check: sign/verify/tamper suites at n=256. MECHANISM DONE
-  2026-10-16 (`rmdq_sig_prod.py`, τ=39/49/60, zero aborts, KATs at all
-  sets); C port DONE 2026-10-16 (`c/sig_prod.c` byte-exact at K=2/3/4,
-  CBMC 827/827 on the challenge sampler, 900-vector differential proof);
-  proof sketch queued. Compressed C-FO DONE 2026-10-16 (800 B wire at
-  RMD-Q-512, sparse+CBD, byte-exact K/Kreject).
+- **M4 — Production signature.** Spec + Python + C + KATs + proof sketch.
+  DONE 2026-10-16: mechanism (`rmdq_sig_prod.py` v3 hints), C port
+  (`c/sig_prod.c` byte-exact K=2/3/4), C SIGNING + sig API
+  (`rmdq_sig_keygen/sign/verify`, SHAKE-stream planting byte-exact vs
+  Python KATs), proof sketches with gap tables (`docs/14`).
+  Compressed C-FO DONE (768 B wire, sparse+CBD, byte-exact K/Kreject).
 - **M5 — Submission package.** Docs + API + KAT bundle a reviewer can run
   blind. Check: fresh-machine reproduce passes. DONE 2026-10-16
-  (`c/rmdq_api.h/.c` public KEM API, `c/kat_verify.c` blind bundle over
-  all 8 production KEM vectors, `docs/13-submission.md` stranger's guide);
-  fresh-machine run + C signature API remain queued inside M5.
+  (`c/rmdq_api.h/.c` public KEM AND signature API, `c/kat_verify.c` blind
+  bundle over all 8 production KEM vectors, `docs/13-submission.md`
+  stranger's guide, fresh-clone `run_all.sh` green);
+  C signature API covered above; external fresh-machine run stays queued
+  with M6 (no second machine on site).
 - **M6 — External review.** Independent cryptanalysis + implementation
   review. Check: published reports, findings tracked. (Only M6 confers
   actual trust; M1–M5 are prerequisites, not substitutes.)

@@ -103,3 +103,114 @@ def keygen_planted(params, seed_A: bytes, seed_P: bytes, seed_s: bytes):
     b = mat_vec_mul(A, s, params.q)
     b = [poly_add(bi, ei, params.q) for bi, ei in zip(b, e)]
     return {"A": A, "P": P, "meta": meta, "s": s, "e": e, "b": b}
+
+
+class ShakeStream:
+    """Deterministic SHAKE128 stream RNG with an exact, portable draw
+    discipline (mirrored byte-for-byte in c/rmdq_api.c):
+      blocks: shake128(b"planted-mqs" + seed + le32(counter), 64)
+      randrange(n): k = bit_length(n); take ceil(k/8) bytes -> int masked
+        to k bits; reject (consume onward, no rewind) while >= n.
+      choice(seq) = seq[randrange(len(seq))].
+    Values differ from the Mersenne-Twister stream (different construction,
+    same statistical contract); the uniformity argument in the module
+    docstring transfers verbatim (supports-first, uniform hyperplane
+    coefficients, constant term count)."""
+
+    def __init__(self, seed: bytes):
+        self.seed = seed
+        self.ctr = 0
+        self.buf = b""
+        self.pos = 0
+
+    def _refill(self, need):
+        while len(self.buf) - self.pos < need:
+            self.buf = self.buf[self.pos:]
+            self.pos = 0
+            self.buf += shake128(b"planted-mqs" + self.seed +
+                                 self.ctr.to_bytes(4, "little"), 64)
+            self.ctr += 1
+
+    def randrange(self, n):
+        assert n > 0
+        k = n.bit_length()
+        nbytes = (k + 7) // 8
+        while True:
+            self._refill(nbytes)
+            raw = self.buf[self.pos:self.pos + nbytes]
+            self.pos += nbytes
+            v = int.from_bytes(raw, "little") & ((1 << k) - 1)
+            if v < n:
+                return v
+
+    def choice(self, seq):
+        return seq[self.randrange(len(seq))]
+
+
+def plant_mq_stream(seed: bytes, s_flat, t: int, m: int, q: int,
+                    resample_zero=True):
+    """SHAKE-stream twin of plant_mq: identical structure and contract,
+    different randomness source (C-portable; no Mersenne Twister)."""
+    N = len(s_flat)
+    nz = [i for i, x in enumerate(s_flat) if x % q != 0]
+    assert len(nz) >= 2, "planted MQ needs >=2 nonzero coords (homogeneous-quad)"
+    rnd = ShakeStream(seed)
+    eqs = []
+    meta = {"fix_shape": [], "fix_pos": [], "fix_slot": [],
+            "resampled": [], "pure_random": []}
+    for _ in range(t):
+        sup = []
+        for _ in range(m - 1):
+            sup.append((rnd.randrange(N), rnd.randrange(N)))
+        i, j = rnd.choice(nz), rnd.choice(nz)
+        fix = (i, j)
+        slot = rnd.randrange(m)
+        evs = [(s_flat[vi] * s_flat[vj]) % q for vi, vj in sup]
+        terms, n_try = None, 0
+        while True:
+            n_try += 1
+            free = [rnd.randrange(q) for _ in range(m - 1)]
+            rest = sum(c * ev for c, ev in zip(free, evs)) % q
+            if all(e == 0 for e in evs):
+                terms = [(c, vi, vj) for c, (vi, vj) in zip(free, sup)]
+                zeros = [i0 for i0, x in enumerate(s_flat) if x % q == 0]
+                if zeros:
+                    j0 = rnd.choice(zeros)
+                    j1 = rnd.randrange(N)
+                    terms.insert(rnd.randrange(m), (rnd.randrange(q), j0, j1))
+                else:
+                    terms.insert(rnd.randrange(m), (0, 0, 0))
+                meta["pure_random"].append(True)
+                break
+            fev = (s_flat[fix[0]] * s_flat[fix[1]]) % q
+            c_fix = (-rest * pow(fev, -1, q)) % q
+            if not resample_zero or c_fix != 0 or n_try >= 16:
+                terms = [(c, vi, vj) for c, (vi, vj) in zip(free, sup)]
+                terms.insert(slot, (c_fix, fix[0], fix[1]))
+                meta["pure_random"].append(False)
+                break
+        eqs.append(terms)
+        meta["resampled"].append(n_try - 1)
+        meta["fix_shape"].append("quad")
+        meta["fix_pos"].append(fix)
+        meta["fix_slot"].append(slot if not meta["pure_random"][-1] else -1)
+    return eqs, meta
+
+
+def keygen_planted_stream(params, seed_A: bytes, seed_P: bytes, seed_s: bytes):
+    """Planted keygen with the SHAKE-stream MQ source (C-portable path)."""
+    from rmdq_toy import expand_matrix
+    A = expand_matrix(seed_A, params.k, params.n, params.q, b"\x00kem-a")
+    for nonce in range(16):
+        s = sample_vec(params.k, params.n, params.q, params.eta, params.w,
+                       seed_s, nonce)
+        if sum(1 for x in flatten(s) if x % params.q != 0) >= 2:
+            break
+    else:
+        raise RuntimeError("no suitable s in 16 tries")
+    P, meta = plant_mq_stream(seed_P, flatten(s), params.t, params.m, params.q)
+    assert all(v == 0 for v in eval_mq(P, flatten(s), params.q)), "planting bug"
+    e = sample_vec(params.k, params.n, params.q, params.eta_e, params.n, seed_s, 1)
+    b = mat_vec_mul(A, s, params.q)
+    b = [poly_add(bi, ei, params.q) for bi, ei in zip(b, e)]
+    return {"A": A, "P": P, "meta": meta, "s": s, "e": e, "b": b}

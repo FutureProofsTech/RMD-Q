@@ -6,7 +6,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 from rmdq_toy import Params, flatten
-from rmdq_planted import keygen_planted
+from rmdq_planted import keygen_planted_stream as keygen_planted
 from rmdq_sig import _pk_hash
 from rmdq_sig_prod import sig_sign_prod, sig_verify_prod
 
