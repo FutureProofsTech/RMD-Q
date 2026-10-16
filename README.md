@@ -53,7 +53,7 @@ x86-64 and a streaming fallback for microcontrollers.
 
 ---
 
-## 🎯 Why this project exists
+## Why this project exists
 
 1. **Two stacks for every device.** A sensor that needs key exchange
    *and* signatures must carry two separate post-quantum stacks. On
@@ -71,7 +71,7 @@ x86-64 and a streaming fallback for microcontrollers.
 
 ---
 
-## 📊 Metric tables vs the NIST standards
+## Metric tables vs the NIST standards
 
 RMD-Q numbers measured in this repository; standard numbers are published
 FIPS values. Full discussion in the [whitepaper](paper/whitepaper.pdf)
@@ -106,7 +106,7 @@ and conference [paper](paper/paper.pdf).
 
 ---
 
-## 📁 Repository layout
+## Repository layout
 
 | Path | Contents |
 |------|----------|
@@ -120,7 +120,7 @@ and conference [paper](paper/paper.pdf).
 
 ---
 
-## 🚀 Quick start
+## Quick start
 
 Requirements: `gcc`, `python3` (3.10+), `make`.
 Optional: `arm-none-eabi-gcc` (M4 check), `valgrind`, `clang` (tidy/sanitizers),
@@ -143,7 +143,7 @@ make -C c ct-test hardened strict analyze timing-smoke m4-check sanitize
 
 ---
 
-## 🔌 Public API
+## Public API
 
 The submission interface (`c/rmdq_api.h`, strict C90, coins-explicit
 randomness — deterministic, therefore testable). Proven blind against
@@ -181,7 +181,7 @@ Full layouts: [yellowpaper](paper/yellowpaper.pdf) §API.
 
 ---
 
-## ⚙️ Parameter sets
+## Parameter sets
 
 | Set | NIST target | k | W (total weight) | t/m | Wire | Failure |
 |-----|-------------|---|------------------|-----|------|---------|
@@ -198,7 +198,7 @@ measured).
 
 ---
 
-## 🏗️ Constructions in 60 seconds
+## Constructions in 60 seconds
 
 - **CPA-PKE**: textbook module-LWE (`b = As+e`, ephemeral `r`,
   `u = Aᵀr+e₁`, `v = bᵀr+e₂+encode(m)`). Deliberately boring — novelty
@@ -216,7 +216,7 @@ measured).
 
 ---
 
-## ✅ Verification: every tool, every verdict
+## Verification: every tool, every verdict
 
 | Tool | Verdict |
 |------|---------|
@@ -235,7 +235,7 @@ Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/RE
 
 ---
 
-## ⚡ Performance
+## Performance
 
 | Operation | Measurement |
 |---|---|
@@ -251,7 +251,7 @@ No comparative speed claim is made (no same-box baseline on site).
 
 ---
 
-## 🛡️ Security posture (honest version)
+## Security posture (honest version)
 
 - The RMD-Q and planted-MQ assumptions are **conjectures**. Lattice-leg
   estimates are **models with stated tolerances**, validated within 3
@@ -269,7 +269,7 @@ No comparative speed claim is made (no same-box baseline on site).
 
 ---
 
-## 🗺️ Documentation map
+## Documentation map
 
 | Reader | Start here |
 |--------|-----------|
@@ -283,7 +283,7 @@ No comparative speed claim is made (no same-box baseline on site).
 
 ---
 
-## ⚔️ Attack this project (M6)
+## Attack this project (M6)
 
 The challenge instances, reference code, attack scripts, estimator
 models, KAT vectors, audit harnesses, and open-problem list are all in
