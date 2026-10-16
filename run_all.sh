@@ -24,6 +24,7 @@ make -C c test 2>&1 | grep -E "FAIL" && fail=1
 make -C c test768 2>&1 | grep -E "FAIL" && fail=1
 make -C c test1024 2>&1 | grep -E "FAIL" && fail=1
 make -C c test-sigprod 2>&1 | grep -E "FAIL" && fail=1
+make -C c test-api 2>&1 | grep -E "FAIL" && fail=1
 make -C c ct-test 2>&1 | grep -E "FAIL" && fail=1
 make -C c no-legacy-test 2>&1 | grep -E "FAIL" && fail=1
 make -C c timing-smoke >/dev/null 2>&1 || fail=1

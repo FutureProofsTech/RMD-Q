@@ -34,7 +34,8 @@ def gen(p, tag, cbd, out):
     kat = {
         "n": p.n, "q": p.q, "k": p.k, "eta": p.eta, "w": p.w, "eta_e": p.eta_e,
         "du": DU, "dv": DV, "sampling": "cbd" if cbd else "sparse",
-        "seed_A_hex": seed_A.hex(),
+        "seed_A_hex": seed_A.hex(), "seed_P_hex": seed_P.hex(),
+        "seed_S_hex": seed_S.hex(),
         "pk_hash_hex": sk["pk_hash"].hex(), "sigma_hex": sk["sigma"].hex(),
         "m_hex": m.hex(), "K_hex": K.hex(), "K_reject_hex": K_bad.hex(),
         "A_flat": [c for row in pk["A"] for poly in row for c in poly],

@@ -68,7 +68,10 @@
   proof sketch queued. Compressed C-FO DONE 2026-10-16 (800 B wire at
   RMD-Q-512, sparse+CBD, byte-exact K/Kreject).
 - **M5 — Submission package.** Docs + API + KAT bundle a reviewer can run
-  blind. Check: fresh-machine reproduce passes.
+  blind. Check: fresh-machine reproduce passes. DONE 2026-10-16
+  (`c/rmdq_api.h/.c` public KEM API, `c/kat_verify.c` blind bundle over
+  all 8 production KEM vectors, `docs/13-submission.md` stranger's guide);
+  fresh-machine run + C signature API remain queued inside M5.
 - **M6 — External review.** Independent cryptanalysis + implementation
   review. Check: published reports, findings tracked. (Only M6 confers
   actual trust; M1–M5 are prerequisites, not substitutes.)

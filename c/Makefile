@@ -40,6 +40,17 @@ test-sigprod: sigprod512 sigprod768 sigprod1024
 	./sigprod512 ../tests/kat_sigprod_512.json
 	./sigprod768 ../tests/kat_sigprod_768.json
 	./sigprod1024 ../tests/kat_sigprod_1024.json
+kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
+	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) fips202.c
+test-api: kat_verify
+	./kat_verify ../tests/kat_kem256.json
+	./kat_verify ../tests/kat_kem256_cbd.json
+	./kat_verify ../tests/kat_kem768.json
+	./kat_verify ../tests/kat_kem768_cbd.json
+	./kat_verify ../tests/kat_kem1024.json
+	./kat_verify ../tests/kat_kem1024_cbd.json
+	./kat_verify ../tests/kat_kem256_comp.json
+	./kat_verify ../tests/kat_kem256_comp_cbd.json
 sig_v1: sig_v1.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o sig_v1 sig_v1.c rmdq.c fips202.c
 mitm_toy32: mitm_toy32.c rmdq.c rmdq.h
@@ -111,7 +122,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fip
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test trial_kem compress_test enum_toy32
+	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest
