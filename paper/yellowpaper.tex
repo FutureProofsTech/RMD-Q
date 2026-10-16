@@ -4,101 +4,378 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage[hidelinks]{hyperref}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage[margin=1in]{geometry}
+\emergencystretch=1.5em
 
 \newtheorem{definition}{Definition}
 \newtheorem{conjecture}{Conjecture}
 
-\title{RMD-Q Yellowpaper\\--- Formal Specification v0.1\\(DRAFT: research prototype, not a standard)}
-\date{September 2026}
+\title{RMD-Q Yellowpaper\\--- Formal Specification v0.3\\NIST-Track Edition (Research Prototype, Not a Standard)}
+\date{October 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Formal specification of the RMD-Q KEM (fully specified) and signature v1
-(toy status): notation, the assumption with its planted distribution,
-frozen parameter sets, exact algorithms, wire formats, KAT inventory,
-number-theoretic transform, and the claims/gap table. Companion to the
-whitepaper (vision) and the ePrint report.
+Formal specification of RMD-Q: notation and domain separations, the
+search/decision assumption with both planted distributions (MT v2 and
+SHAKE-stream v3), all frozen parameter sets (toy scales plus NIST-target
+RMD-Q-512/768/1024), the CPA-PKE, the FO-KEM with frozen wire modes, the
+v3 signature with hint mechanics, exact sampling algorithms, the NTT with
+pinned constants, the public API byte layouts, the KAT inventory, measured
+failure/security tables, and the claims/gap table. Companion to the
+whitepaper (engineering) and the ePrint report.
 \end{abstract}
 
 \tableofcontents
 \newpage
 
-\section{Notation}
-$R_q = \mathbb{Z}_q[X]/(X^n+1)$, $n$ power of two, $q$ prime; production
-$(n,q)=(256,3329)$. $S(\eta,w)$: at most $w$ nonzero coefficients per
-polynomial, values uniform over $[-\eta,\eta]$ then sparsified (secrets
-only). $\mathrm{CBD}(\eta)$: centered binomial, fixed-shape (errors,
-encryption randomness). Symmetric layer: SHAKE128/256 (FIPS 202) with
-fixed domain separation ($0x00$ matrix, $0x01$ FO coins/shared-secret,
-$0x02$ signatures, \texttt{reject} implicit rejection).
-$\|{\cdot}\|_\infty$ centered; $\mathrm{wt}(\cdot)$ Hamming weight.
-\texttt{encode}: 32 message bytes to one polynomial ($q//2$ vs $0$ per
-bit); correct iff per-coefficient noise $< q/4$.
+\section{Notation and domains}
+\label{sec:notation}
 
-\section{Assumption RMD-Q}
+$R_q = \mathbb{Z}_q[X]/(X^n+1)$, $n$ a power of two, $q$ prime; production
+$(n,q)=(256,3329)$. $N=k\cdot n$. $S(\eta,w)$: at most $w$ nonzero
+coefficients per polynomial, values uniform over $[-\eta,\eta]$ then
+Fisher-Yates subset (secrets). $\mathrm{CBD}(\eta)$: centered binomial,
+fixed-shape (errors, encryption randomness). $\|{\cdot}\|_\infty$ centered
+in $[-(q-1)/2,(q-1)/2]$; $\mathrm{wt}(\cdot)$ Hamming weight.
+\texttt{encode}: 32 message bytes to one polynomial ($q//2$ vs $0$ per
+bit); correct iff per-coefficient noise $< q/4 = 832$.
+
+All hashes are SHAKE128/256 (FIPS~202). Domain separations (exact bytes)
+in Table~\ref{tab:domains}.
+
+\begin{table}[h]
+\centering
+{\small
+\begin{tabular}{lll}
+\toprule
+Use & Input prefix & Output \\
+\midrule
+Matrix $A$ & \texttt{0x00kem-a} + seed + $i$ + $j$ & 1024\,B SHAKE128 \\
+KEM coins & \texttt{0x01kem-coins} + $m$ + $pkhash$ & 32\,B SHAKE256 \\
+KEM shared & \texttt{0x01kem-shared} + $m$ + wire & 32\,B SHAKE256 \\
+KEM reject & \texttt{reject} + $\sigma$ + wire & 32\,B SHAKE256 \\
+KEM $\sigma$ & \texttt{implicit-reject} + seed$_s$ & 32\,B SHAKE256 \\
+Key sampling & seed + [nonce, $i$] (18\,B total) & 512\,B SHAKE128 \\
+Enc sampling & coins + [nonce, $i$] (34\,B) / + \texttt{e2} & per $\eta$ \\
+Sig $\mu$ & \texttt{0x02sig-mu} + $pkhash$ + msg & 32\,B SHAKE256 \\
+Sig mask & \texttt{0x02sig-mask} + seed + [$i$] & $2n{+}16$\,B SHAKE128 \\
+Sig challenge & \texttt{0x02sig-cpoly-hash} + $\mu$ + $w_1$ + $py$ & 32\,B SHAKE256 \\
+Sig scalar & \texttt{0x02sig-cscal} + $cseed$ & 2\,B $\to$ $\{1,2\}$ \\
+Sig hedge & \texttt{0x02sig-rnd} + $\mu$ + rnd & 32\,B SHAKE256 \\
+Challenge stream & \texttt{0x02sig-cpoly} + $cseed$ & 64\,B SHAKE128 blocks \\
+Planting stream & \texttt{planted-mqs} + seed + le32(counter) & 64\,B SHAKE128 blocks \\
+\bottomrule
+\end{tabular}
+}
+\caption{Domain separations (exact prefix bytes).}
+\label{tab:domains}
+\end{table}
+
+Matrix coefficients: consecutive little-endian 16-bit words mod $q$
+(no rejection; $2$-byte words always accepted). Mask coefficients: same
+discipline. Challenge stream: Appendix~\ref{sec:challenge}.
+
+\section{The RMD-Q assumption}
+\label{sec:assumption}
+
 \begin{definition}[Search-RMD-Q]
 Parameters $(n,q,k,\eta,w,\eta_e,t,m)$, $N=k{\cdot}n$.
 \textsf{Gen} samples $A\gets U(R_q^{k\times k})$, $s\gets S(\eta,w)^k$,
-$e\gets\mathrm{noise}(\eta_e)$, $P\gets\mathrm{MQ}(t,m)$ conditioned on
+$e\gets\mathrm{noise}(\eta_e)$, $P\gets\mathrm{Plant}(t,m)$ conditioned on
 $P(s)=0$, sets $b=As+e$. Given $(A,b,P)$, find $s'$ with
 $\mathrm{wt}\le kw$, $\|s'\|_\infty\le\eta$, $\|As'-b\|_\infty\le B_e$,
-$P(s')=0$ exactly. Decision variant distinguishes
+$P(s')=0$ exactly. The decision variant distinguishes
 $(A,As+e,P)$ from uniform.
 \end{definition}
-$P$ is \textbf{planted} (sample $s$, construct $P$ around it: $m{-}1$ free
-terms plus one solved fix monomial on $\mathrm{support}(s)$, uniform slot,
-resample-until-nonzero with pure-random escape) and
-\textbf{homogeneous-quadratic} (load-bearing for the signature opening).
-Measured fix-coefficient $\chi^2=17.4$ (null mean 15, $n=209$).
 
-\section{Parameters (frozen v0.1)}
+\begin{definition}[Planted MQ, v2 MT stream]
+Sample $s$; per equation: $m{-}1$ free monomials on supports uniform over
+$[0,N)^2$ (independent of $s$); one fix monomial on
+$\mathrm{support}(s)^2$ at a uniform slot; free coefficients uniform over
+$[0,q)$; solve the fix coefficient from $\langle c,\mathrm{evals}\rangle=0$;
+resample (bounded, 16 tries) until the fix coefficient is nonzero; if all
+free monomials vanish at $s$, emit a pure-random equation with a vanishing
+quadratic pad instead. Term count is constant $m$.
+\end{definition}
+
+\begin{definition}[Planted MQ, v3 SHAKE stream]
+Identical structure to v2, with randomness from the byte stream of
+Section~\ref{sec:streams} (counter-mode SHAKE128, bit-length rejection)
+instead of Mersenne Twister. Same statistical contract (supports-first,
+uniform-hyperplane coefficients, constant term count); C-portable by
+construction. The v2 MT construction is retained for regression; all
+production KATs use v3.
+\end{definition}
+
+$P$ is \textbf{homogeneous-quadratic} in both distributions (load-bearing
+for the signature opening identity; linear terms provably break it ---
+audit A-02). Measured: fix-coefficient $\chi^2=17.4$ (null mean 15,
+$n=209$); participation bias $+14\%$ / 0.316 precision (published
+sizing input, \texttt{ref/participation\_attack.py}).
+
+\section{Parameters}
+\label{sec:params}
+
+\subsection{Toy scales (attack calibration, permanent)}
+
 \begin{center}
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lcccccccl}
 \toprule
-set & $n$ & $q$ & $k$ & $\eta$ & $w$/poly & $\eta_e$ & $t$ & $m$ & wire \\
+Set & $n$ & $q$ & $k$ & $\eta$ & $w$/poly & $t$ & $m$ & Purpose \\
 \midrule
-TOY-16 & 16 & 17 & 1 & 1 & 4 & 1 & 2 & 4 & raw \\
-TOY-32 & 32 & 97 & 1 & 1 & 6 & 1 & 3 & 6 & raw \\
-PROD-256 & 256 & 3329 & 2 & 2 & 128 & 2 & 8 & 12 & 12-bit \\
-PROD-384 & 256 & 3329 & 3 & 2 & 160 & 2 & 10 & 12 & estimates only \\
+TOY-16 & 16 & 17 & 1 & 1 & 4 & 2 & 4 & brute force; sig toy \\
+TOY-32 & 32 & 97 & 1 & 1 & 6 & 3 & 6 & MITM/Gr\"obner calibration \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\section{KEM}
-\textbf{KeyGen}$(seeds)$: (1) expand $A$ via SHAKE128;
-(2) sample sparse $s$, plant $P$ around $s$, sample CBD error $e$;
-(3) $b = As+e$; output $pk=(seed_A,seed_P,b)$,
-$sk=(s,pkhash,\sigma)$.
-\textbf{Encaps}$(pk)$: (1) $m \gets \{0,1\}^{256}$;
-(2) $coins$ from SHAKE256 over $(m,pkhash)$, sample dense CBD
-$(r,e_1,e_2)$; (3) $u=A^Tr+e_1$, $v=b^Tr+e_2+\mathrm{encode}(m)$;
-(4) $K$ derived alongside $ct$.
-\textbf{Decaps}$(sk,ct)$: decode $m'=v-s^Tu$, re-encrypt, byte-compare;
-match returns $K$, else $K=\mathrm{SHAKE256}(\text{reject}\|\sigma\|ct)$
-(implicit rejection).
-Wire v0.1: 12-bit lossless packing (NTT-friendly $q<4096$); compressed
-$(d_u,d_v)=(10,5)$ analyzed ($2^{-268.6}$) with Python FO path proven, C
-codec proven. KATs: \texttt{kat\_toy16, kat\_fo16{,(cbd)}, kat\_kem256{,(cbd)}}.
+\subsection{NIST-target sets (v0.2-draft, frozen 2026-10-16)}
 
-\section{Signature v1 (toy)}
-Fiat-Shamir with dual opening from one mask $y$: $z_{\mathrm{lat}} =
-y+c_{\mathrm{poly}}s$ (lattice check) and $z_{\mathrm{mq}} =
-y+c_{\mathrm{scalar}}s$ with $P(z_{\mathrm{mq}})=P(y)+c\,h$ (MQ check).
-Prod $(\tau,\gamma_1,\beta)$, wire sizes, proofs: unspecified (toy).
+All share $(n,q)=(256,3329)$, $\eta=\eta_e=2$; $W$ is total secret weight.
+
+\begin{center}
+\begin{tabular}{lccccccccc}
+\toprule
+Set & Cat & $k$ & $w$ & $W$ & $t$ & $m$ & Wire & Failure & pk/ct/sig (B) \\
+\midrule
+RMD-Q-512 & I & 2 & 128 & 256 & 8 & 12 & (10,4) & $2^{-184.9}$ & 800/768/1727 \\
+RMD-Q-768 & III & 3 & 160 & 480 & 10 & 12 & 12-bit & $2^{-328.9}$ & 1184/1536/2573 \\
+RMD-Q-1024 & V & 4 & 160 & 640 & 12 & 16 & 12-bit & $2^{-260.2}$ & 1568/1920/3429 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Wire rule (measured): the strongest compression whose exact per-KEM
+failure clears $2^{-160}$. $(10,4)$ fails at $k=3$ ($2^{-80.5}$) and $k=4$
+($2^{-48.8}$); a full weight sweep shows no weight achieves compression
+with reference-level security at $k=3/4$. Secret keys: $\approx$250/430/670\,B
+sparse (flat-packed API form larger; see Section~\ref{sec:api}).
+
+\section{CPA-PKE (the foundation)}
+
+Textbook module-LWE encryption. \textbf{KeyGen}$(seed_A,seed_P,seed_s)$:
+expand $A$; sample $s$ (sparse, nonce = attempt); plant or accept $P$;
+sample $e$ (sparse weight-$n$ nonce 100, or CBD nonce 100);
+$b=As+e$. \textbf{Encrypt}$(pk,m,coins)$: $r\gets S(\eta,w)$ (nonce 0),
+$e_1$ (nonce 1), $e_2$ (\texttt{e2} domain); $u=A^Tr+e_1$,
+$v=b^Tr+e_2+\mathrm{encode}(m)$. \textbf{Decrypt}$(s,u,v)$: $v-s^Tu$,
+round per coefficient. At $t=0$ there is no MQ loop (attempt always 0;
+deterministic given seeds).
+
+\section{FO-KEM}
+\label{sec:kem}
+
+Fujisaki-Okamoto with implicit rejection, byte-exact domains from
+Section~\ref{sec:notation}:
+\begin{enumerate}
+\item \textbf{KeyGen} as above; $pkhash=\mathrm{SHAKE256}(
+  \mathrm{lowbytes}(b)\|seed_A\|seed_P)$ (KEM convention, no prefix);
+  $\sigma=\mathrm{SHAKE256}(\text{implicit-reject}\|seed_s)$.
+\item \textbf{Encaps}$(pk,m)$: derive $coins$ (Table~1);
+  $(u,v)=\mathrm{Encrypt}(pk,m,coins)$; wire-encode
+  (Section~\ref{sec:wire}); derive $K$ from $(m,\mathrm{wire})$ (Table~1);
+  output $(ct,K)$.
+\item \textbf{Decaps}$(sk,ct)$: decode to wire; decrypt to $m'$;
+  re-derive $coins'$, re-encrypt, re-encode; byte-compare with the received
+  wire. Match: $K$ as for encaps with $m'$; else the reject key from
+  $(\sigma,\mathrm{wire})$ (Table~1, implicit rejection).
+\end{enumerate}
+
+\subsection{Wire formats}
+\label{sec:wire}
+
+\texttt{pack12}: little-endian bit stream, 12 bits per coefficient
+($q<4096$). Raw mode: $\mathrm{pack12}(u)\|\allowbreak\mathrm{pack12}(v)$;
+KDF binds low-byte serialization (matches Python \texttt{\_ct\_bytes}).
+Frozen compressed mode ($(10,4)$, $k=2$ only):
+$\mathrm{pack}_{10}(c_u)\|\allowbreak\mathrm{pack}_4(c_v)$ with
+$c_u=\mathrm{compress}_{10}(u)$,
+$c_v=\mathrm{compress}_4(v)$ (Kyber-style round-half-up, exact integer
+arithmetic, bit-identical both languages); KDF binds the packed bytes.
+Wire sizes: 1152 raw / 768 compressed ($k=2$); 1536 ($k=3$); 1920 ($k=4$).
+
+\subsection{KEM KATs}
+
+Raw: \texttt{kat\_kem256}, \texttt{kat\_kem768}, \texttt{kat\_kem1024},
+each with a \texttt{\_cbd} twin. Frozen wire: \texttt{kat\_kem256\_comp}
+with its \texttt{\_cbd} twin. Toy: \texttt{kat\_toy16},
+\texttt{kat\_fo16} and \texttt{kat\_fo16\_cbd}.
+Each pins seeds, $A/b/s/e/u/v$ flats, $K$, $K_{\mathrm{reject}}$,
+and (compressed) $c_u/c_v$.
+
+\section{Signatures v3}
+\label{sec:sig}
+
+Fiat-Shamir, dual opening, uniform masking, hint-compressed commitments.
+Challenge space: $\tau$ distinct $\pm1$ positions,
+$\tau=39/49/60$ for $k=2/3/4$ ($\tau=2$ toy); $D=10$ hint drop bits;
+$M=4$ high values ($q<2^{12}$).
+
+\begin{enumerate}
+\item \textbf{KeyGen}$(seed_A,seed_P,seed_S)$: expand $A$; sample $s$
+  (first nonce with $\ge2$ nonzero coords); sample $e$ (sparse weight-$n$,
+  nonce 1); $P\gets\mathrm{Plant}_v3(seed_P,s)$; assert $P(s)=0$;
+  $b=As+e$; $pkhash=\mathrm{SHAKE256}(\text{sig-pk}\|
+  \mathrm{lowbytes}(b)\|seed_A\|seed_P)$.
+\item \textbf{Sign}$(sk,msg[,rnd])$: $\mu$ as specified; mask seed
+  $=\mu$ (deterministic) or $H(\mu,rnd)$ (hedged); $y\gets U(R_q^k)$
+  (2-byte words mod $q$); $w=Ay$; $\mathit{py}=P(y)$;
+  $w_1=\mathrm{high}_{10}(w)$; $cseed=H(\text{cpoly-hash}\|\mu\|w_1\|
+  \mathit{py})$; $c\gets\mathrm{Challenge}(cseed)$;
+  $c_s=H(\text{cscal}\|cseed)\bmod 2+1$; $z_{\mathrm{lat}}=y+c\cdot s$;
+  $z_{\mathrm{mq}}=y+c_s\cdot s$; $h=\mathrm{Polar}(P,y,s)$ with
+  $h_j=\sum c\,(y_i s_j+y_j s_i)$; assert
+  $P(z_{\mathrm{mq}})=\mathit{py}+c_s h$; $ce=c\cdot e$;
+  hints $=\{(i,\mathrm{sgn}) : \mathrm{high}(w_i-ce_i)\ne\mathrm{high}(w_i)\}$
+  with sign $=(\mathrm{high}(w_i)-\mathrm{high}(w_i-ce_i))\bmod 4
+  \in\{+1\equiv1,-1\equiv3\}$; assert hint recovery on $w-ce$.
+  Output $(w_1,\mathrm{hints},c,c_s,z_{\mathrm{lat}},z_{\mathrm{mq}},h)$.
+\item \textbf{Verify}$(pk,msg,\sigma)$: check $\mu$, $c$ weight $\tau$ and
+  domain, $c_s\in\{1,2\}$, hint canonicality (positions strictly
+  increasing, in range, signs $\pm1$), $w_1$ shape/range; recompute
+  $w'=Az_{\mathrm{lat}}-c\cdot b$; $w_1'=\mathrm{use\_hints}
+  (\mathrm{hints},w')$ and require $w_1'=w_1$; recompute
+  $\mathit{py}'=P(z_{\mathrm{mq}})-c_s h$; re-derive $c$ from
+  $(\mu,w_1,\mathit{py}')$ and compare; compare $c_s$. Accept iff all hold.
+\end{enumerate}
+
+Hint recovery: $w_1'[i]=(\mathrm{high}(w'[i])+\mathrm{sgn})\bmod 4$ at
+hinted positions, $\mathrm{high}(w'[i])$ elsewhere; exact because hints
+derive from the true transcript (zero aborts; wrap-safe by signed mod-4
+arithmetic). KATs: \texttt{kat\_sigprod\_\{512,768,1024\}} pin every field
+plus expected $w/\mathit{py}$ (verifier never trusts them: the C port
+derives the challenge from recomputed values and cross-checks).
+
+Hint recovery: $w_1'[i]=(\mathrm{high}(w'[i])+\mathrm{sgn})\bmod 4$ at
+hinted positions, $\mathrm{high}(w'[i])$ elsewhere; exact because hints
+derive from the true transcript (zero aborts; wrap-safe by signed mod-4
+arithmetic). KATs: \texttt{kat\_sigprod\_\{512,768,1024\}} pin every field
+plus expected $w/\mathit{py}$ (verifier never trusts them: the C port
+derives the challenge from recomputed values and cross-checks).
+
+\section{Sampling (exact algorithms)}
+\label{sec:sampling}
+
+\subsection{Sparse secrets (Fisher-Yates subsetter)}
+
+Values: $v_i = rb[i]\bmod(2\eta+1)-\eta$ for $i<n$. If
+$\mathrm{wt}(v)>w$: partial Fisher-Yates over positions with 1-byte stream
+words: for $i$ in $0..w{-}1$, $m=n-i$, $\mathrm{bound}=256-(256\bmod m)$,
+draw bytes cycling mod $\mathrm{rblen}$ until $<\mathrm{bound}$,
+$j=i+(b\bmod m)$, swap. Stream: $rb$ of length $2n$ ($n>32$) or $64$
+($n\le32$); values use $rb[0..n)$, subsetter consumes from $rb[n]$
+cycling. Deterministic and C/Python byte-identical (all KATs regenerated
+on the switch). Variable-time shape (documented); the fixed-shape option
+is CBD.
+
+\subsection{CBD}
+
+Kyber-style: coefficient $i$ from $2\eta$ bits,
+$d=\sum_{j<\eta}b_{2i\eta+j}-\sum_{j<\eta}b_{(2i+1)\eta+j}$ over the
+bit stream, output mod $q$. Fixed loops, bit ops only. Randomness
+$\lceil n\eta\cdot2/8\rceil$ bytes per polynomial.
+
+\subsection{Challenge sampler}
+\label{sec:challenge}
+
+$c\gets\mathrm{Challenge}(seed)$: $buf=\mathrm{SHAKE128}(
+\text{0x02sig-cpoly}\|seed,64)$; distinct positions plus signs from
+consecutive byte pairs $(p=\mathrm{byte}\bmod n$,
+$s=+1$ iff next byte even else $q-1)$, skipping used positions; on
+exhaustion append $\mathrm{SHAKE128}(buf\|[npos,\mathrm{len}\bmod256],64)$
+and continue. Terminates with probability 1 on real hashes (unbounded loop
+on adversarial streams; CBMC proves memory safety + shape over all
+streams). Verified 900-vector C/Python byte-exact.
+
+\subsection{Planting stream}
+\label{sec:streams}
+
+Counter-mode SHAKE128: block $c$ is $\mathrm{SHAKE128}(
+\text{planted-mqs}\|seed_{16}\|\mathrm{le32}(c),64)$, consumed
+sequentially with leftovers preserved. $\mathrm{randrange}(n)$:
+$k=\mathrm{bit\_length}(n)$, take $\lceil k/8\rceil$ bytes masked to $k$
+bits, reject (consume onward, no rewind) while $\ge n$.
+$\mathrm{choice}(seq)=seq[\mathrm{randrange}(\mathrm{len}(seq))]$.
+The draw sequence per equation: $m{-}1$ support pairs, two support
+choices, slot, then per round $m{-}1$ free coefficients (plus pad draws on
+the pure-random path), mirroring Definition~2's structure exactly.
 
 \section{NTT (valid $(256,3329)$ only)}
-7-layer DIT, $k{=}1$ skipped, odd-power pair moduli $z_i=w^{2\mathrm{rev}_7(i)+1}$,
-Barrett $\mu{=}20158$ exhaustively proven over all 11M products, inverse
-table, constant-time twins (0 sign-jumps, automated smoke check).
+
+7-layer decimation-in-time, verified schedule (forward pairs equal direct
+CRT reduction; full multiply equals schoolbook). Pinned constants
+(\texttt{ref/ntt\_tables.json}, third-checked in PARI/GP): root $17$;
+forward table \texttt{FWT} (128 entries, starts $1,1729,2580,3289\ldots$);
+pointwise correction \texttt{ZP} (starts $17,3312,2761,568\ldots$);
+inverse table \texttt{ZINVW} (all 127 verified against $\mathrm{pow}^{-1}$);
+$\mathrm{NINV128}=3303$. Barrett $\mu=20158$, shift 26, valid on
+$[0,(q-1)^2]$, exhaustively proven over all 11M products; branchless form
+(objdump-verified zero jumps). Constant-time twins plus AVX2 twins
+(byte-identical; two SIMD bugs caught by equivalence checks pre-merge).
+All other $(n,q)$ fall back to schoolbook automatically.
+
+\section{Public API byte layouts}
+\label{sec:api}
+
+(\texttt{c/rmdq\_api.h}; strict C90; coins-explicit randomness.)
+
+\begin{center}
+{\small
+\begin{tabular}{ll}
+\toprule
+Object & Layout (bytes) \\
+\midrule
+KEM $pk$ & $seed_A$[16] $\|$ $seed_P$[16] $\|$ pack12($b$) \\
+KEM $sk$ & pack12($s$) $\|$ $pkhash$[32] $\|$ $\sigma$[32] $\|$ $pk$ \\
+KEM $ct$ & frozen wire (Section~\ref{sec:wire}) \\
+KEM lengths & $pklen{=}32{+}kN{\cdot}12/8$; $sklen{=}kN{\cdot}12/8{+}64{+}pklen$; \\
+& $ctlen \in \{768, 1152, 1536, 1920\}$ per $(k,\mathrm{mode})$ \\
+Sig $pk$ & $seed_A$[16] $\|$ $seed_P$[16] $\|$ pack12($b$) $\|$ pack12($P$ triples) $\|$ $t$ $\|$ $m$ \\
+Sig $sk$ & pack12($s$) $\|$ pack12($e$) $\|$ $pkhash$[32] $\|$ $pk$ \\
+Sig $sig$ & $w_{1,\mathrm{raw}}[kN]$ $\|$ $nh_{le16}$ $\|$ hints $\|$ $nc_{le16}$ $\|$ $c$ $\|$ \\
+& pack12($z_{\mathrm{lat}}$) $\|$ pack12($z_{\mathrm{mq}}$) $\|$ pack12($h$) $\|$ $c_s[1]$ \\
+Hint entry & pos-le16, sgn ($1{=}{+}1$, $0{=}{-}1$); $c$ entry: (pos, sgn01) \\
+Sig wire & 1727 / 2573 / 3429\,B \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+\section{KAT inventory}
+
+Every vector deterministic (fixed seeds), regenerated by
+\texttt{run\_all.sh} stage one; stale vectors fail loudly. Production KEM:
+\texttt{kat\_kem256\{,\_cbd\}}, \texttt{kat\_kem768\{,\_cbd\}},
+\texttt{kat\_kem1024\{,\_cbd\}} (raw), \texttt{kat\_kem256\_comp\{,\_cbd\}}
+(frozen wire) --- seeds, flats, $K$, $K_{\mathrm{reject}}$, wire values.
+Signatures: \texttt{kat\_sigprod\_\{512,768,1024\}} --- seeds, key flats,
+$P$ triples/offsets/lengths, $w/w_1$/hints/$\mathit{py}$ expected values,
+$c$, both openings, $h$, $\mu$. Toy/calibration: \texttt{kat\_toy16},
+\texttt{kat\_fo16\{,\_cbd\}}, \texttt{kat\_toy32\_noisy},
+\texttt{kat\_sigv1\_16}. Codecs: \texttt{kat\_pack/cbd/compress}.
+
+\section{Measured tables}
+
+Failure rates per KEM (exact): $2^{-184.9}$ / $2^{-328.9}$ / $2^{-260.2}$.
+Lattice-leg model estimates at frozen weights (models, not claims):
+$2^{115}$ / $2^{207}$ / $2^{304}$ classical ($2^{104}$ / $2^{188}$ /
+$2^{276}$ quantum), validated within 3 bits on ML-KEM-512 with
+regression pins. Speeds: poly multiply 4.2\,$\mu$s, mat-vec $k=2$
+$\approx$17\,$\mu$s, full-trial CBD 0.10\,ms, sign/verify 0.02\,s per side
+(Python). Sizes: Section~\ref{sec:params} table.
 
 \section{Claims, non-claims, gaps}
-Claimed: KAT-level correctness, FO mechanics, toy breakability as
-predicted, measured hygiene, relative model estimates. NOT claimed: NIST
-categories, reductions/proofs, assumption certification, side-channel
-resistance beyond timing smoke, signature security, deployment readiness.
-Full gap table: \texttt{spec/07-evidence.md}.
+
+Claimed: KAT-level correctness (C/Python byte-exactness on every vector),
+FO mechanics incl.\ implicit rejection, v3 hint exactness, toy
+breakability as predicted, measured hygiene, relative model estimates.
+NOT claimed: NIST categories, reductions/proofs (sketches with gap tables
+in \texttt{docs/14-proof-sketches.md}), assumption certification,
+side-channel resistance beyond timing shape, deployment readiness.
+Full gap table: \texttt{spec/07-evidence.md}; audit record:
+\texttt{docs/audit/REPORT.md}.
+
 \end{document}
