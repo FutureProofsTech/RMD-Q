@@ -4,15 +4,17 @@
 \usepackage{amsmath,amssymb,amsthm,amsfonts}
 \usepackage[hidelinks]{hyperref}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{graphicx}
 \usepackage{enumitem}
 \usepackage[margin=1in]{geometry}
+\emergencystretch=1.5em
 
 \newtheorem{definition}{Definition}
 \newtheorem{conjecture}{Conjecture}
 
 \title{RMD-Q: Restricted Module Decoding with Quadratic Constraint\\--- A New Post-Quantum Assumption with Lightweight KEM\\and Signature Constructions, Analysis, and Verified Prototype}
-\date{September 2026 \\ (DRAFT v0.1 --- research report, not a standard)}
+\date{October 2026 \\ (Research report v0.3 --- not a standard, not a submission)}
 
 \begin{document}
 \maketitle
@@ -23,24 +25,28 @@ We introduce \emph{Restricted Module Decoding with Quadratic Constraint}
 noisy module-linear relation $b = As+e$ over $R_q = \mathbb{Z}_q[X]/(X^n+1)$
 with a sparse multivariate-quadratic constraint $P(s)=0$ over the same
 secret: breaking an instance requires a lattice decoder \emph{and} an MQ
-solver together, neither alone suffices.  From one assumption we build both
-a Fujisaki-Okamoto key-encapsulation mechanism and a Fiat-Shamir signature
-with dual lattice/MQ openings, sharing ring arithmetic, XOF layer, and
-codebase (crypto core $\approx 3.9$\,KB).  This report documents the
-assumption (including a plantable key-generation distribution with measured
-uniformity), exact decrypt-failure distributions by convolution (down to
-$2^{-910}$ uncompressed, $2^{-235}$ at Kyber-style compression), dual-BKZ
-and hybrid cost models validated within 3 bits on ML-KEM-512, a calibrated
-kill-phase campaign (toy instances fall to brute force, MITM, LLL,
-Gr\"obner, and msolve; larger instances stall or exhaust a 16-core/31\,GB
-box), and a constant-time-shaped C implementation cross-checked
-byte-for-byte against an independent Python reference (NTT backend with
-exhaustively proven Barrett reduction, sanitizers and valgrind clean).
-We make \emph{no} NIST category claims and \emph{no} deployment
-recommendation: the assumption is conjectured, several analyses are
-explicitly open, and Section~\ref{sec:nonclaims} lists everything this
-report does \emph{not} claim.  All artifacts needed to reproduce every
-number are described in Section~\ref{sec:repro}.
+solver together --- neither alone suffices. From one assumption we build
+both a Fujisaki-Okamoto key-encapsulation mechanism and a Fiat-Shamir
+signature with dual lattice/MQ openings and hint-compressed commitments,
+sharing ring arithmetic, XOF layer, and codebase (constant-time by
+default, AVX2 backend on x86-64, $\approx$3.9\,KB crypto core on
+Cortex-M4). This report documents the assumption (including two plantable
+key-generation distributions with measured uniformity), exact
+decrypt-failure distributions by convolution ($2^{-185}$/$2^{-329}$/$2^{-260}$
+per KEM at the three frozen sets), dual-BKZ and hybrid cost models at or
+above the ML-KEM reference in-model ($2^{115}$/$2^{207}$/$2^{304}$,
+validated within 3 bits on ML-KEM-512), a calibrated kill-phase campaign
+(toy instances fall to brute force, MITM, LLL, Gr\"obner, and msolve;
+larger instances stall or exhaust a 16-core/31\,GB box with a kernel-logged
+114\,GB out-of-memory kill), a public C API proven blind against every
+test vector, and head-to-head metric tables against ML-KEM, ML-DSA,
+Falcon, and SLH-DSA (public keys tied byte-for-byte, Category-I
+ciphertext tied, signatures ahead of ML-DSA at every level). We make
+\emph{no} NIST category claims and \emph{no} deployment recommendation:
+the assumption is conjectured, proof sketches carry explicit gap tables,
+and Section~\ref{sec:nonclaims} lists everything this report does
+\emph{not} claim. All artifacts needed to reproduce every number are
+described in Section~\ref{sec:repro}.
 \end{abstract}
 
 \noindent\textbf{Keywords:} post-quantum cryptography, module-LWE,
@@ -54,51 +60,174 @@ signatures, cryptanalysis, verified implementation
 \section{Introduction}
 %=====================================================================
 
-\subsection{Motivation}
+\subsection{The problems we set out to solve}
 
-The NIST post-quantum standards (ML-KEM~\cite{FIPS203}, ML-DSA~\cite{FIPS204},
-SLH-DSA~\cite{FIPS205}) secure the general case, but leave two gaps this
-work addresses as a \emph{research contribution, not a deployment proposal}:
-(i)~ultra-constrained targets where every kilobyte of code and every
-millijoule counts, and (ii)~assumption diversity beyond pure Module-LWE /
-Module-SIS and hash-based designs (cf.\ the ongoing additional-signatures
-process~\cite{IR8610}).
+The NIST post-quantum standards (ML-KEM~\cite{FIPS203},
+ML-DSA~\cite{FIPS204}, Falcon~\cite{FIPS206}, SLH-DSA~\cite{FIPS205})
+secure the general case. But three problems remain open, and they are the
+reason this project exists:
+
+\textbf{Problem 1: two stacks for every device.} A battery-powered sensor,
+meter, or field node that needs both key exchange \emph{and} signatures
+must carry two entirely separate post-quantum stacks --- different math,
+different code, different audit surface, different failure modes. On a
+device where every kilobyte of flash and every millijoule counts, that
+duplication is not a minor inefficiency; it is the difference between
+deploying post-quantum cryptography and not deploying it.
+
+\textbf{Problem 2: assumption monoculture.} The community's security eggs
+sit in few baskets: module lattices for everything efficient, hash-based
+signatures as the conservative backup. If module lattices ever weaken,
+nearly the entire efficient portfolio falls together. NIST itself pursues
+assumption diversity through its additional-signatures process~\cite{IR8610} ---
+but diversity needs \emph{new} assumptions, and new assumptions need years
+of public attack before anyone trusts them. Somebody has to plant the
+first seeds, with full attack tooling attached.
+
+\textbf{Problem 3: the gap between papers and prototypes.} Too many
+cryptographic proposals live as PDFs: elegant reductions, no code, no test
+vectors, no constant-time analysis, nothing an engineer can compile and
+nothing an attacker can download. A proposal without a runnable,
+falsifiable artifact is a claim without evidence. We resolved from day one
+that every number in this report would name the script, command, and file
+that produced it --- and that the repository would contain everything
+needed to attack us.
+
+\subsection{Our answer in one paragraph}
+
+RMD-Q couples a lattice problem with a multivariate-quadratic problem
+over \emph{one} sparse secret: a noisy linear relation $b=As+e$ plus a
+homogeneous quadratic system $P(s)=0$. A lattice-only attacker finds
+candidates the quadratic check rejects; an MQ-only attacker finds roots
+that violate the noisy equations. From this single joint assumption we
+derive both key encapsulation (Fujisaki-Okamoto, the ML-KEM recipe) and
+signatures (Fiat-Shamir with a dual opening plus hint-compressed
+commitments), sharing one codebase that is constant-time by default, ships
+an AVX2 backend, and cross-checks byte-for-byte against an independent
+Python reference on every test vector. At frozen Category-I/III/V
+parameter sets, the lattice leg models at or above the ML-KEM reference,
+public keys tie ML-KEM byte-for-byte, the Category-I ciphertext ties,
+and signatures beat ML-DSA at every level --- all measured, all
+reproducible, none of it claimed as a security category.
 
 \subsection{Contributions}
 
 \begin{enumerate}[leftmargin=*]
 \item \textbf{A new assumption (Section~\ref{sec:problem}).}
   Search/Decision RMD-Q: sparse-short $s$ with $b=As+e$ \emph{and}
-  $P(s)=0$ for a sparse homogeneous-quadratic system $P$.  We give a
-  plantable key-generation distribution (always terminates, unlike
-  rejection sampling at scale) with measured coefficient uniformity
-  ($\chi^2=17.4$ vs.\ null mean $15$) and a documented leakage analysis.
+  $P(s)=0$ for a sparse homogeneous-quadratic system $P$. Two plantable
+  key-generation distributions (always terminate, unlike rejection
+  sampling at scale): an MT-seeded v2 and a SHAKE-stream v3 that is
+  C-portable by construction, with measured coefficient uniformity
+  ($\chi^2=17.4$ vs.\ null mean $15$) and a published participation-bias
+  analysis ($+14\%$, 0.316 precision).
 \item \textbf{Two constructions from one assumption (Sections~\ref{sec:kem},
-  \ref{sec:sig}).} An FO-KEM (full encaps/decaps with implicit rejection
-  running in C at $n=256$) and a Fiat-Shamir signature with dual
-  lattice/MQ openings (toy status, Section~\ref{sec:sig} states its limits).
-  A found-by-testing soundness restriction (homogeneous-quadratics only)
-  is documented with its root cause.
+  \ref{sec:sig}).} An FO-KEM with implicit rejection at three parameter
+  sets (raw and frozen compressed wires, sparse and CBD flavors, full
+  encaps/decaps running in C) and a Fiat-Shamir signature through v3
+  hints: uniform masking (zero aborts), Dilithium-tier challenges,
+  signed hint recovery, exact MQ identity --- with C keygen, signing, and
+  verification byte-exact through a public API. Two found-by-testing
+  soundness restrictions (homogeneous-quadratics only; signed-not-unsigned
+  hints) are documented with root causes.
 \item \textbf{Quantified analysis, no category claims
-  (Section~\ref{sec:analysis}).} Exact failure distributions by convolution
-  ($2^{-910}$ uncompressed; $2^{-235}$ at $(d_u,d_v)=(10,4)$); dual-BKZ
-  model validated within 3 bits on ML-KEM-512 (20-bit optimism at 768,
-  stated); guessing+lattice hybrid model (optimum: no guessing at these
-  densities; wt lever quantified); joint XL model (MQ leg contributes
-  negligibly in-model); Gr\"obner/msolve scaling curve with a 114\,GB OOM
-  data point; 200\,000 C-speed failure trials, zero failures.
-\item \textbf{Verified prototype (Section~\ref{sec:impl}).} Independent C
-  and Python implementations cross-checked byte-for-byte on all KATs;
-  NTT backend with exhaustively proven Barrett reduction; constant-time
-  twins with automated timing smoke-test; ASan/UBSan/valgrind clean;
-  Cortex-M4 cross-compile clean.
+  (Section~\ref{sec:analysis}).} Exact failure distributions by
+  convolution ($2^{-185}$/$2^{-329}$/$2^{-260}$ per KEM); dual-BKZ model
+  validated within 3 bits on ML-KEM-512 with regression pins at all three
+  sets; hybrid-guessing optimum $g=0$ everywhere; XL infeasible at every
+  degree $\le 14$; a full weight-sweep proving Category-III/V compression
+  unwinnable (structural, final); Gr\"obner/msolve scaling with the
+  114\,GB OOM data point; C-speed failure trials with zero failures.
+\item \textbf{Verified prototype plus public API (Section~\ref{sec:impl}).}
+  Independent C and Python implementations cross-checked byte-for-byte;
+  NTT backend (scalar CT + AVX2, exhaustively proven Barrett, branchless
+  form jump-free by objdump); public KEM and signature API proven blind
+  against every vector; proof sketches with explicit gap tables;
+  sanitizers, CBMC (827/827 on the challenge sampler), 900-vector
+  differential proofs, fresh-clone reproduction green.
+\item \textbf{Head-to-head tables (Section~\ref{sec:compare}).} Every
+  metric against ML-KEM, ML-DSA, Falcon, and SLH-DSA --- wins stated with
+  conditions, trails stated as final where measured, and the trust row
+  that dwarfs the tables given its own section.
 \end{enumerate}
 
 \subsection{What this report is not (see Section~\ref{sec:nonclaims})}
 
 Not a standard, not a submission, not deployment guidance, not a proof.
-Security categories are never claimed; several analyses are explicitly
-open; Section~\ref{sec:gaps} maps every claim to evidence and blockers.
+Security categories are never claimed; proof sketches carry gap tables;
+Section~\ref{sec:gaps} maps every claim to evidence and blockers.
+
+%=====================================================================
+\section{The road of the project}
+\label{sec:journey}
+%=====================================================================
+
+This section tells the story in order, including the failures. A sanitized
+history would be marketing; the failures are where the methodology proved
+itself, so they stay in.
+
+\subsection{Phase 1: pragmatic reuse (September 2026)}
+
+The project began with a deliberately unambitious goal: build a working
+module-LWE KEM and signature from standard parts (the ML-KEM ring, SHAKE,
+FO, Fiat-Shamir), proving the team could ship verified implementations
+before inventing anything. This phase produced the portable C core, the
+NTT backend, the Python reference, and the KAT discipline that everything
+since has inherited. Its lesson: boring mechanisms, verified byte-for-byte,
+are the foundation novelty must stand on.
+
+\subsection{Phase 2: the joint assumption and the kill phase}
+
+With working lattice code in hand, the project introduced the new idea:
+bind the same sparse secret to a quadratic system, forcing attackers to
+solve both problems jointly. Immediately came the kill phase --- every
+attack the authors could wield, tried at calibrated toy scales first: the
+toys fell to brute force (172 tries), noiseless MITM (117 probes, proving
+noise load-bearing), full MITM (23.35M checks in C), support enumeration
+(268k checks in 0.2\,s), LLL, joint lattice-MQ search (299 nodes vs 147k
+brute-force space), Gr\"obner bases, and msolve scaling into a 114\,GB
+out-of-memory kill on a 16-core box. The attacks that broke toys are kept
+in the repository permanently: they are how we prove our methods bite, so
+that the stalls at production scale mean something.
+
+\subsection{Phase 3: the bugs the methodology caught}
+
+Three defects were found by testing, not by review, and each reshaped the
+design. First, the signature's MQ opening identity turned out \textbf{false}
+for systems with linear parts (a leftover $c^2$ defect toy sparsity had
+masked by luck) --- consequence: homogeneous-quadratics only, enforced by
+design and assertion (audit A-02). Second, a SHAKE squeeze double-advance
+overflow on multi-block outputs --- fixed and pinned by a regression KAT
+(A-03). Third, KAT parameter drift between generators and consumers ---
+fixed by parsing parameters from the vectors plus a meta-guard test (A-04).
+A full security audit (CBMC, Frama-C, sanitizers, fuzzers, timing
+analysis, secret scanners) recorded all of this with severities and
+evidence, and is published as-is.
+
+\subsection{Phase 4: the NIST-grade track}
+
+Research prototype in hand, the project froze Category-I/III/V parameter
+sets (RMD-Q-512/768/1024), brought KEM to all three sets in both languages,
+closed the compressed wire end to end (768 bytes, an exact ML-KEM-512 tie),
+graduated the signature from toy mechanism to hint-compressed production
+track (ahead of ML-DSA at every level), flipped the build to constant-time
+by default, and packaged it all as a public API with a blind KAT bundle an
+outsider can run without reading any harness. The optimization round that
+followed (branchless Barrett, NTT unrolling, Keccak unrolling, an AVX2
+backend, a Fisher-Yates sampler worth +32--46\%) moved every lever
+measurement allowed --- and measured exactly where the levers stop:
+Category-III/V ciphertext parity and Falcon-class signatures are
+structurally out of reach, and the report says so in print.
+
+\subsection{Phase 5: this report, and what comes next}
+
+Milestones M1--M5 are done (freeze, KEM, CT-only, signature+proofs,
+submission package with fresh-clone reproduction). What remains is M6:
+strangers trying to break it. The challenge instances, attack scripts,
+estimator models, and open-problem list are published for exactly that.
+The assumption earns trust the only way assumptions ever do --- by
+surviving years of public attack --- or it falls, in which case the
+kill-phase log will record that break as prominently as every win so far.
 
 %=====================================================================
 \section{Preliminaries and notation}
@@ -110,15 +239,16 @@ our production ring is $(n,q)=(256,3329)$, the standard lattice ring shared
 with ML-KEM~\cite{FIPS203} (deliberately: novelty is claimed only for the
 joint assumption and constructions, never the arithmetic).
 $S(\eta,w)$: each polynomial has at most $w$ nonzero coefficients, values
-uniform over $[-\eta,\eta]$ then sparsified (reference
-\texttt{sample\_sparse\_poly}); secrets only. $\mathrm{CBD}(\eta)$:
-Kyber-style centered binomial, fixed-shape sampling; errors and encryption
-randomness. $U(\mathbb{Z}_q)$: uniform; matrix $A$ expansion. Symmetric
-layer is FIPS-202 SHAKE128/256 only~\cite{FIPS202}, with fixed domain
-separation (matrix expand, FO coins/shared-secret, signature hashes,
-implicit reject). KEM security target: IND-CCA2 via the modular
-Fujisaki-Okamoto transform~\cite{HHK17}. Signatures follow Fiat-Shamir
-with aborts~\cite{Lyu09,Lyu12}. BKZ cost models used:
+uniform over $[-\eta,\eta]$, subset by partial Fisher-Yates (secrets).
+$\mathrm{CBD}(\eta)$: Kyber-style centered binomial, fixed-shape sampling;
+errors and encryption randomness. $U(\mathbb{Z}_q)$: uniform; matrix $A$
+expansion. Symmetric layer is FIPS-202 SHAKE128/256 only~\cite{FIPS202},
+with fixed domain separation (matrix expand, FO coins/shared-secret,
+signature hashes, implicit reject, planting stream). KEM security target:
+IND-CCA2 via the modular Fujisaki-Okamoto transform~\cite{HHK17};
+sketches with gap tables in the repository. Signatures follow Fiat-Shamir
+with uniform masking (zero aborts) and Dilithium-shaped challenges and
+hints~\cite{Dilithium}. BKZ cost models used:
 $2^{0.292\beta}$ classical (BDGL sieve~\cite{BDGL16}), $2^{0.265\beta}$
 quantum, $2^{0.2075\beta}$ paranoid.
 
@@ -126,6 +256,80 @@ quantum, $2^{0.2075\beta}$ paranoid.
 \input{sec-constructions}
 \input{sec-analysis}
 \input{sec-implementation}
+\input{sec-compare}
+
+%=====================================================================
+\section{Related work}
+\label{sec:related}
+%=====================================================================
+
+\textbf{Lattice standards.} ML-KEM~\cite{FIPS203} (FIPS 203, formerly
+Kyber~\cite{Kyber}) and ML-DSA~\cite{FIPS204} (formerly
+Dilithium~\cite{Dilithium}) are the baselines we measure against
+throughout; our ring, noise levels, challenge tiers, and hint mechanics
+are deliberately borrowed from them so that comparisons are apples to
+apples and the only novelty under test is the joint assumption. Where we
+tie (public keys, Category-I ciphertext) or lead (signatures, failure
+margins, single codebase), the numbers are in Section~\ref{sec:compare}.
+
+\textbf{Other standards.} Falcon~\cite{FIPS206} (NTRU lattices with
+fast Fourier sampling) sets the compact-signature bar ($\approx$666\,B at
+Category I) that our uniform-masking design structurally cannot reach ---
+recorded as final, with the analysis of why. SLH-DSA~\cite{FIPS205}
+(hash-based, conservative, large signatures) is the direction we beat by
+$3$--$4\times$ on size while noting its assumption profile is strictly
+more conservative than ours.
+
+\textbf{Planted problems.} Planted MQ instances appear in MPC-in-the-Head
+and code-based designs; our sparse-planted homogeneous-quad distribution
+with support-independent structure is its own object needing dedicated
+analysis (participation bias quantified, indistinguishability open).
+Sparse-secret LWE has literature of its own; our exact
+$(\eta,W)$ distributions are modeled, not reduced --- stated as gap G-A2.
+
+\textbf{Methodology.} The kill-phase discipline (break the toy or measure
+the stall) and evidence-first audit record follow the practice of open
+cryptanalysis challenges; the estimator methodology follows the LWE
+estimator tradition~\cite{APS15} with dual-hybrid elements~\cite{MAT22}.
+
+%=====================================================================
+\section{Non-claims, gaps, and roadmap}
+\label{sec:nonclaims}
+\label{sec:gaps}
+\label{sec:repro}
+%=====================================================================
+
+\textbf{Not claimed:} any NIST category; any reductionist proof (proof
+sketches with gap tables exist; closing the hard gaps is genuine
+research); certification of RMD-Q/planted-MQ; side-channel resistance
+beyond measured timing shape; deployment readiness (variable-time Python
+reference, single-threaded statics). Model numbers are directional with
+stated tolerances. Milestones M1--M5 done (freeze, KEM, CT-only,
+signature+proofs, submission package with fresh-clone reproduction);
+M6 (external review) is the only milestone that confers trust.
+
+\textbf{Blocking gaps:} sparse-secret MLWE reduction (G-A2);
+planted-MQ indistinguishability (G-A3); hinted special soundness with
+noise bound (G-B1); ZK simulator with hint leakage bound (G-B2);
+degree-of-regularity at scale; BKW/quantum-walk analyses; fpylll
+full-attack cross-check; formal object-level timing proof; external
+review. Reproduction: \texttt{bash run\_all.sh} ends in \texttt{ALL\_OK};
+fresh-clone reproduction verified green.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+
+RMD-Q couples lattice and multivariate hardness in one assumption
+supporting both KEM and signatures from a shared lightweight codebase,
+with measurement-backed analysis, a public API proven blind against every
+test vector, honest metric tables against every NIST standard, and an
+explicit, checkable list of what remains unknown. Three problems motivated
+this work --- device duplication, assumption monoculture, and the gap
+between papers and prototypes --- and this report answers each with
+running code, not adjectives. We invite attack on every open item: that
+scrutiny is the point of this report, and the repository contains
+everything needed to attempt it.
 
 \bibliographystyle{plain}
 \begin{thebibliography}{99}
@@ -136,6 +340,10 @@ quantum, $2^{0.2075\beta}$ paranoid.
 
 \bibitem{FIPS204} National Institute of Standards and Technology.
   \emph{Module-Lattice-Based Digital Signature Standard}, FIPS 204, 2024.
+
+\bibitem{FIPS206} National Institute of Standards and Technology.
+  \emph{Module-Lattice-Based Digital Signature Standard} (Falcon),
+  FIPS 206, 2025.
 
 \bibitem{FIPS205} National Institute of Standards and Technology.
   \emph{Stateless Hash-Based Digital Signature Standard}, FIPS 205, 2024.

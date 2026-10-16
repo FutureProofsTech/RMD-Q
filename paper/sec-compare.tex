@@ -1,0 +1,53 @@
+%=====================================================================
+\section{Head-to-head against the NIST standards}
+\label{sec:compare}
+%=====================================================================
+
+RMD-Q numbers measured in this repository; standard numbers are published
+FIPS values. Marks compare RMD-Q against the standard in that row.
+
+\subsection{KEM vs ML-KEM (FIPS~203)}
+
+\begin{center}
+{\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Category I} & \multicolumn{2}{c}{Category III} & \multicolumn{2}{c}{Category V} \\
+ & ML-KEM-512 & RMD-Q-512 & ML-KEM-768 & RMD-Q-768 & ML-KEM-1024 & RMD-Q-1024 \\
+\midrule
+Public key & 800\,B & 800\,B & 1184\,B & 1184\,B & 1568\,B & 1568\,B \\
+Ciphertext & 768\,B & 768\,B & 1088\,B & 1536\,B & 1568\,B & 1920\,B \\
+Secret key & 1632\,B & $\approx$250\,B & 1632\,B & $\approx$430\,B & 3168\,B & $\approx$670\,B \\
+Lattice leg & $2^{115}$ & $2^{115}$ & $2^{203}$ & $2^{207}$ & $2^{298}$ & $2^{304}$ \\
+Failures & $<2^{-138}$ & $2^{-185}$ & $<2^{-138}$ & $2^{-329}$ & $<2^{-138}$ & $2^{-260}$ \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+\subsection{Signatures vs ML-DSA, Falcon, SLH-DSA}
+
+\begin{center}
+\begin{tabular}{lrl}
+\toprule
+Row & Standard & RMD-Q \\
+\midrule
+Cat I & ML-DSA-44: 2420\,B & \textbf{1727\,B} \\
+Cat III & ML-DSA-65: 3309\,B & \textbf{2573\,B} \\
+Cat V & ML-DSA-87: 4627\,B & \textbf{3429\,B} \\
+Cat I & Falcon-512: $\approx$666\,B & 1727\,B \\
+Cat V & Falcon-1024: $\approx$1280\,B & 3429\,B \\
+Cat I & SLH-DSA-128s: 7856\,B & \textbf{1727\,B} \\
+One codebase & No (separate stacks) & Yes ($\approx$3.9\,KB core) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The row that dwarfs the tables}
+
+The standards carry years of hostile third-party review, certified
+implementations, and hardware-backed side-channel study. RMD-Q carries a
+self-audit, self-models with stated tolerances, and zero external review.
+A 5-bit in-model lead means nothing until strangers fail to break it.
+That is what milestone M6 exists to change --- and this report publishes
+everything needed to attempt it.
