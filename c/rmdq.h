@@ -62,13 +62,16 @@ void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out);
  * Use rblen=64 for n<=32 legacy KATs, 2*n beyond (mirrors Python _rb_len). */
 void rmdq_sample_sparse_rb(const unsigned char *rb, int rblen,
                            int n, int q, int eta, int w, int *out);
-/* Mul dispatch: default streaming (fast, sparse-skipping); override with
- * -DRMDQ_MUL=rmdq_poly_mul_ct for hardened branch-free builds. */
+/* Mul dispatch: CONSTANT-TIME BY DEFAULT (M3). Branch-free twins, output
+ * identical, slower on sparse inputs by design. The variable-time
+ * zero-skipping variants (rmdq_poly_mul_stream etc.) remain available for
+ * offense/measurement tools via explicit -DRMDQ_MUL=... on those targets
+ * ONLY -- never in KEM/signature paths. */
 #ifndef RMDQ_MUL
-#define RMDQ_MUL rmdq_poly_mul_stream
+#define RMDQ_MUL rmdq_poly_mul_ct
 #endif
 #ifndef RMDQ_MATVEC
-#define RMDQ_MATVEC rmdq_mat_vec_mul_stream
+#define RMDQ_MATVEC rmdq_mat_vec_mul_ct
 #endif
 void rmdq_mat_vec_mul_ct(const int *A, const int *s, int *out, const rmdq_params *p);
 

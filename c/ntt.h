@@ -21,10 +21,10 @@ void rmdq_ntt_fwd_ct(int *a);
 void rmdq_ntt_inv_ct(int *a);
 void rmdq_poly_mul_ntt_ct(const int *a, const int *b, int *out, int n, int q);
 #ifndef RMDQ_NTT
-#define RMDQ_NTT rmdq_poly_mul_ntt
+#define RMDQ_NTT rmdq_poly_mul_ntt_ct
 #endif
 #ifndef RMDQ_MATVEC_NTT
-#define RMDQ_MATVEC_NTT rmdq_mat_vec_mul_ntt
+#define RMDQ_MATVEC_NTT rmdq_mat_vec_mul_ntt_ct
 #endif
 void rmdq_mat_vec_mul_ntt_ct(const int *A, const int *s, int *out, const rmdq_params *p);
 /* Precomputed-Ahat variant: Ahat = NTT(A) entrywise (use rmdq_ntt_batch_fwd

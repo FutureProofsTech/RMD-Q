@@ -204,7 +204,8 @@ int main(int argc, char **argv) {
         static unsigned char pk_hash[32], sigma[32], Kexp[32], Krejexp[32];
         static unsigned char coins[32], Kgot[32], ctb[(KMAX+1)*N];
         static int r[KMAX*N], e1[KMAX*N], e2[N], uu[KMAX*N], vv[N], AT[KMAX*KMAX*N];
-        int use_cbd;
+        static int cu[KMAX*N], cv[N];
+        int use_cbd, du = 0, dv = 0;
         use_cbd = 0;
         {
             /* re-scan saved json? already freed -- reparse flag via second read */
@@ -251,6 +252,21 @@ int main(int argc, char **argv) {
                             extract_hex(js3, "sigma_hex", sigma, 32);
                             extract_hex(js3, "K_hex", Kexp, 32);
                             extract_hex(js3, "K_reject_hex", Krejexp, 32);
+                            {
+                                int _du = extract_int(js3, "du");
+                                int _dv = extract_int(js3, "dv");
+                                if (_du > 0 && _dv > 0) {
+                                    du = _du;
+                                    dv = _dv;
+                                }
+                            }
+                            if (du > 0) {
+                                if (extract_ints(js3, "cu_flat", cu, K*N) != K*N ||
+                                    extract_ints(js3, "cv", cv, N) != N) {
+                                    printf("FAIL parse compressed ct\n");
+                                    fails++;
+                                }
+                            }
                         }
                         free(js3);
                     }
@@ -357,7 +373,9 @@ int main(int argc, char **argv) {
             break;
         }
         if (!fails) printf("encaps recompute ok (u,v byte-exact)\n");
-        /* K + decaps re-encrypt check + tamper reject */
+        if (du > 0) printf("compressed wire: du=%d dv=%d\n", du, dv);
+        /* K + decaps re-encrypt check + tamper reject (uncompressed path) */
+        if (du == 0) {
         for (i = 0; i < K * N; i++) ctb[i] = (unsigned char)(uu[i] & 0xFF);
         for (i = 0; i < N; i++) ctb[K * N + i] = (unsigned char)(vv[i] & 0xFF);
         {
@@ -407,6 +425,80 @@ int main(int argc, char **argv) {
             rmdq_shake256(Kr, 32, in, 38 + (K + 1) * N);
             if (memcmp(Kr, Krejexp, 32) != 0) { printf("FAIL K_reject\n"); fails++; }
             else printf("K_reject ok\n");
+        }
+        } /* end uncompressed path */
+        if (du > 0) {
+            /* compressed path: compress uu/vv, compare wire, K/Kreject over
+             * packed compressed bytes (mirrors kem_decaps du/dv exactly) */
+            static int cu2[KMAX*N], cv2[N], ud[KMAX*N], vd[N];
+            static unsigned char pwire[2048], Kr2[32], Kgc[32];
+            static unsigned char in2[43 + 2048], in3[38 + 2048];
+            int pub, pvb, wirebytes, kk;
+            for (kk = 0; kk < K; kk++) rmdq_compress(uu + kk * N, N, du, Q, cu2 + kk * N);
+            rmdq_compress(vv, N, dv, Q, cv2);
+            for (i = 0; i < K * N; i++) if (cu2[i] != cu[i]) {
+                printf("FAIL compress cu[%d]: C=%d py=%d\n", i, cu2[i], cu[i]);
+                fails++;
+                break;
+            }
+            for (i = 0; i < N; i++) if (cv2[i] != cv[i]) {
+                printf("FAIL compress cv[%d]: C=%d py=%d\n", i, cv2[i], cv[i]);
+                fails++;
+                break;
+            }
+            if (!fails) printf("compress ok (cu,cv byte-exact)\n");
+            pub = rmdq_pack(cu, K * N, du, pwire);
+            pvb = rmdq_pack(cv, N, dv, pwire + pub);
+            wirebytes = pub + pvb;
+            printf("packed wire: %dB\n", wirebytes);
+            memcpy(in2, "\x01kem-shared", 11);
+            memcpy(in2 + 11, m32, 32);
+            memcpy(in2 + 43, pwire, (size_t)wirebytes);
+            rmdq_shake256(Kgc, 32, in2, (unsigned long)(43 + wirebytes));
+            if (memcmp(Kgc, Kexp, 32) != 0) { printf("FAIL K (compressed)\n"); fails++; }
+            else printf("K ok (compressed)\n");
+            /* decaps: decompress -> decrypt -> m_rec */
+            for (kk = 0; kk < K; kk++) rmdq_decompress(cu + kk * N, N, du, Q, ud + kk * N);
+            rmdq_decompress(cv, N, dv, Q, vd);
+            {
+                int acc[N], tmp[N], mp2[N];
+                unsigned char mr[32];
+                memset(mr, 0, 32);
+                memset(acc, 0, sizeof(acc));
+                for (kk = 0; kk < K; kk++) {
+                    RMDQ_NTT(s + kk * N, ud + kk * N, tmp, N, Q);
+                    for (i = 0; i < N; i++) {
+                        int t = acc[i] + tmp[i];
+                        if (t >= Q) t -= Q;
+                        acc[i] = t;
+                    }
+                }
+                rmdq_poly_sub(vd, acc, mp2, N, Q);
+                for (i = 0; i < N; i++) {
+                    int c = mp2[i];
+                    int d0 = c <= Q / 2 ? c : Q - c;
+                    int d1 = abs(c - Q / 2);
+                    if ((d0 < d1) ? 0 : 1) mr[(i / 8) % 32] |= (unsigned char)(1 << (i % 8));
+                }
+                if (memcmp(mr, m32, 32) != 0) { printf("FAIL decaps m_rec (compressed)\n"); fails++; }
+                else printf("decaps m_rec ok (compressed)\n");
+            }
+            {
+                /* tamper cv[0] -> K_reject over packed tampered wire */
+                static int cvb[N];
+                static unsigned char pwt[2048];
+                int pwb;
+                memcpy(cvb, cv, sizeof(cvb));
+                cvb[0] = (cvb[0] + 1) % (1 << dv);
+                pwb = rmdq_pack(cu, K * N, du, pwt);
+                pwb += rmdq_pack(cvb, N, dv, pwt + pwb);
+                memcpy(in3, "reject", 6);
+                memcpy(in3 + 6, sigma, 32);
+                memcpy(in3 + 38, pwt, (size_t)pwb);
+                rmdq_shake256(Kr2, 32, in3, (unsigned long)(38 + pwb));
+                if (memcmp(Kr2, Krejexp, 32) != 0) { printf("FAIL K_reject (compressed)\n"); fails++; }
+                else printf("K_reject ok (compressed)\n");
+            }
         }
     }
 

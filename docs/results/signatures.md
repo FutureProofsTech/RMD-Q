@@ -15,6 +15,9 @@
 | Residual: max \|\|c·e\|\| = 36 vs slack 312 | 8.7x margin, asserted in-test |
 | KATs at all three sets (tau 39/49/60) | Pass (`kat_sigprod_{512,768,1024}.json`) |
 | Wire estimate k=2 | ~2372 B |
+| C verify port byte-exact (K=2/3/4) | Pass (`c/sig_prod.c`, `make test-sigprod`) |
+| Challenge sampler differential (900 vectors) | Pass (`tests/test_challenge_diff.py`) |
+| CBMC challenge sampler (memory safety + shape) | 827/827 (`docs/audit/cbmc_sig_challenge.c`) |
 
 ## v1 (toy mechanism, retained for calibration)
 

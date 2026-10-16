@@ -42,3 +42,7 @@ coverage.xml
 c/enum_toy32
 c/kem768
 c/kem1024
+c/sigprod512
+c/sigprod768
+c/sigprod1024
+c/chal_test

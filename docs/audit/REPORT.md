@@ -166,3 +166,25 @@ at prod dimensions (BKZ-45 dim-200 exceeded patience).
 *Report status: DRAFT. CBMC-NTT SAT run was still computing at report
 time (core harness proven: 772/772); BKZ-32 enumeration has since finished
 with a clean miss. Update before release.*
+
+## Addendum 2026-10-16 (NIST-grade track: M3, C sig port, compressed C-FO)
+
+- M3 CT-only: `RMDQ_MUL`/`RMDQ_MATVEC`/`RMDQ_NTT`/`RMDQ_MATVEC_NTT`
+  defaults flipped to the `_ct` twins (`c/rmdq.h`, `c/ntt.h`). All KAT
+  suites byte-identical on the default build; `mitm_toy32` carries an
+  explicit speed-path opt-in (offense tooling only). New tidy notes on
+  `sig_prod.c` triaged: misplaced-widening casts FIXED; `js[got]`
+  ArrayBound is the known fread-postcondition false positive (same as
+  A-08 class); index-widening bounded (K*N <= 1024).
+- `c/sig_prod.c` (K=2/3/4, byte-exact on `kat_sigprod_*`): file-read
+  hardening per audit standard; `-Werror` clean incl. K=4 (the compiler
+  caught one undersized wire buffer pre-merge).
+- CBMC `docs/audit/cbmc_sig_challenge.c`: 827/827 SUCCESS (memory safety
+  + shape for all streams, SHAKE stubbed to nondet; termination assumed,
+  documented in-harness). Full-stream n=256 SAT exceeds session budget
+  (same bound as the NTT SAT run); covered instead by 900-vector C/Python
+  differential (`tests/test_challenge_diff.py`).
+- ASan/UBSan clean on `sig_prod` (K=2 + K=4 KATs) and `kem256`
+  compressed/uncompressed paths.
+- Compressed C-FO: `kat_kem256_comp{,_cbd}.json` + compressed branch in
+  `kem256.c` (byte-exact cu/cv, K/Kreject over packed 800 B wire).

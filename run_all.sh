@@ -13,6 +13,7 @@ python3 ref/kat_gen.py && python3 ref/kat_fo_gen.py && \
 python3 ref/kat_fo_cbd_gen.py && python3 ref/kat_sigv1_gen.py && \
 python3 ref/kat_pack_gen.py && python3 ref/kat_cbd_gen.py >/dev/null && \
 python3 ref/kat_kem256_gen.py && python3 ref/kat_kem256_cbd_gen.py && \
+python3 ref/kat_kem256_comp_gen.py && \
 python3 ref/kat_kemN_gen.py 3 >/dev/null && python3 ref/kat_kemN_gen.py 4 >/dev/null && \
 python3 ref/kat_sigprod_gen.py >/dev/null && \
 python3 ref/kat_toy32_gen.py >/dev/null || fail=1
@@ -22,6 +23,7 @@ make -C c clean >/dev/null && make -C c >/dev/null 2>&1 || fail=1
 make -C c test 2>&1 | grep -E "FAIL" && fail=1
 make -C c test768 2>&1 | grep -E "FAIL" && fail=1
 make -C c test1024 2>&1 | grep -E "FAIL" && fail=1
+make -C c test-sigprod 2>&1 | grep -E "FAIL" && fail=1
 make -C c ct-test 2>&1 | grep -E "FAIL" && fail=1
 make -C c no-legacy-test 2>&1 | grep -E "FAIL" && fail=1
 make -C c timing-smoke >/dev/null 2>&1 || fail=1
@@ -31,7 +33,7 @@ make -C c analyze >/dev/null 2>&1 || fail=1
 echo "(C stages done)"
 
 echo "=== Python fast suites ==="
-for t in test_toy test_kem_sig test_sig_v1 test_kem_cbd test_hybrid test_kat_meta; do
+for t in test_toy test_kem_sig test_sig_v1 test_kem_cbd test_hybrid test_kat_meta test_challenge_diff; do
   python3 tests/$t.py >/dev/null 2>&1 || { echo "PYFAIL $t"; fail=1; }
 done
 python3 ref/break_toy.py >/dev/null 2>&1 || fail=1

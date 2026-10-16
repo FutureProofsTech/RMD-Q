@@ -53,11 +53,18 @@
   2026-10-16 (kem768/kem1024 C cross-checks pass sparse+CBD; wire rule
   measured: (10,4)/12-bit/12-bit; failures 2^-185/2^-329/2^-260).
 - **M3 — CT-only + hardened.** Delete speed-path branches, `hardened` flags
-  default, CBMC on new code. Check: `make test` == CT build.
+  default, CBMC on new code. Check: `make test` == CT build. DONE
+  2026-10-16 (dispatch defaults flipped to `_ct` twins in `rmdq.h`/`ntt.h`;
+  all KATs byte-identical on the default build; `mitm_toy32` keeps an
+  explicit speed-path opt-in as an offense tool; timing-smoke still 0
+  jumps; `ct-test` retained as a compat alias).
 - **M4 — Production signature.** Spec + Python + C + KATs + rejection-rate
   analysis. Check: sign/verify/tamper suites at n=256. MECHANISM DONE
   2026-10-16 (`rmdq_sig_prod.py`, τ=39/49/60, zero aborts, KATs at all
-  sets); C port + proof sketch queued.
+  sets); C port DONE 2026-10-16 (`c/sig_prod.c` byte-exact at K=2/3/4,
+  CBMC 827/827 on the challenge sampler, 900-vector differential proof);
+  proof sketch queued. Compressed C-FO DONE 2026-10-16 (800 B wire at
+  RMD-Q-512, sparse+CBD, byte-exact K/Kreject).
 - **M5 — Submission package.** Docs + API + KAT bundle a reviewer can run
   blind. Check: fresh-machine reproduce passes.
 - **M6 — External review.** Independent cryptanalysis + implementation
