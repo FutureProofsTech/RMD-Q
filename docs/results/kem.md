@@ -17,10 +17,10 @@ Reproduce: `bash run_all.sh` (regenerates KATs, runs all cross-checks).
 
 ## Sizes (k=2, bytes)
 
-| Object | Uncompressed (12-bit pack) | Compressed (10,5) |
+| Object | Uncompressed (12-bit pack) | Compressed (10,4) |
 |--------|---------------------------|-------------------|
 | pk (`seed_A`, `seed_P`, `b`) | ~800 | ~700 |
-| ct (`u`, `v`) | ~1150 (768+384) | **800** |
+| ct (`u`, `v`) | ~1150 (768+384) | **768 (exact ML-KEM-512 tie)** |
 | sk sparse (`s` + seeds) | ~250 | ~250 |
 
 Estimates from `ref/sizes_stack.py`; KAT-measured pack sizes match.

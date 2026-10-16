@@ -268,16 +268,21 @@ int main(int argc, char **argv) {
         else printf("wprime slack ok\n");
     }
 
-    /* 4. MQ leg: P(z_mq) == py + c*h exact */
+    /* 4. MQ leg: py' = P(z_mq) - c*h exact; must equal recorded py.
+     * This equality proves the py-trim: the challenge below is derived
+     * from py' (recomputed), never from the KAT value. */
     rmdq_mq_eval(triples, eqoff, eqlen, t, zmq, K * N, Q, pz);
     for (i = 0; i < t; i++) {
-        int want = py[i] + cscalar * h[i];
-        want %= Q;
-        if (pz[i] != want) { printf("FAIL MQ eq %d: got %d want %d\n", i, pz[i], want); fails++; break; }
+        int pyprime = pz[i] - cscalar * h[i];
+        pyprime %= Q;
+        if (pyprime < 0) pyprime += Q;
+        if (pyprime != py[i]) { printf("FAIL MQ eq %d\n", i); fails++; break; }
+        pz[i] = pyprime; /* reuse pz as py' for challenge derivation */
     }
-    if (!fails) printf("MQ identity ok\n");
+    if (!fails) printf("MQ identity ok (py' == py)\n");
 
-    /* 5. challenge re-derivation */
+    /* 5. challenge re-derivation from (mu, w, py') -- py' recomputed,
+     * never the KAT value (trim proof) */
     {
         unsigned char in[47 + KMAX*N + TMAX];
         int pos = 0;
@@ -286,7 +291,7 @@ int main(int argc, char **argv) {
         memcpy(in + pos, mu, 32);
         pos += 32;
         for (i = 0; i < K*N; i++) in[pos++] = (unsigned char)(w[i] & 0xFF);
-        for (i = 0; i < t; i++) in[pos++] = (unsigned char)(py[i] & 0xFF);
+        for (i = 0; i < t; i++) in[pos++] = (unsigned char)(pz[i] & 0xFF);
         rmdq_shake256(cseed, 32, in, (unsigned long)pos);
     }
     if (sigprod_sample_challenge(cseed, tau, N, Q, cpoly2) != 0) {

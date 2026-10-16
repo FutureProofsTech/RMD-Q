@@ -16,13 +16,17 @@ static int ntt_ws[16 * 256 + 4 * 256 + 4 * 256];
 #define WS_FA (ntt_ws)
 #define WS_FB (ntt_ws + 256)
 /* Barrett q=3329, SHIFT=26, MU=20158: valid for x in [0,(Q-1)^2]; 1 correction max
- * (exhaustively verified in selftest). */
+ * (exhaustively verified in selftest). BRANCHLESS corrections (setcc, no
+ * data-dependent jumps): required for the _ct paths, faster everywhere. */
 #define NTT_MU 20158
 static int barrett_u32(unsigned long x) {
     unsigned long t = (x * NTT_MU) >> 26;
     unsigned long r = x - t * Q;
-    if (r >= Q) r -= Q;
-    if (r >= Q) r -= Q; /* safety; verified max 1 needed */
+    unsigned long m;
+    m = 0UL - (r >= Q ? 1UL : 0UL);
+    r -= Q & m;
+    m = 0UL - (r >= Q ? 1UL : 0UL);
+    r -= Q & m;
     return (int)r;
 }
 
@@ -141,7 +145,23 @@ void rmdq_ntt_fwd_ct(int *a) {
     for (len = 128; len >= 2; len >>= 1) {
         for (start = 0; start < 256; start += 2 * len) {
             int zeta = RMDQ_FWT[k++];
-            for (j = start; j < start + len; j++) {
+            int jend = start + len - 3;
+            /* 4x unroll: independent butterflies, ILP-friendly, same schedule */
+            for (j = start; j < jend; j += 4) {
+                int t0 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len]);
+                int t1 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 1]);
+                int t2 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 2]);
+                int t3 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 3]);
+                a[j + len] = add_q_masked(a[j] - t0);
+                a[j] = sub_q_masked(a[j] + t0);
+                a[j + len + 1] = add_q_masked(a[j + 1] - t1);
+                a[j + 1] = sub_q_masked(a[j + 1] + t1);
+                a[j + len + 2] = add_q_masked(a[j + 2] - t2);
+                a[j + 2] = sub_q_masked(a[j + 2] + t2);
+                a[j + len + 3] = add_q_masked(a[j + 3] - t3);
+                a[j + 3] = sub_q_masked(a[j + 3] + t3);
+            }
+            for (; j < start + len; j++) {
                 int t = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len]);
                 a[j + len] = add_q_masked(a[j] - t);
                 a[j] = sub_q_masked(a[j] + t);
@@ -161,7 +181,27 @@ void rmdq_ntt_inv_ct(int *a) {
         B = 128 / len;
         for (bb = 0; bb < B; bb++) {
             int zi = RMDQ_ZINVW[starts[li] + bb];
-            for (j = bb * 2 * len; j < bb * 2 * len + len; j++) {
+            int base = bb * 2 * len, bend = base + len - 3;
+            /* 4x unroll: same schedule, ILP-friendly */
+            for (j = base; j < bend; j += 4) {
+                int u0 = a[j], v0 = a[j + len];
+                int u1 = a[j + 1], v1 = a[j + len + 1];
+                int u2 = a[j + 2], v2 = a[j + len + 2];
+                int u3 = a[j + 3], v3 = a[j + len + 3];
+                int s0 = sub_q_masked(u0 + v0), d0 = add_q_masked(u0 - v0);
+                int s1 = sub_q_masked(u1 + v1), d1 = add_q_masked(u1 - v1);
+                int s2 = sub_q_masked(u2 + v2), d2 = add_q_masked(u2 - v2);
+                int s3 = sub_q_masked(u3 + v3), d3 = add_q_masked(u3 - v3);
+                a[j] = s0;
+                a[j + len] = barrett_u32((unsigned long)d0 * (unsigned long)zi);
+                a[j + 1] = s1;
+                a[j + len + 1] = barrett_u32((unsigned long)d1 * (unsigned long)zi);
+                a[j + 2] = s2;
+                a[j + len + 2] = barrett_u32((unsigned long)d2 * (unsigned long)zi);
+                a[j + 3] = s3;
+                a[j + len + 3] = barrett_u32((unsigned long)d3 * (unsigned long)zi);
+            }
+            for (; j < base + len; j++) {
                 int u = a[j], v = a[j + len];
                 int s = u + v;
                 int d = u - v;

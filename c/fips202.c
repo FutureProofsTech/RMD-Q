@@ -8,6 +8,10 @@ static unsigned long long load64(const unsigned char *x) {
     return r;
 }
 
+static void store64(unsigned char *x, unsigned long long v) {
+    int i;
+    for (i = 0; i < 8; i++) x[i] = (unsigned char)(v >> (8 * i));
+}
 static unsigned long long ROL(unsigned long long a, int o) {
     return (a << o) ^ (a >> (64 - o));
 }
@@ -23,15 +27,8 @@ static const unsigned long long RC[24] = {
     0x000000000000800aULL, 0x800000008000000aULL, 0x8000000080008081ULL,
     0x8000000000008080ULL, 0x0000000080000001ULL, 0x8000000080008008ULL
 };
-static const int RHO[24] = {
-     1,  3,  6, 10, 15, 21, 28, 36, 45, 55,  2, 14,
-    27, 41, 56,  8, 25, 43, 62, 18, 39, 61, 20, 44
-};
-static const int PI[24] = {
-    10,  7, 11, 17, 18,  3,  5, 16,  8, 21, 24,  4,
-    15, 23, 19, 13, 12,  2, 20, 14, 22,  9,  6,  1
-};
-
+/* Rho/Pi schedule is unrolled with literal lanes+rotations inside keccakf
+ * (chain verified mechanically); no tables needed. */
 static void keccakf(unsigned long long s[25]) {
     int round, j;
     unsigned long long t, bc[5];
@@ -43,14 +40,33 @@ static void keccakf(unsigned long long s[25]) {
             t = bc[(j+4)%5] ^ ROL(bc[(j+1)%5], 1);
             s[j] ^= t; s[j+5] ^= t; s[j+10] ^= t; s[j+15] ^= t; s[j+20] ^= t;
         }
-        /* Rho Pi */
+        /* Rho+Pi, fully unrolled: literal lanes + rotations (chain
+         * verified: lanes 1..24 exactly once; byte-identical schedule) */
         t = s[1];
-        for (j = 0; j < 24; j++) {
-            int jj = PI[j];
-            bc[0] = s[jj];
-            s[jj] = ROL(t, RHO[j]);
-            t = bc[0];
-        }
+        bc[0] = s[10]; s[10] = ROL(t, 1); t = bc[0];
+        bc[0] = s[7]; s[7] = ROL(t, 3); t = bc[0];
+        bc[0] = s[11]; s[11] = ROL(t, 6); t = bc[0];
+        bc[0] = s[17]; s[17] = ROL(t, 10); t = bc[0];
+        bc[0] = s[18]; s[18] = ROL(t, 15); t = bc[0];
+        bc[0] = s[3]; s[3] = ROL(t, 21); t = bc[0];
+        bc[0] = s[5]; s[5] = ROL(t, 28); t = bc[0];
+        bc[0] = s[16]; s[16] = ROL(t, 36); t = bc[0];
+        bc[0] = s[8]; s[8] = ROL(t, 45); t = bc[0];
+        bc[0] = s[21]; s[21] = ROL(t, 55); t = bc[0];
+        bc[0] = s[24]; s[24] = ROL(t, 2); t = bc[0];
+        bc[0] = s[4]; s[4] = ROL(t, 14); t = bc[0];
+        bc[0] = s[15]; s[15] = ROL(t, 27); t = bc[0];
+        bc[0] = s[23]; s[23] = ROL(t, 41); t = bc[0];
+        bc[0] = s[19]; s[19] = ROL(t, 56); t = bc[0];
+        bc[0] = s[13]; s[13] = ROL(t, 8); t = bc[0];
+        bc[0] = s[12]; s[12] = ROL(t, 25); t = bc[0];
+        bc[0] = s[2]; s[2] = ROL(t, 43); t = bc[0];
+        bc[0] = s[20]; s[20] = ROL(t, 62); t = bc[0];
+        bc[0] = s[14]; s[14] = ROL(t, 18); t = bc[0];
+        bc[0] = s[22]; s[22] = ROL(t, 39); t = bc[0];
+        bc[0] = s[9]; s[9] = ROL(t, 61); t = bc[0];
+        bc[0] = s[6]; s[6] = ROL(t, 20); t = bc[0];
+        bc[0] = s[1]; s[1] = ROL(t, 44); t = bc[0];
         /* Chi */
         for (j = 0; j < 25; j += 5) {
             unsigned long long a0=s[j],a1=s[j+1],a2=s[j+2],a3=s[j+3],a4=s[j+4];
@@ -82,10 +98,12 @@ static void keccak_absorb_squeeze(unsigned char *out, unsigned long outlen,
     t[rate - 1] ^= 0x80;
     for (i = 0; i < rate / 8; i++) s[i] ^= load64(t + 8 * i);
     keccakf(s);
-    /* squeeze */
+    /* squeeze: lane-wise stores (byte-identical to per-byte extraction) */
     while (outlen > 0) {
         int block = outlen < (unsigned long)rate ? (int)outlen : rate;
-        for (j = 0; j < block; j++) {
+        int nlane = block / 8, k;
+        for (k = 0; k < nlane; k++) store64(out + 8 * k, s[k]);
+        for (j = 8 * nlane; j < block; j++) {
             /* extract byte j of state */
             out[j] = (unsigned char)((s[j / 8] >> (8 * (j % 8))));
         }

@@ -10,12 +10,12 @@ Design (differs from v1 toy in the points that matter):
   * lattice check: A*z_lat - c*b == w + c*e with ||c*e|| <= slack.
     slack = 8*tau (measured max ~2*tau; 4x margin; verified by trials).
   * MQ check: exact P(z_mq) == py + c_scalar*h (no slack, exact identity).
-  * full-transcript wire: (w, py, c_poly, c_scalar, z_lat, z_mq, h).
-  *   Textbook Sigma verification: recompute w'/py' exactly, check
-  *   ||w' - w|| <= slack (THE lattice check, 8*tau) and py' == py
-  *   (THE MQ check, exact), then re-derive the challenge from (mu, w, py)
-  *   and compare. No rounding games, no extra aborts. Rounded-commitment
-  *   compression is future work, documented in docs/12-sig-production.md.
+  * wire: (w, c_poly, c_scalar, z_lat, z_mq, h). py is NOT sent: the
+  *   verifier recomputes py' = P(z_mq) - c*h exactly and feeds it to
+  *   challenge re-derivation. Dropping py loses no soundness (the MQ
+  *   equation defines py'; binding is the anchor). Saves t*12 bits.
+  *   Textbook checks otherwise: ||w' - w|| <= slack (THE lattice check),
+  *   challenge re-derived from (mu, w, py') and compared.
   * hedged nonces: rnd bytes mixed into the mask stream (pass rnd=None
     for deterministic).
 Soundness basis: FS special-soundness (two transcripts -> noisy linear
@@ -75,6 +75,8 @@ def sig_sign_prod(sk, msg: bytes, params: Params, tau=None, rnd=None):
     assert eval_mq(P, flatten(z_mq), params.q) == \
         [(py_j + c_scalar * h_j) % params.q for py_j, h_j in zip(py, h)], \
         "sign self-check: MQ identity"
+    # "py" returned for KAT cross-checks only -- NOT on the wire
+    # (verifier recomputes py'; sig_size_bytes excludes it).
     return {"w": w, "py": py, "c_poly": c_poly, "c_scalar": c_scalar,
             "c_seed": c_seed, "z_lat": z_lat, "z_mq": z_mq, "h": h,
             "tau": tau, "mu": mu}
@@ -94,7 +96,7 @@ def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
     if c_scalar not in (1, 2):
         return False, "c_scalar domain"
     z_lat, z_mq, h = sig["z_lat"], sig["z_mq"], sig["h"]
-    w, py = sig["w"], sig["py"]
+    w = sig["w"]
     # lattice leg: w' = A*z_lat - c*b; honest w' - w = c*e with
     # ||c*e|| <= slack = 8*tau (parameter property, proven by the
     # residual trials in tests/test_sig_prod.py)
@@ -105,15 +107,14 @@ def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
     for a, b_ in zip(wprime, w):
         if norm_inf_poly(poly_sub(a, b_, params.q), params.q) > slack:
             return False, "wprime slack"
-    # MQ leg: py' = P(z_mq) - c*h, exact (P homogeneous-quadratic)
+    # MQ leg: py' = P(z_mq) - c*h, exact (P homogeneous-quadratic).
+    # py is NOT on the wire; py' feeds challenge re-derivation directly.
     pz = eval_mq(P, flatten(z_mq), params.q)
     pyprime = [(pz_j - c_scalar * h_j) % params.q for pz_j, h_j in zip(pz, h)]
-    if pyprime != [v % params.q for v in py]:
-        return False, "MQ"
-    # challenge binding: re-derive from the sent commitments
+    # challenge binding: re-derive from (mu, w, py')
     c_seed2 = shake256(b"\x02sig-cpoly-hash" + mu +
                        b"".join(_serialize_poly(p) for p in w) +
-                       b"".join(_serialize_poly([v]) for v in py), 32)
+                       b"".join(_serialize_poly([v]) for v in pyprime), 32)
     c_poly2 = sample_poly_challenge(c_seed2, params.n, tau, params.q)
     if c_poly2 != c_poly:
         return False, "challenge binding"
@@ -125,13 +126,12 @@ def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
 
 
 def sig_size_bytes(sig, params: Params):
-    """Full-transcript wire estimate: w + py + c positions/signs + z_lat +
+    """Wire estimate (py NOT sent): w + c positions/signs + z_lat +
     z_mq (12b) + h (12b)."""
     import math
     tau = sig["tau"]
     w_bits = params.k * params.n * 12
-    py_bits = len(sig["py"]) * 12
     c_bits = tau * (math.ceil(math.log2(params.n)) + 1)
     z_bits = 2 * params.k * params.n * 12
     h_bits = len(sig["h"]) * 12
-    return (w_bits + py_bits + c_bits + z_bits + h_bits + 7) // 8
+    return (w_bits + c_bits + z_bits + h_bits + 7) // 8

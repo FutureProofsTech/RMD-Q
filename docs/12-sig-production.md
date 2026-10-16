@@ -47,7 +47,10 @@ Dilithium's tier values (39/49/60); post-quantum bits ≈ half the table
 (99/114/130) — adequate for Categories I/III/V with the MQ leg on top
 (dual-binding means forgery must satisfy BOTH legs per transcript).
 
-Wire sizes (12-bit packing, measured by `sig_size_bytes`): 512 ≈ 2372 B;
+Wire sizes (12-bit packing, measured by `sig_size_bytes`): 512 ≈ 2360 B
+(`py` trimmed from the wire 2026-10-16: verifier recomputes `py'` exactly
+and feeds it to challenge re-derivation; C proves the trim by deriving
+from `py'` and checking `py' == py` against the KAT);
 768/1024 scale ~1.5×/2× (signature size is the second open improvement
 after KEM ct, recorded in the plan scoreboard).
 

@@ -15,6 +15,11 @@ Other params fall back to schoolbook automatically. Reproduce: `./c/bench`.
 
 CT twins: 1.04× (NTT) and 1.15–1.17× (schoolbook). CT-NTT being near-parity
 is explained: the table killed the fast path's per-block `pow()`.
+Barrett is branchless (objdump-verified 0 jumps) since the M3 round;
+NTT butterflies are 4×-unrolled (ILP, identical schedule, KAT-proven).
+Portable-C ceiling is near: full-trial CBD 0.16 ms, sparse 0.21 ms
+(`trial_kem`, 20k trials). Same-box ML-KEM baseline queued (no provider
+on site) — no speed-win claimed without it.
 
 ## Projected Cortex-M4 (static model, `ref/m4_cycles.py`)
 

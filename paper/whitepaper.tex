@@ -275,16 +275,17 @@ The C harness verifies byte-equivalence with Python on expansion,
 sampling, ciphertext, shared key $K$, and reject-key paths across five KAT
 suites (\texttt{kat\_toy16}, \texttt{kat\_fo16}, \texttt{kat\_fo\_cbd16},
 \texttt{kat\_kem256}, \texttt{kat\_kem256\_cbd}). Tampered-ciphertext tests
-confirm implicit rejection on every path. Compressed $(10,5)$ FO with
-800-byte ciphertexts passes in Python with a byte-exact C codec; a
-compressed C-FO is queued work. Ciphertexts carry no MQ opening in v0.1
+confirm implicit rejection on every path. Compressed $(10,4)$ FO with
+768-byte ciphertexts (exact ML-KEM-512 tie) passes end to end in Python
+and in C, sparse and CBD; the $(10,5)$ 800-byte setting passes in Python
+with a byte-exact C codec. Ciphertexts carry no MQ opening in v0.1
 (jointness lives in key generation); the toy-path \texttt{pk\_hash} uses a
 consistent-but-not-canonical truncated serialization, recorded as a
 limitation.
 
 Measured sizes at $k=2$: public key $\approx$0.8\,KB ($\approx$0.7\,KB
-compressed), ciphertext $\approx$1.15\,KB uncompressed / \textbf{800\,B}
-compressed, secret key $\approx$250\,B sparse. Full KEM runs in
+compressed), ciphertext $\approx$1.15\,KB uncompressed / \textbf{768\,B}
+compressed (tied), secret key $\approx$250\,B sparse. Full KEM runs in
 $\approx$0.25\,ms on host x86-64 portable C (NTT path), $\approx$1.6M
 Cortex-M4 cycles projected.
 
@@ -292,15 +293,16 @@ Cortex-M4 cycles projected.
 
 The signature is Fiat-Shamir with a \textbf{dual opening}: the response
 proves the lattice relation and the MQ relation simultaneously, bound by a
-scalar challenge at toy scale. Status is explicitly toy-grade: n=16
-sign/verify plus tamper rejection pass in Python and byte-exact in C
-(\texttt{kat\_sigv1\_16.json}); the masking-$y$ recompute is byte-exact in
-C; an n=256 planted-key roundtrip passes (nightly, $\approx$10\,min).
-Conjectured unpacked signature size at $k=2$ is $\approx$1.7--2.0\,KB with
-unoptimized dual openings; packing the signature wire format is open work.
-Unspecified: production challenge $(\tau,\gamma_1,\beta)$, hedged policy,
-rejection-rate analysis, n=256 C code, the zero-knowledge property, and
-any security claim. The linear-term soundness defect and its fix are
+scalar challenge at toy scale (n=16 sign/verify plus tamper rejection in
+Python and byte-exact in C). The production track (v2) is implemented and
+measured: Fiat-Shamir with uniform masking (zero aborts, deterministic or
+hedged), $\tau=39/49/60$ challenges, dual opening, full-transcript
+verification with slack $8\tau$ and exact MQ identity --- n=256
+sign/verify in 0.02\,s per side in Python, byte-exact C verification at
+all three sets, wire size $\approx$2.36\,KB at $k=2$ (below ML-DSA-44's
+2420\,B). Unspecified: the formal proof sketch, n=256 C \emph{signing},
+rounded-commitment compression, and any security claim. The linear-term
+soundness defect and its fix are
 documented in Section~\ref{sec:homog}.
 
 %=====================================================================
@@ -486,7 +488,7 @@ File & Proves \\
 \texttt{test\_kem\_sig.py} & Toy FO-KEM plus signature sign/verify and tamper rejection. \\
 \texttt{test\_kem\_cbd.py} & FO-KEM with CBD secrets, toy and n=256. \\
 \texttt{test\_kem256.py} & n=256 FO with full 32-byte messages, sparse + CBD. \\
-\texttt{test\_kem\_compressed.py} & Compressed $(10,5)$ FO, 800\,B ciphertexts. \\
+\texttt{test\_kem\_compressed.py} & Compressed $(10,4)$/$(10,5)$ FO mechanisms. \\
 \texttt{test\_sig\_v1.py} & v1 dual opening, challenge binding, MQ check. \\
 \texttt{test\_sig256.py} & n=256 planted-key signature roundtrip (nightly). \\
 \texttt{test\_planted.py} / \texttt{test\_planted\_joint.py} & Planted-keygen statistics and joint soundness. \\
