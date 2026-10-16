@@ -6,6 +6,9 @@
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage[margin=1in]{geometry}
+% Long code paths must never stick into the margin: allow TeX extra
+% stretch before giving up on a line (invisible in output).
+\emergencystretch=1.5em
 
 \title{RMD-Q Whitepaper\\--- One Assumption for Post-Quantum Keys and Signatures\\at and above the NIST Standard Bar}
 \date{October 2026 \\ v0.3 --- NIST-grade track edition (companion: yellowpaper with the formal specification)}
@@ -382,10 +385,10 @@ Everything both primitives share:
   KEM harness reads $(d_u,d_v)$ from the KAT, so new wire settings need no
   code changes.
 \item \textbf{Build variants.} Default (now CT), \texttt{ct-test} (compat
-  alias, still green), \texttt{no-legacy-test}, \texttt{strict}
-  (\texttt{-Wconversion -Wpedantic}), \texttt{analyze} (GCC analyzer
-  silent), \texttt{hardened} (PIE/stack-protector, A-05),
-  \texttt{sanitize} (ASan+UBSan).
+  alias, still green), \texttt{no-legacy-test}, plus \texttt{strict},
+  \texttt{analyze} (GCC analyzer silent), \texttt{hardened}
+  (PIE/stack-protector, A-05), and \texttt{sanitize} (ASan+UBSan).
+  Strict mode enforces \texttt{-Wconversion -Wpedantic} cleanliness.
 \end{itemize}
 
 \section{SHAKE: \texttt{fips202.c} / \texttt{fips202.h}}
@@ -442,7 +445,9 @@ compile-time $K$ selection ($K=2/3/4$ via \texttt{-DK}):
 edge values), \texttt{bench.c}, \texttt{trial\_kem.c} (full-trial CBD
 0.16\,ms, sparse 0.21\,ms; 200k-trial failure batches),
 \texttt{enum\_toy32.c} (268k checks / 0.2\,s), \texttt{mitm\_toy32.c}
-(23.35M checks), plus unit cross-checks (\texttt{pack/cbd/compress/barrett/fips202\_test}),
+(23.35M checks), plus the codec unit cross-checks
+(\texttt{pack\_test}, \texttt{cbd\_test}, \texttt{compress\_test},
+\texttt{barrett\_test}, \texttt{fips202\_test}),
 each gated in \texttt{make test}.
 
 \section{The Makefile as a verification instrument}
@@ -491,21 +496,22 @@ with $w_1$/hints/$\mathit{py}$ expected values),
 
 \section{Test suite (what each file proves)}
 
+{\small
 \begin{center}
-\begin{longtable}{lp{9.5cm}}
+\begin{longtable}{p{4.8cm}p{7.2cm}}
 \toprule
 File & Proves \\
 \midrule
 \texttt{test\_toy.py} & Toy CPA roundtrip correctness. \\
 \texttt{test\_kem\_sig.py} & Toy FO-KEM plus v1 sign/verify and tamper rejection. \\
 \texttt{test\_kem\_cbd.py} & FO-KEM with CBD secrets, toy and n=256. \\
-\texttt{test\_kem256/768/1024.py} & FO at each set: NTT/schoolbook agreement, roundtrip, tamper reject, sparse+CBD. \\
+\texttt{test\_kem\{256,768,1024\}.py} & FO at each set: NTT/schoolbook agreement, roundtrip, tamper reject, sparse+CBD. \\
 \texttt{test\_kem\_compressed.py} & Compressed FO mechanisms ($(10,4)$/$(10,5)$). \\
 \texttt{test\_sig\_v1.py} & v1 dual opening, challenge binding, MQ check. \\
 \texttt{test\_sig256.py} & n=256 planted-key roundtrip (nightly). \\
 \texttt{test\_sig\_prod.py} & v3: toy + n=256 roundtrips, determinism, hedging, slack/hint tampers, residual margin asserted in-test. \\
 \texttt{test\_challenge\_diff.py} & 900-vector C/Python challenge byte-exactness. \\
-\texttt{test\_planted.py} / \texttt{test\_planted\_joint.py} & Planted-keygen statistics and joint soundness. \\
+\texttt{test\_planted\{,\_joint\}.py} & Planted-keygen statistics and joint soundness. \\
 \texttt{test\_hybrid.py} & Hybrid-guessing optimum $g=0$ empirically. \\
 \texttt{test\_properties.py} & Hypothesis properties: codecs, SHAKE, FO roundtrips. \\
 \texttt{test\_estimator\_pins.py} & Regression pins on all three sets' model numbers. \\
@@ -513,6 +519,7 @@ File & Proves \\
 \bottomrule
 \end{longtable}
 \end{center}
+}
 
 %=====================================================================
 \part{Cryptanalysis and security estimates}
@@ -526,8 +533,9 @@ bites, or stall with measured scaling. Full log:
 
 \section{Every attack, with its result}
 
+{\small
 \begin{center}
-\begin{longtable}{lp{4cm}p{5.5cm}}
+\begin{longtable}{p{4cm}p{3cm}p{4.6cm}}
 \toprule
 Attack (script) & Scale & Result \\
 \midrule
@@ -568,6 +576,7 @@ Dual-model cross-check & estimator & fpylll agrees within 0.3\%. \\
 \bottomrule
 \end{longtable}
 \end{center}
+}
 
 Structural findings: bases cheap/solutions hard (cost sits in
 solution-filtering, where the hybrid wins at toy scale); hardness sits
@@ -736,8 +745,9 @@ FIPS values. Marks compare RMD-Q against the standard in that row.
 
 \section{KEM: RMD-Q vs ML-KEM (FIPS~203)}
 
+{\small\setlength{\tabcolsep}{3pt}
 \begin{center}
-\begin{tabular}{lrlrlrl}
+\begin{tabular}{lcccccc}
 \toprule
  & \multicolumn{2}{c}{Category I} & \multicolumn{2}{c}{Category III} & \multicolumn{2}{c}{Category V} \\
  & ML-KEM-512 & RMD-Q-512 & ML-KEM-768 & RMD-Q-768 & ML-KEM-1024 & RMD-Q-1024 \\
@@ -750,6 +760,7 @@ Failures & $<2^{-138}$ & $2^{-185}$ & $<2^{-138}$ & $2^{-329}$ & $<2^{-138}$ & $
 \bottomrule
 \end{tabular}
 \end{center}
+}
 
 \section{Signatures: RMD-Q vs ML-DSA / Falcon / SLH-DSA}
 
