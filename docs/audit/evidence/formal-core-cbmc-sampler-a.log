@@ -1,0 +1,833 @@
+CBMC version 6.8.0 (ad933aa-dirty) 64-bit x86_64 linux
+Type-checking cbmc_sampler
+Type-checking rmdq
+Generating GOTO Program
+Adding CPROVER library (x86_64)
+Removal of function pointers and virtual functions
+Generic Property Instrumentation
+Starting Bounded Model Checking
+Passing problem to propositional reduction
+converting SSA
+Running propositional reduction
+SAT checker: instance is UNSATISFIABLE
+
+** Results:
+../docs/audit/cbmc_sampler.c function main
+[main.array_bounds.1] line 23 array 'rb' lower bound in rb[(signed long int)i]: SUCCESS
+[main.array_bounds.2] line 23 array 'rb' upper bound in rb[(signed long int)i]: SUCCESS
+[main.overflow.1] line 23 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.overflow.2] line 28 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.3] line 29 array 'out1' lower bound in out1[(signed long int)i]: SUCCESS
+[main.array_bounds.4] line 29 array 'out1' upper bound in out1[(signed long int)i]: SUCCESS
+[main.assertion.1] line 29 A: range lo: SUCCESS
+[main.assertion.2] line 30 A: range hi: SUCCESS
+[main.overflow.5] line 33 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.5] line 34 array 'rb' lower bound in rb[(signed long int)i]: SUCCESS
+[main.array_bounds.6] line 34 array 'rb' upper bound in rb[(signed long int)i]: SUCCESS
+[main.overflow.3] line 34 arithmetic overflow on signed - in (signed int)rb[(signed long int)i] % (2 * 2 + 1) - 2: SUCCESS
+[main.overflow.4] line 36 arithmetic overflow on signed + in v + 3329: SUCCESS
+[main.array_bounds.7] line 37 array 'outd' lower bound in outd[(signed long int)i]: SUCCESS
+[main.array_bounds.8] line 37 array 'outd' upper bound in outd[(signed long int)i]: SUCCESS
+[main.assertion.3] line 37 A: w>=n identity: SUCCESS
+
+rmdq.c function rmdq_cbd
+[rmdq_cbd.overflow.12] line 255 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_cbd.overflow.9] line 257 arithmetic overflow on signed + in j + 1: SUCCESS
+[rmdq_cbd.overflow.1] line 258 arithmetic overflow on signed * in 2 * i: SUCCESS
+[rmdq_cbd.overflow.2] line 258 arithmetic overflow on signed * in 2 * i * eta: SUCCESS
+[rmdq_cbd.overflow.3] line 258 arithmetic overflow on signed + in 2 * i * eta + j: SUCCESS
+[rmdq_cbd.overflow.4] line 259 arithmetic overflow on signed + in 2 * i + 1: SUCCESS
+[rmdq_cbd.overflow.5] line 259 arithmetic overflow on signed * in (2 * i + 1) * eta: SUCCESS
+[rmdq_cbd.overflow.6] line 259 arithmetic overflow on signed + in (2 * i + 1) * eta + j: SUCCESS
+[rmdq_cbd.pointer_dereference.1] line 260 dereference failure: pointer NULL in buf[(signed long int)(bitpos0 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.2] line 260 dereference failure: pointer invalid in buf[(signed long int)(bitpos0 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.3] line 260 dereference failure: deallocated dynamic object in buf[(signed long int)(bitpos0 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.4] line 260 dereference failure: dead object in buf[(signed long int)(bitpos0 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.5] line 260 dereference failure: pointer outside object bounds in buf[(signed long int)(bitpos0 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.6] line 260 dereference failure: invalid integer address in buf[(signed long int)(bitpos0 >> 3)]: SUCCESS
+[rmdq_cbd.undefined-shift.1] line 260 shift distance is negative in (signed int)buf[(signed long int)(bitpos0 >> 3)] >> (bitpos0 & 7): SUCCESS
+[rmdq_cbd.undefined-shift.2] line 260 shift distance too large in (signed int)buf[(signed long int)(bitpos0 >> 3)] >> (bitpos0 & 7): SUCCESS
+[rmdq_cbd.pointer_dereference.7] line 261 dereference failure: pointer NULL in buf[(signed long int)(bitpos1 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.8] line 261 dereference failure: pointer invalid in buf[(signed long int)(bitpos1 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.9] line 261 dereference failure: deallocated dynamic object in buf[(signed long int)(bitpos1 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.10] line 261 dereference failure: dead object in buf[(signed long int)(bitpos1 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.11] line 261 dereference failure: pointer outside object bounds in buf[(signed long int)(bitpos1 >> 3)]: SUCCESS
+[rmdq_cbd.pointer_dereference.12] line 261 dereference failure: invalid integer address in buf[(signed long int)(bitpos1 >> 3)]: SUCCESS
+[rmdq_cbd.undefined-shift.3] line 261 shift distance is negative in (signed int)buf[(signed long int)(bitpos1 >> 3)] >> (bitpos1 & 7): SUCCESS
+[rmdq_cbd.undefined-shift.4] line 261 shift distance too large in (signed int)buf[(signed long int)(bitpos1 >> 3)] >> (bitpos1 & 7): SUCCESS
+[rmdq_cbd.overflow.7] line 262 arithmetic overflow on signed - in b0 - b1: SUCCESS
+[rmdq_cbd.overflow.8] line 262 arithmetic overflow on signed + in d + (b0 - b1): SUCCESS
+[rmdq_cbd.division-by-zero.1] line 264 division by zero in d % q: SUCCESS
+[rmdq_cbd.overflow.10] line 264 result of signed mod is not representable in d % q: SUCCESS
+[rmdq_cbd.overflow.11] line 265 arithmetic overflow on signed + in d + q: SUCCESS
+[rmdq_cbd.pointer_dereference.13] line 266 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_cbd.pointer_dereference.14] line 266 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_cbd.pointer_dereference.15] line 266 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_cbd.pointer_dereference.16] line 266 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_cbd.pointer_dereference.17] line 266 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_cbd.pointer_dereference.18] line 266 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+
+rmdq.c function rmdq_compress
+[rmdq_compress.overflow.8] line 386 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_compress.division-by-zero.1] line 387 division by zero in poly[(signed long int)i] % q: SUCCESS
+[rmdq_compress.overflow.1] line 387 result of signed mod is not representable in poly[(signed long int)i] % q: SUCCESS
+[rmdq_compress.pointer_dereference.1] line 387 dereference failure: pointer NULL in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.2] line 387 dereference failure: pointer invalid in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.3] line 387 dereference failure: deallocated dynamic object in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.4] line 387 dereference failure: dead object in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.5] line 387 dereference failure: pointer outside object bounds in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.6] line 387 dereference failure: invalid integer address in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.overflow.2] line 389 arithmetic overflow on signed + in x + q: SUCCESS
+[rmdq_compress.overflow.3] line 390 arithmetic overflow on signed shl in (signed long int)x << d: SUCCESS
+[rmdq_compress.overflow.4] line 390 arithmetic overflow on signed + in ((signed long int)x << d) + (signed long int)(q / 2): SUCCESS
+[rmdq_compress.undefined-shift.1] line 390 shift distance is negative in (signed long int)x << d: SUCCESS
+[rmdq_compress.undefined-shift.2] line 390 shift distance too large in (signed long int)x << d: SUCCESS
+[rmdq_compress.undefined-shift.3] line 390 shift operand is negative in (signed long int)x << d: SUCCESS
+[rmdq_compress.division-by-zero.2] line 391 division by zero in c / (signed long int)q: SUCCESS
+[rmdq_compress.overflow.5] line 391 arithmetic overflow on signed division in c / (signed long int)q: SUCCESS
+[rmdq_compress.division-by-zero.3] line 392 division by zero in c % (1l << d): SUCCESS
+[rmdq_compress.overflow.6] line 392 arithmetic overflow on signed shl in 1l << d: SUCCESS
+[rmdq_compress.overflow.7] line 392 result of signed mod is not representable in c % (1l << d): SUCCESS
+[rmdq_compress.pointer_dereference.7] line 392 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.8] line 392 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.9] line 392 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.10] line 392 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.11] line 392 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.12] line 392 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_compress.undefined-shift.4] line 392 shift distance is negative in 1l << d: SUCCESS
+[rmdq_compress.undefined-shift.5] line 392 shift distance too large in 1l << d: SUCCESS
+
+rmdq.c function rmdq_decompress
+[rmdq_decompress.overflow.8] line 398 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_decompress.division-by-zero.1] line 399 division by zero in ((signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1)) / (1l << d): SUCCESS
+[rmdq_decompress.overflow.1] line 399 arithmetic overflow on signed * in (signed long int)comp[(signed long int)i] * (signed long int)q: SUCCESS
+[rmdq_decompress.overflow.2] line 399 arithmetic overflow on signed - in d - 1: SUCCESS
+[rmdq_decompress.overflow.3] line 399 arithmetic overflow on signed shl in 1l << d - 1: SUCCESS
+[rmdq_decompress.overflow.4] line 399 arithmetic overflow on signed + in (signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1): SUCCESS
+[rmdq_decompress.overflow.5] line 399 arithmetic overflow on signed shl in 1l << d: SUCCESS
+[rmdq_decompress.overflow.6] line 399 arithmetic overflow on signed division in ((signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1)) / (1l << d): SUCCESS
+[rmdq_decompress.pointer_dereference.1] line 399 dereference failure: pointer NULL in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.2] line 399 dereference failure: pointer invalid in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.3] line 399 dereference failure: deallocated dynamic object in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.4] line 399 dereference failure: dead object in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.5] line 399 dereference failure: pointer outside object bounds in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.6] line 399 dereference failure: invalid integer address in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.undefined-shift.1] line 399 shift distance is negative in 1l << d - 1: SUCCESS
+[rmdq_decompress.undefined-shift.2] line 399 shift distance too large in 1l << d - 1: SUCCESS
+[rmdq_decompress.undefined-shift.3] line 399 shift distance is negative in 1l << d: SUCCESS
+[rmdq_decompress.undefined-shift.4] line 399 shift distance too large in 1l << d: SUCCESS
+[rmdq_decompress.division-by-zero.2] line 400 division by zero in y % (signed long int)q: SUCCESS
+[rmdq_decompress.overflow.7] line 400 result of signed mod is not representable in y % (signed long int)q: SUCCESS
+[rmdq_decompress.pointer_dereference.7] line 400 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.8] line 400 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.9] line 400 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.10] line 400 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.11] line 400 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.12] line 400 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+
+rmdq.c function rmdq_mat_vec_mul_ct
+[rmdq_mat_vec_mul_ct.overflow.17] line 182 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.1] line 182 dereference failure: pointer NULL in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.2] line 182 dereference failure: pointer invalid in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.3] line 182 dereference failure: deallocated dynamic object in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.4] line 182 dereference failure: dead object in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.5] line 182 dereference failure: pointer outside object bounds in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.6] line 182 dereference failure: invalid integer address in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.16] line 183 arithmetic overflow on signed + in t + 1: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.7] line 183 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.8] line 183 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.9] line 183 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.10] line 183 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.11] line 183 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.12] line 183 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.11] line 185 arithmetic overflow on signed + in j + 1: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.13] line 185 dereference failure: pointer NULL in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.14] line 185 dereference failure: pointer invalid in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.15] line 185 dereference failure: deallocated dynamic object in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.16] line 185 dereference failure: dead object in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.17] line 185 dereference failure: pointer outside object bounds in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.18] line 185 dereference failure: invalid integer address in p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.1] line 186 arithmetic overflow on signed * in i * p->k: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.2] line 186 arithmetic overflow on signed + in i * p->k + j: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.3] line 186 arithmetic overflow on signed * in (i * p->k + j) * p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.19] line 186 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.20] line 186 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.21] line 186 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.22] line 186 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.23] line 186 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.24] line 186 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.4] line 187 arithmetic overflow on signed * in j * p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.10] line 188 arithmetic overflow on signed + in u + 1: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.25] line 188 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.26] line 188 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.27] line 188 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.28] line 188 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.29] line 188 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.30] line 188 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.5] line 189 arithmetic overflow on signed - in t - u: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.6] line 190 arithmetic overflow on signed + in v + p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.31] line 190 dereference failure: pointer NULL in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.32] line 190 dereference failure: pointer invalid in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.33] line 190 dereference failure: deallocated dynamic object in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.34] line 190 dereference failure: dead object in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.35] line 190 dereference failure: pointer outside object bounds in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.36] line 190 dereference failure: invalid integer address in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.37] line 190 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.38] line 190 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.39] line 190 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.40] line 190 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.41] line 190 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.42] line 190 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.43] line 190 dereference failure: pointer NULL in sj[(signed long int)(v + p->n)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.44] line 190 dereference failure: pointer invalid in sj[(signed long int)(v + p->n)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.45] line 190 dereference failure: deallocated dynamic object in sj[(signed long int)(v + p->n)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.46] line 190 dereference failure: dead object in sj[(signed long int)(v + p->n)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.47] line 190 dereference failure: pointer outside object bounds in sj[(signed long int)(v + p->n)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.48] line 190 dereference failure: invalid integer address in sj[(signed long int)(v + p->n)]: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.7] line 192 arithmetic overflow on signed * in (signed long int)sgn * (signed long int)aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.8] line 192 arithmetic overflow on signed * in (signed long int)sgn * (signed long int)aij[(signed long int)u] * (signed long int)sv: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.9] line 192 arithmetic overflow on signed + in sum + (signed long int)sgn * (signed long int)aij[(signed long int)u] * (signed long int)sv: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.49] line 192 dereference failure: pointer NULL in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.50] line 192 dereference failure: pointer invalid in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.51] line 192 dereference failure: deallocated dynamic object in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.52] line 192 dereference failure: dead object in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.53] line 192 dereference failure: pointer outside object bounds in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.54] line 192 dereference failure: invalid integer address in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_ct.division-by-zero.1] line 196 division by zero in sum % (signed long int)p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.12] line 196 result of signed mod is not representable in sum % (signed long int)p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.55] line 196 dereference failure: pointer NULL in p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.56] line 196 dereference failure: pointer invalid in p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.57] line 196 dereference failure: deallocated dynamic object in p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.58] line 196 dereference failure: dead object in p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.59] line 196 dereference failure: pointer outside object bounds in p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.60] line 196 dereference failure: invalid integer address in p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.13] line 197 arithmetic overflow on signed + in v + (signed long int)p->q: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.14] line 198 arithmetic overflow on signed * in i * p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.overflow.15] line 198 arithmetic overflow on signed + in i * p->n + t: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.61] line 198 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.62] line 198 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.63] line 198 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.64] line 198 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.65] line 198 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.66] line 198 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.67] line 198 dereference failure: pointer NULL in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.68] line 198 dereference failure: pointer invalid in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.69] line 198 dereference failure: deallocated dynamic object in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.70] line 198 dereference failure: dead object in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.71] line 198 dereference failure: pointer outside object bounds in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_ct.pointer_dereference.72] line 198 dereference failure: invalid integer address in out[(signed long int)(i * p->n + t)]: SUCCESS
+
+rmdq.c function rmdq_mat_vec_mul_stream
+[rmdq_mat_vec_mul_stream.overflow.18] line 150 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.1] line 150 dereference failure: pointer NULL in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.2] line 150 dereference failure: pointer invalid in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.3] line 150 dereference failure: deallocated dynamic object in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.4] line 150 dereference failure: dead object in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.5] line 150 dereference failure: pointer outside object bounds in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.6] line 150 dereference failure: invalid integer address in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.17] line 151 arithmetic overflow on signed + in t + 1: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.7] line 151 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.8] line 151 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.9] line 151 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.10] line 151 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.11] line 151 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.12] line 151 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.12] line 153 arithmetic overflow on signed + in j + 1: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.13] line 153 dereference failure: pointer NULL in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.14] line 153 dereference failure: pointer invalid in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.15] line 153 dereference failure: deallocated dynamic object in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.16] line 153 dereference failure: dead object in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.17] line 153 dereference failure: pointer outside object bounds in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.18] line 153 dereference failure: invalid integer address in p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.1] line 154 arithmetic overflow on signed * in i * p->k: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.2] line 154 arithmetic overflow on signed + in i * p->k + j: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.3] line 154 arithmetic overflow on signed * in (i * p->k + j) * p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.19] line 154 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.20] line 154 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.21] line 154 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.22] line 154 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.23] line 154 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.24] line 154 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.4] line 155 arithmetic overflow on signed * in j * p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.11] line 156 arithmetic overflow on signed + in u + 1: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.25] line 156 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.26] line 156 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.27] line 156 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.28] line 156 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.29] line 156 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.30] line 156 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.31] line 157 dereference failure: pointer NULL in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.32] line 157 dereference failure: pointer invalid in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.33] line 157 dereference failure: deallocated dynamic object in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.34] line 157 dereference failure: dead object in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.35] line 157 dereference failure: pointer outside object bounds in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.36] line 157 dereference failure: invalid integer address in aij[(signed long int)u]: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.5] line 160 arithmetic overflow on signed - in t - u: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.6] line 162 arithmetic overflow on signed * in (signed long int)a * (signed long int)sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.7] line 162 arithmetic overflow on signed + in sum + (signed long int)a * (signed long int)sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.37] line 162 dereference failure: pointer NULL in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.38] line 162 dereference failure: pointer invalid in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.39] line 162 dereference failure: deallocated dynamic object in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.40] line 162 dereference failure: dead object in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.41] line 162 dereference failure: pointer outside object bounds in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.42] line 162 dereference failure: invalid integer address in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.8] line 164 arithmetic overflow on signed + in v + p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.43] line 164 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.44] line 164 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.45] line 164 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.46] line 164 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.47] line 164 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.48] line 164 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.9] line 165 arithmetic overflow on signed * in (signed long int)a * (signed long int)sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.10] line 165 arithmetic overflow on signed - in sum - (signed long int)a * (signed long int)sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.49] line 165 dereference failure: pointer NULL in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.50] line 165 dereference failure: pointer invalid in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.51] line 165 dereference failure: deallocated dynamic object in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.52] line 165 dereference failure: dead object in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.53] line 165 dereference failure: pointer outside object bounds in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.54] line 165 dereference failure: invalid integer address in sj[(signed long int)v]: SUCCESS
+[rmdq_mat_vec_mul_stream.division-by-zero.1] line 171 division by zero in sum % (signed long int)p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.13] line 171 result of signed mod is not representable in sum % (signed long int)p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.55] line 171 dereference failure: pointer NULL in p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.56] line 171 dereference failure: pointer invalid in p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.57] line 171 dereference failure: deallocated dynamic object in p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.58] line 171 dereference failure: dead object in p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.59] line 171 dereference failure: pointer outside object bounds in p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.60] line 171 dereference failure: invalid integer address in p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.14] line 172 arithmetic overflow on signed + in v + (signed long int)p->q: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.15] line 173 arithmetic overflow on signed * in i * p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.overflow.16] line 173 arithmetic overflow on signed + in i * p->n + t: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.61] line 173 dereference failure: pointer NULL in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.62] line 173 dereference failure: pointer invalid in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.63] line 173 dereference failure: deallocated dynamic object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.64] line 173 dereference failure: dead object in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.65] line 173 dereference failure: pointer outside object bounds in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.66] line 173 dereference failure: invalid integer address in p->n: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.67] line 173 dereference failure: pointer NULL in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.68] line 173 dereference failure: pointer invalid in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.69] line 173 dereference failure: deallocated dynamic object in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.70] line 173 dereference failure: dead object in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.71] line 173 dereference failure: pointer outside object bounds in out[(signed long int)(i * p->n + t)]: SUCCESS
+[rmdq_mat_vec_mul_stream.pointer_dereference.72] line 173 dereference failure: invalid integer address in out[(signed long int)(i * p->n + t)]: SUCCESS
+
+rmdq.c function rmdq_mq_eval
+[rmdq_mq_eval.overflow.16] line 234 arithmetic overflow on signed + in e + 1: SUCCESS
+[rmdq_mq_eval.overflow.14] line 236 arithmetic overflow on signed + in j + 1: SUCCESS
+[rmdq_mq_eval.pointer_dereference.1] line 236 dereference failure: pointer NULL in eq_len[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.2] line 236 dereference failure: pointer invalid in eq_len[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.3] line 236 dereference failure: deallocated dynamic object in eq_len[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.4] line 236 dereference failure: dead object in eq_len[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.5] line 236 dereference failure: pointer outside object bounds in eq_len[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.6] line 236 dereference failure: invalid integer address in eq_len[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.overflow.1] line 237 arithmetic overflow on signed + in eq_off[(signed long int)e] + j: SUCCESS
+[rmdq_mq_eval.overflow.2] line 237 arithmetic overflow on signed * in (eq_off[(signed long int)e] + j) * 3: SUCCESS
+[rmdq_mq_eval.pointer_dereference.7] line 237 dereference failure: pointer NULL in eq_off[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.8] line 237 dereference failure: pointer invalid in eq_off[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.9] line 237 dereference failure: deallocated dynamic object in eq_off[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.10] line 237 dereference failure: dead object in eq_off[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.11] line 237 dereference failure: pointer outside object bounds in eq_off[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.12] line 237 dereference failure: invalid integer address in eq_off[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.13] line 237 dereference failure: pointer NULL in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.14] line 237 dereference failure: pointer invalid in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.15] line 237 dereference failure: deallocated dynamic object in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.16] line 237 dereference failure: dead object in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.17] line 237 dereference failure: pointer outside object bounds in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.18] line 237 dereference failure: invalid integer address in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3)]: SUCCESS
+[rmdq_mq_eval.overflow.3] line 238 arithmetic overflow on signed + in eq_off[(signed long int)e] + j: SUCCESS
+[rmdq_mq_eval.overflow.4] line 238 arithmetic overflow on signed * in (eq_off[(signed long int)e] + j) * 3: SUCCESS
+[rmdq_mq_eval.overflow.5] line 238 arithmetic overflow on signed + in (eq_off[(signed long int)e] + j) * 3 + 1: SUCCESS
+[rmdq_mq_eval.pointer_dereference.19] line 238 dereference failure: pointer NULL in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 1)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.20] line 238 dereference failure: pointer invalid in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 1)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.21] line 238 dereference failure: deallocated dynamic object in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 1)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.22] line 238 dereference failure: dead object in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 1)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.23] line 238 dereference failure: pointer outside object bounds in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 1)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.24] line 238 dereference failure: invalid integer address in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 1)]: SUCCESS
+[rmdq_mq_eval.overflow.6] line 239 arithmetic overflow on signed + in eq_off[(signed long int)e] + j: SUCCESS
+[rmdq_mq_eval.overflow.7] line 239 arithmetic overflow on signed * in (eq_off[(signed long int)e] + j) * 3: SUCCESS
+[rmdq_mq_eval.overflow.8] line 239 arithmetic overflow on signed + in (eq_off[(signed long int)e] + j) * 3 + 2: SUCCESS
+[rmdq_mq_eval.pointer_dereference.25] line 239 dereference failure: pointer NULL in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 2)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.26] line 239 dereference failure: pointer invalid in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 2)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.27] line 239 dereference failure: deallocated dynamic object in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 2)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.28] line 239 dereference failure: dead object in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 2)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.29] line 239 dereference failure: pointer outside object bounds in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 2)]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.30] line 239 dereference failure: invalid integer address in triples[(signed long int)((eq_off[(signed long int)e] + j) * 3 + 2)]: SUCCESS
+[rmdq_mq_eval.overflow.9] line 240 arithmetic overflow on signed * in (signed long int)c * (signed long int)s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.overflow.10] line 240 arithmetic overflow on signed + in acc + (signed long int)c * (signed long int)s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.31] line 240 dereference failure: pointer NULL in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.32] line 240 dereference failure: pointer invalid in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.33] line 240 dereference failure: deallocated dynamic object in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.34] line 240 dereference failure: dead object in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.35] line 240 dereference failure: pointer outside object bounds in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.36] line 240 dereference failure: invalid integer address in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.overflow.11] line 241 arithmetic overflow on signed * in (signed long int)c * (signed long int)s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.overflow.12] line 241 arithmetic overflow on signed * in (signed long int)c * (signed long int)s_flat[(signed long int)vi] * (signed long int)s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.overflow.13] line 241 arithmetic overflow on signed + in acc + (signed long int)c * (signed long int)s_flat[(signed long int)vi] * (signed long int)s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.37] line 241 dereference failure: pointer NULL in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.38] line 241 dereference failure: pointer invalid in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.39] line 241 dereference failure: deallocated dynamic object in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.40] line 241 dereference failure: dead object in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.41] line 241 dereference failure: pointer outside object bounds in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.42] line 241 dereference failure: invalid integer address in s_flat[(signed long int)vi]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.43] line 241 dereference failure: pointer NULL in s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.44] line 241 dereference failure: pointer invalid in s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.45] line 241 dereference failure: deallocated dynamic object in s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.46] line 241 dereference failure: dead object in s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.47] line 241 dereference failure: pointer outside object bounds in s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.48] line 241 dereference failure: invalid integer address in s_flat[(signed long int)vj]: SUCCESS
+[rmdq_mq_eval.division-by-zero.1] line 243 division by zero in acc % (signed long int)q: SUCCESS
+[rmdq_mq_eval.overflow.15] line 243 result of signed mod is not representable in acc % (signed long int)q: SUCCESS
+[rmdq_mq_eval.pointer_dereference.49] line 243 dereference failure: pointer NULL in out[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.50] line 243 dereference failure: pointer invalid in out[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.51] line 243 dereference failure: deallocated dynamic object in out[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.52] line 243 dereference failure: dead object in out[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.53] line 243 dereference failure: pointer outside object bounds in out[(signed long int)e]: SUCCESS
+[rmdq_mq_eval.pointer_dereference.54] line 243 dereference failure: invalid integer address in out[(signed long int)e]: SUCCESS
+
+rmdq.c function rmdq_norm_inf
+[rmdq_norm_inf.overflow.5] line 114 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_norm_inf.division-by-zero.1] line 115 division by zero in a[(signed long int)i] % q: SUCCESS
+[rmdq_norm_inf.overflow.1] line 115 result of signed mod is not representable in a[(signed long int)i] % q: SUCCESS
+[rmdq_norm_inf.pointer_dereference.1] line 115 dereference failure: pointer NULL in a[(signed long int)i]: SUCCESS
+[rmdq_norm_inf.pointer_dereference.2] line 115 dereference failure: pointer invalid in a[(signed long int)i]: SUCCESS
+[rmdq_norm_inf.pointer_dereference.3] line 115 dereference failure: deallocated dynamic object in a[(signed long int)i]: SUCCESS
+[rmdq_norm_inf.pointer_dereference.4] line 115 dereference failure: dead object in a[(signed long int)i]: SUCCESS
+[rmdq_norm_inf.pointer_dereference.5] line 115 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
+[rmdq_norm_inf.pointer_dereference.6] line 115 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
+[rmdq_norm_inf.overflow.2] line 116 arithmetic overflow on signed + in c + q: SUCCESS
+[rmdq_norm_inf.overflow.3] line 117 arithmetic overflow on signed - in c - q: SUCCESS
+[rmdq_norm_inf.overflow.4] line 118 arithmetic overflow on signed unary minus in -c: SUCCESS
+
+rmdq.c function rmdq_pack
+[rmdq_pack.overflow.7] line 273 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_pack.overflow.1] line 274 arithmetic overflow on signed shl in 1 << bits: SUCCESS
+[rmdq_pack.overflow.2] line 274 arithmetic overflow on signed - in (1 << bits) - 1: SUCCESS
+[rmdq_pack.overflow.3] line 274 arithmetic overflow on signed shl in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.pointer_dereference.1] line 274 dereference failure: pointer NULL in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.2] line 274 dereference failure: pointer invalid in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.3] line 274 dereference failure: deallocated dynamic object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.4] line 274 dereference failure: dead object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.5] line 274 dereference failure: pointer outside object bounds in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.6] line 274 dereference failure: invalid integer address in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.undefined-shift.1] line 274 shift distance is negative in 1 << bits: SUCCESS
+[rmdq_pack.undefined-shift.2] line 274 shift distance too large in 1 << bits: SUCCESS
+[rmdq_pack.undefined-shift.3] line 274 shift distance is negative in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.undefined-shift.4] line 274 shift distance too large in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.undefined-shift.5] line 274 shift operand is negative in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.overflow.4] line 275 arithmetic overflow on signed + in accbits + bits: SUCCESS
+[rmdq_pack.overflow.5] line 277 arithmetic overflow on signed + in oi + 1: SUCCESS
+[rmdq_pack.pointer_dereference.7] line 277 dereference failure: pointer NULL in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.8] line 277 dereference failure: pointer invalid in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.9] line 277 dereference failure: deallocated dynamic object in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.10] line 277 dereference failure: dead object in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.11] line 277 dereference failure: pointer outside object bounds in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.12] line 277 dereference failure: invalid integer address in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.overflow.6] line 279 arithmetic overflow on signed - in accbits - 8: SUCCESS
+[rmdq_pack.overflow.8] line 282 arithmetic overflow on signed + in oi + 1: SUCCESS
+[rmdq_pack.pointer_dereference.13] line 282 dereference failure: pointer NULL in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.14] line 282 dereference failure: pointer invalid in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.15] line 282 dereference failure: deallocated dynamic object in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.16] line 282 dereference failure: dead object in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.17] line 282 dereference failure: pointer outside object bounds in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.18] line 282 dereference failure: invalid integer address in out[(signed long int)tmp_post_oi$0]: SUCCESS
+
+rmdq.c function rmdq_poly_add
+[rmdq_poly_add.overflow.4] line 22 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_poly_add.overflow.1] line 23 arithmetic overflow on signed + in a[(signed long int)i] + b[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.1] line 23 dereference failure: pointer NULL in a[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.2] line 23 dereference failure: pointer invalid in a[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.3] line 23 dereference failure: deallocated dynamic object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.4] line 23 dereference failure: dead object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.5] line 23 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.6] line 23 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.7] line 23 dereference failure: pointer NULL in b[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.8] line 23 dereference failure: pointer invalid in b[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.9] line 23 dereference failure: deallocated dynamic object in b[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.10] line 23 dereference failure: dead object in b[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.11] line 23 dereference failure: pointer outside object bounds in b[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.12] line 23 dereference failure: invalid integer address in b[(signed long int)i]: SUCCESS
+[rmdq_poly_add.division-by-zero.1] line 24 division by zero in v % q: SUCCESS
+[rmdq_poly_add.overflow.2] line 24 result of signed mod is not representable in v % q: SUCCESS
+[rmdq_poly_add.overflow.3] line 25 arithmetic overflow on signed + in v + q: SUCCESS
+[rmdq_poly_add.pointer_dereference.13] line 26 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.14] line 26 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.15] line 26 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.16] line 26 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.17] line 26 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_poly_add.pointer_dereference.18] line 26 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+
+rmdq.c function rmdq_poly_mul
+[rmdq_poly_mul.array_bounds.1] line 60 array 'tmp' lower bound in tmp[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.array_bounds.2] line 60 array 'tmp' upper bound in tmp[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.overflow.1] line 60 arithmetic overflow on signed * in 2 * n: SUCCESS
+[rmdq_poly_mul.overflow.2] line 60 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_poly_mul.overflow.8] line 61 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_poly_mul.pointer_dereference.1] line 62 dereference failure: pointer NULL in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.2] line 62 dereference failure: pointer invalid in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.3] line 62 dereference failure: deallocated dynamic object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.4] line 62 dereference failure: dead object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.5] line 62 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.6] line 62 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.overflow.7] line 63 arithmetic overflow on signed + in j + 1: SUCCESS
+[rmdq_poly_mul.pointer_dereference.7] line 64 dereference failure: pointer NULL in b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.8] line 64 dereference failure: pointer invalid in b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.9] line 64 dereference failure: deallocated dynamic object in b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.10] line 64 dereference failure: dead object in b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.11] line 64 dereference failure: pointer outside object bounds in b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.12] line 64 dereference failure: invalid integer address in b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.array_bounds.3] line 65 array 'tmp' lower bound in tmp[(signed long int)(i + j)]: SUCCESS
+[rmdq_poly_mul.array_bounds.4] line 65 array 'tmp' upper bound in tmp[(signed long int)(i + j)]: SUCCESS
+[rmdq_poly_mul.division-by-zero.1] line 65 division by zero in (tmp[(signed long int)(i + j)] + a[(signed long int)i] * b[(signed long int)j]) % q: SUCCESS
+[rmdq_poly_mul.overflow.3] line 65 arithmetic overflow on signed + in i + j: SUCCESS
+[rmdq_poly_mul.overflow.4] line 65 arithmetic overflow on signed * in a[(signed long int)i] * b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.overflow.5] line 65 arithmetic overflow on signed + in tmp[(signed long int)(i + j)] + a[(signed long int)i] * b[(signed long int)j]: SUCCESS
+[rmdq_poly_mul.overflow.6] line 65 result of signed mod is not representable in (tmp[(signed long int)(i + j)] + a[(signed long int)i] * b[(signed long int)j]) % q: SUCCESS
+[rmdq_poly_mul.pointer_dereference.13] line 65 dereference failure: pointer NULL in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.14] line 65 dereference failure: pointer invalid in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.15] line 65 dereference failure: deallocated dynamic object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.16] line 65 dereference failure: dead object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.17] line 65 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.18] line 65 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.array_bounds.5] line 68 array 'tmp' lower bound in tmp[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.array_bounds.6] line 68 array 'tmp' upper bound in tmp[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.overflow.9] line 68 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_poly_mul.pointer_dereference.19] line 68 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.20] line 68 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.21] line 68 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.22] line 68 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.23] line 68 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.24] line 68 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.overflow.10] line 69 arithmetic overflow on signed * in 2 * n: SUCCESS
+[rmdq_poly_mul.overflow.17] line 69 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_poly_mul.array_bounds.7] line 70 array 'tmp' lower bound in tmp[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.array_bounds.8] line 70 array 'tmp' upper bound in tmp[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.overflow.11] line 70 arithmetic overflow on signed - in i - n: SUCCESS
+[rmdq_poly_mul.overflow.12] line 70 arithmetic overflow on signed - in out[(signed long int)(i - n)] - tmp[(signed long int)i]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.25] line 70 dereference failure: pointer NULL in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.26] line 70 dereference failure: pointer invalid in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.27] line 70 dereference failure: deallocated dynamic object in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.28] line 70 dereference failure: dead object in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.29] line 70 dereference failure: pointer outside object bounds in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.30] line 70 dereference failure: invalid integer address in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.division-by-zero.2] line 71 division by zero in out[(signed long int)(i - n)] % q: SUCCESS
+[rmdq_poly_mul.overflow.13] line 71 arithmetic overflow on signed - in i - n: SUCCESS
+[rmdq_poly_mul.overflow.14] line 71 result of signed mod is not representable in out[(signed long int)(i - n)] % q: SUCCESS
+[rmdq_poly_mul.pointer_dereference.31] line 71 dereference failure: pointer NULL in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.32] line 71 dereference failure: pointer invalid in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.33] line 71 dereference failure: deallocated dynamic object in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.34] line 71 dereference failure: dead object in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.35] line 71 dereference failure: pointer outside object bounds in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.36] line 71 dereference failure: invalid integer address in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.overflow.15] line 72 arithmetic overflow on signed - in i - n: SUCCESS
+[rmdq_poly_mul.overflow.16] line 72 arithmetic overflow on signed + in out[(signed long int)(i - n)] + q: SUCCESS
+[rmdq_poly_mul.pointer_dereference.37] line 72 dereference failure: pointer NULL in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.38] line 72 dereference failure: pointer invalid in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.39] line 72 dereference failure: deallocated dynamic object in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.40] line 72 dereference failure: dead object in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.41] line 72 dereference failure: pointer outside object bounds in out[(signed long int)(i - n)]: SUCCESS
+[rmdq_poly_mul.pointer_dereference.42] line 72 dereference failure: invalid integer address in out[(signed long int)(i - n)]: SUCCESS
+
+rmdq.c function rmdq_poly_mul_ct
+[rmdq_poly_mul_ct.overflow.10] line 210 arithmetic overflow on signed + in k + 1: SUCCESS
+[rmdq_poly_mul_ct.overflow.7] line 212 arithmetic overflow on signed + in j + 1: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.1] line 213 dereference failure: pointer NULL in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.2] line 213 dereference failure: pointer invalid in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.3] line 213 dereference failure: deallocated dynamic object in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.4] line 213 dereference failure: dead object in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.5] line 213 dereference failure: pointer outside object bounds in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.6] line 213 dereference failure: invalid integer address in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_ct.overflow.1] line 214 arithmetic overflow on signed - in k - j: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.7] line 215 dereference failure: pointer NULL in b[(signed long int)b1]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.8] line 215 dereference failure: pointer invalid in b[(signed long int)b1]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.9] line 215 dereference failure: deallocated dynamic object in b[(signed long int)b1]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.10] line 215 dereference failure: dead object in b[(signed long int)b1]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.11] line 215 dereference failure: pointer outside object bounds in b[(signed long int)b1]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.12] line 215 dereference failure: invalid integer address in b[(signed long int)b1]: SUCCESS
+[rmdq_poly_mul_ct.overflow.2] line 216 arithmetic overflow on signed + in (k - j) + n: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.13] line 217 dereference failure: pointer NULL in b[(signed long int)b2]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.14] line 217 dereference failure: pointer invalid in b[(signed long int)b2]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.15] line 217 dereference failure: deallocated dynamic object in b[(signed long int)b2]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.16] line 217 dereference failure: dead object in b[(signed long int)b2]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.17] line 217 dereference failure: pointer outside object bounds in b[(signed long int)b2]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.18] line 217 dereference failure: invalid integer address in b[(signed long int)b2]: SUCCESS
+[rmdq_poly_mul_ct.overflow.3] line 219 arithmetic overflow on signed * in (signed long int)aj * (signed long int)v1: SUCCESS
+[rmdq_poly_mul_ct.overflow.4] line 219 arithmetic overflow on signed + in sum + (signed long int)aj * (signed long int)v1: SUCCESS
+[rmdq_poly_mul_ct.overflow.5] line 220 arithmetic overflow on signed * in (signed long int)aj * (signed long int)v2: SUCCESS
+[rmdq_poly_mul_ct.overflow.6] line 220 arithmetic overflow on signed - in sum - (signed long int)aj * (signed long int)v2: SUCCESS
+[rmdq_poly_mul_ct.division-by-zero.1] line 223 division by zero in sum % (signed long int)q: SUCCESS
+[rmdq_poly_mul_ct.overflow.8] line 223 result of signed mod is not representable in sum % (signed long int)q: SUCCESS
+[rmdq_poly_mul_ct.overflow.9] line 224 arithmetic overflow on signed + in v + (signed long int)q: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.19] line 225 dereference failure: pointer NULL in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.20] line 225 dereference failure: pointer invalid in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.21] line 225 dereference failure: deallocated dynamic object in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.22] line 225 dereference failure: dead object in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.23] line 225 dereference failure: pointer outside object bounds in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_ct.pointer_dereference.24] line 225 dereference failure: invalid integer address in out[(signed long int)k]: SUCCESS
+
+rmdq.c function rmdq_poly_mul_stream
+[rmdq_poly_mul_stream.overflow.11] line 81 arithmetic overflow on signed + in k + 1: SUCCESS
+[rmdq_poly_mul_stream.overflow.8] line 83 arithmetic overflow on signed + in j + 1: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.1] line 84 dereference failure: pointer NULL in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.2] line 84 dereference failure: pointer invalid in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.3] line 84 dereference failure: deallocated dynamic object in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.4] line 84 dereference failure: dead object in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.5] line 84 dereference failure: pointer outside object bounds in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.6] line 84 dereference failure: invalid integer address in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.overflow.1] line 86 arithmetic overflow on signed - in k - j: SUCCESS
+[rmdq_poly_mul_stream.overflow.2] line 87 arithmetic overflow on signed * in (signed long int)a[(signed long int)j] * (signed long int)b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.overflow.3] line 87 arithmetic overflow on signed + in sum + (signed long int)a[(signed long int)j] * (signed long int)b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.7] line 87 dereference failure: pointer NULL in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.8] line 87 dereference failure: pointer invalid in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.9] line 87 dereference failure: deallocated dynamic object in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.10] line 87 dereference failure: dead object in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.11] line 87 dereference failure: pointer outside object bounds in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.12] line 87 dereference failure: invalid integer address in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.13] line 87 dereference failure: pointer NULL in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.14] line 87 dereference failure: pointer invalid in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.15] line 87 dereference failure: deallocated dynamic object in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.16] line 87 dereference failure: dead object in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.17] line 87 dereference failure: pointer outside object bounds in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.18] line 87 dereference failure: invalid integer address in b[(signed long int)bj1]: SUCCESS
+[rmdq_poly_mul_stream.overflow.4] line 90 arithmetic overflow on signed - in k - j: SUCCESS
+[rmdq_poly_mul_stream.overflow.5] line 90 arithmetic overflow on signed + in (k - j) + n: SUCCESS
+[rmdq_poly_mul_stream.overflow.6] line 91 arithmetic overflow on signed * in (signed long int)a[(signed long int)j] * (signed long int)b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.overflow.7] line 91 arithmetic overflow on signed - in sum - (signed long int)a[(signed long int)j] * (signed long int)b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.19] line 91 dereference failure: pointer NULL in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.20] line 91 dereference failure: pointer invalid in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.21] line 91 dereference failure: deallocated dynamic object in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.22] line 91 dereference failure: dead object in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.23] line 91 dereference failure: pointer outside object bounds in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.24] line 91 dereference failure: invalid integer address in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.25] line 91 dereference failure: pointer NULL in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.26] line 91 dereference failure: pointer invalid in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.27] line 91 dereference failure: deallocated dynamic object in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.28] line 91 dereference failure: dead object in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.29] line 91 dereference failure: pointer outside object bounds in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.30] line 91 dereference failure: invalid integer address in a[(signed long int)j]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.31] line 91 dereference failure: pointer NULL in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.32] line 91 dereference failure: pointer invalid in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.33] line 91 dereference failure: deallocated dynamic object in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.34] line 91 dereference failure: dead object in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.35] line 91 dereference failure: pointer outside object bounds in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.36] line 91 dereference failure: invalid integer address in b[(signed long int)bj2]: SUCCESS
+[rmdq_poly_mul_stream.division-by-zero.1] line 95 division by zero in sum % (signed long int)q: SUCCESS
+[rmdq_poly_mul_stream.overflow.9] line 95 result of signed mod is not representable in sum % (signed long int)q: SUCCESS
+[rmdq_poly_mul_stream.overflow.10] line 96 arithmetic overflow on signed + in v + (signed long int)q: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.37] line 97 dereference failure: pointer NULL in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.38] line 97 dereference failure: pointer invalid in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.39] line 97 dereference failure: deallocated dynamic object in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.40] line 97 dereference failure: dead object in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.41] line 97 dereference failure: pointer outside object bounds in out[(signed long int)k]: SUCCESS
+[rmdq_poly_mul_stream.pointer_dereference.42] line 97 dereference failure: invalid integer address in out[(signed long int)k]: SUCCESS
+
+rmdq.c function rmdq_poly_scalar_mul
+[rmdq_poly_scalar_mul.division-by-zero.1] line 249 division by zero in ((signed long int)a[(signed long int)i] * (signed long int)c) % (signed long int)q: SUCCESS
+[rmdq_poly_scalar_mul.overflow.1] line 249 arithmetic overflow on signed * in (signed long int)a[(signed long int)i] * (signed long int)c: SUCCESS
+[rmdq_poly_scalar_mul.overflow.2] line 249 result of signed mod is not representable in ((signed long int)a[(signed long int)i] * (signed long int)c) % (signed long int)q: SUCCESS
+[rmdq_poly_scalar_mul.overflow.3] line 249 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.1] line 249 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.2] line 249 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.3] line 249 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.4] line 249 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.5] line 249 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.6] line 249 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.7] line 249 dereference failure: pointer NULL in a[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.8] line 249 dereference failure: pointer invalid in a[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.9] line 249 dereference failure: deallocated dynamic object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.10] line 249 dereference failure: dead object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.11] line 249 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
+[rmdq_poly_scalar_mul.pointer_dereference.12] line 249 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
+
+rmdq.c function rmdq_poly_sub
+[rmdq_poly_sub.overflow.4] line 49 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_poly_sub.overflow.1] line 50 arithmetic overflow on signed - in a[(signed long int)i] - b[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.1] line 50 dereference failure: pointer NULL in a[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.2] line 50 dereference failure: pointer invalid in a[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.3] line 50 dereference failure: deallocated dynamic object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.4] line 50 dereference failure: dead object in a[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.5] line 50 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.6] line 50 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.7] line 50 dereference failure: pointer NULL in b[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.8] line 50 dereference failure: pointer invalid in b[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.9] line 50 dereference failure: deallocated dynamic object in b[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.10] line 50 dereference failure: dead object in b[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.11] line 50 dereference failure: pointer outside object bounds in b[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.12] line 50 dereference failure: invalid integer address in b[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.division-by-zero.1] line 51 division by zero in v % q: SUCCESS
+[rmdq_poly_sub.overflow.2] line 51 result of signed mod is not representable in v % q: SUCCESS
+[rmdq_poly_sub.overflow.3] line 52 arithmetic overflow on signed + in v + q: SUCCESS
+[rmdq_poly_sub.pointer_dereference.13] line 53 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.14] line 53 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.15] line 53 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.16] line 53 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.17] line 53 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_poly_sub.pointer_dereference.18] line 53 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+
+rmdq.c function rmdq_sample_sparse_ct
+[rmdq_sample_sparse_ct.overflow.1] line 360 arithmetic overflow on signed * in n2 * 2: SUCCESS
+[rmdq_sample_sparse_ct.overflow.5] line 361 arithmetic overflow on signed + in p + 1: SUCCESS
+[rmdq_sample_sparse_ct.overflow.2] line 362 arithmetic overflow on signed * in 2 * p: SUCCESS
+[rmdq_sample_sparse_ct.overflow.3] line 362 arithmetic overflow on signed + in n + 2 * p: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.1] line 362 dereference failure: pointer NULL in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.2] line 362 dereference failure: pointer invalid in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.3] line 362 dereference failure: deallocated dynamic object in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.4] line 362 dereference failure: dead object in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.5] line 362 dereference failure: pointer outside object bounds in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.6] line 362 dereference failure: invalid integer address in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.4] line 363 arithmetic overflow on signed + in n + 2 * p + 1: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.7] line 363 dereference failure: pointer NULL in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.8] line 363 dereference failure: pointer invalid in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.9] line 363 dereference failure: deallocated dynamic object in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.10] line 363 dereference failure: dead object in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.11] line 363 dereference failure: pointer outside object bounds in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.12] line 363 dereference failure: invalid integer address in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.1] line 364 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.2] line 364 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.6] line 366 arithmetic overflow on signed + in p + 1: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.3] line 367 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.4] line 367 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.17] line 368 arithmetic overflow on signed + in p + 1: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.5] line 369 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.6] line 369 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.division-by-zero.1] line 370 division by zero in (signed int)rb[(signed long int)p] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_ct.overflow.7] line 370 arithmetic overflow on signed * in 2 * eta: SUCCESS
+[rmdq_sample_sparse_ct.overflow.8] line 370 arithmetic overflow on signed + in 2 * eta + 1: SUCCESS
+[rmdq_sample_sparse_ct.overflow.9] line 370 result of signed mod is not representable in (signed int)rb[(signed long int)p] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_ct.overflow.10] line 370 arithmetic overflow on signed - in (signed int)((signed int)rb[(signed long int)p] % (2 * eta + 1)) - eta: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.13] line 370 dereference failure: pointer NULL in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.14] line 370 dereference failure: pointer invalid in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.15] line 370 dereference failure: deallocated dynamic object in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.16] line 370 dereference failure: dead object in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.17] line 370 dereference failure: pointer outside object bounds in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.18] line 370 dereference failure: invalid integer address in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.12] line 371 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.7] line 372 array 'ck' lower bound in ck[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.8] line 372 array 'ck' upper bound in ck[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.11] line 373 arithmetic overflow on signed + in cnt + (signed int)(d >> 31): SUCCESS
+[rmdq_sample_sparse_ct.overflow.13] line 375 arithmetic overflow on signed - in cnt - w: SUCCESS
+[rmdq_sample_sparse_ct.overflow.14] line 375 arithmetic overflow on signed unary minus in -((signed int)((unsigned int)(cnt - w) >> 31)): SUCCESS
+[rmdq_sample_sparse_ct.division-by-zero.2] line 376 division by zero in v % q: SUCCESS
+[rmdq_sample_sparse_ct.overflow.15] line 376 result of signed mod is not representable in v % q: SUCCESS
+[rmdq_sample_sparse_ct.overflow.16] line 377 arithmetic overflow on signed + in v + q: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.19] line 378 dereference failure: pointer NULL in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.20] line 378 dereference failure: pointer invalid in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.21] line 378 dereference failure: deallocated dynamic object in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.22] line 378 dereference failure: dead object in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.23] line 378 dereference failure: pointer outside object bounds in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.24] line 378 dereference failure: invalid integer address in out[(signed long int)p]: SUCCESS
+
+rmdq.c function rmdq_sample_sparse_rb
+[rmdq_sample_sparse_rb.overflow.6] line 313 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.1] line 314 division by zero in (signed int)rb[(signed long int)i] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_rb.overflow.1] line 314 arithmetic overflow on signed * in 2 * eta: SUCCESS
+[rmdq_sample_sparse_rb.overflow.2] line 314 arithmetic overflow on signed + in 2 * eta + 1: SUCCESS
+[rmdq_sample_sparse_rb.overflow.3] line 314 result of signed mod is not representable in (signed int)rb[(signed long int)i] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.1] line 314 dereference failure: pointer NULL in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.2] line 314 dereference failure: pointer invalid in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.3] line 314 dereference failure: deallocated dynamic object in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.4] line 314 dereference failure: dead object in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.5] line 314 dereference failure: pointer outside object bounds in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.6] line 314 dereference failure: invalid integer address in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.4] line 315 arithmetic overflow on signed - in b - eta: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.7] line 316 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.8] line 316 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.9] line 316 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.10] line 316 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.11] line 316 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.12] line 316 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.5] line 317 arithmetic overflow on signed + in cnt + 1: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.1] line 318 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.2] line 318 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.13] line 322 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.2] line 323 division by zero in 256 % m: SUCCESS
+[rmdq_sample_sparse_rb.overflow.7] line 323 arithmetic overflow on signed - in n - i: SUCCESS
+[rmdq_sample_sparse_rb.overflow.8] line 323 arithmetic overflow on signed - in 256 - 256 % m: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.3] line 325 division by zero in used % rblen: SUCCESS
+[rmdq_sample_sparse_rb.overflow.9] line 325 result of signed mod is not representable in used % rblen: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.13] line 325 dereference failure: pointer NULL in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.14] line 325 dereference failure: pointer invalid in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.15] line 325 dereference failure: deallocated dynamic object in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.16] line 325 dereference failure: dead object in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.17] line 325 dereference failure: pointer outside object bounds in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.18] line 325 dereference failure: invalid integer address in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.10] line 326 arithmetic overflow on signed + in used + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.4] line 328 division by zero in b % m: SUCCESS
+[rmdq_sample_sparse_rb.overflow.11] line 328 result of signed mod is not representable in b % m: SUCCESS
+[rmdq_sample_sparse_rb.overflow.12] line 328 arithmetic overflow on signed + in i + b % m: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.3] line 329 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.4] line 329 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.5] line 330 array 'sel' lower bound in sel[(signed long int)j]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.6] line 330 array 'sel' upper bound in sel[(signed long int)j]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.7] line 333 array 'keep' lower bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.8] line 333 array 'keep' upper bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.14] line 333 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.9] line 334 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.10] line 334 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.11] line 334 array 'keep' lower bound in keep[(signed long int)sel[(signed long int)i]]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.12] line 334 array 'keep' upper bound in keep[(signed long int)sel[(signed long int)i]]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.15] line 334 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.13] line 335 array 'keep' lower bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.14] line 335 array 'keep' upper bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.16] line 335 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.19] line 335 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.20] line 335 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.21] line 335 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.22] line 335 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.23] line 335 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.24] line 335 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.19] line 337 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.5] line 338 division by zero in out[(signed long int)i] % q: SUCCESS
+[rmdq_sample_sparse_rb.overflow.17] line 338 result of signed mod is not representable in out[(signed long int)i] % q: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.25] line 338 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.26] line 338 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.27] line 338 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.28] line 338 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.29] line 338 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.30] line 338 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.18] line 339 arithmetic overflow on signed + in out[(signed long int)i] + q: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.31] line 339 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.32] line 339 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.33] line 339 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.34] line 339 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.35] line 339 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.36] line 339 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+
+rmdq.c function rmdq_unpack
+[rmdq_unpack.overflow.1] line 288 arithmetic overflow on signed shl in 1 << bits: SUCCESS
+[rmdq_unpack.overflow.2] line 288 arithmetic overflow on signed - in (1 << bits) - 1: SUCCESS
+[rmdq_unpack.undefined-shift.1] line 288 shift distance is negative in 1 << bits: SUCCESS
+[rmdq_unpack.undefined-shift.2] line 288 shift distance too large in 1 << bits: SUCCESS
+[rmdq_unpack.overflow.7] line 289 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_unpack.overflow.3] line 291 arithmetic overflow on signed + in ii + 1: SUCCESS
+[rmdq_unpack.overflow.4] line 291 arithmetic overflow on signed shl in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.pointer_dereference.1] line 291 dereference failure: pointer NULL in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.2] line 291 dereference failure: pointer invalid in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.3] line 291 dereference failure: deallocated dynamic object in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.4] line 291 dereference failure: dead object in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.5] line 291 dereference failure: pointer outside object bounds in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.6] line 291 dereference failure: invalid integer address in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.undefined-shift.3] line 291 shift distance is negative in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.undefined-shift.4] line 291 shift distance too large in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.undefined-shift.5] line 291 shift operand is negative in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.overflow.5] line 292 arithmetic overflow on signed + in accbits + 8: SUCCESS
+[rmdq_unpack.pointer_dereference.7] line 294 dereference failure: pointer NULL in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.8] line 294 dereference failure: pointer invalid in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.9] line 294 dereference failure: deallocated dynamic object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.10] line 294 dereference failure: dead object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.11] line 294 dereference failure: pointer outside object bounds in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.12] line 294 dereference failure: invalid integer address in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.undefined-shift.6] line 295 shift distance is negative in acc >> bits: SUCCESS
+[rmdq_unpack.undefined-shift.7] line 295 shift distance too large in acc >> bits: SUCCESS
+[rmdq_unpack.overflow.6] line 296 arithmetic overflow on signed - in accbits - bits: SUCCESS
+
+rmdq.c function rmdq_weight
+[rmdq_weight.overflow.1] line 136 arithmetic overflow on signed + in w + 1: SUCCESS
+[rmdq_weight.overflow.2] line 136 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_weight.pointer_dereference.1] line 136 dereference failure: pointer NULL in a[(signed long int)i]: SUCCESS
+[rmdq_weight.pointer_dereference.2] line 136 dereference failure: pointer invalid in a[(signed long int)i]: SUCCESS
+[rmdq_weight.pointer_dereference.3] line 136 dereference failure: deallocated dynamic object in a[(signed long int)i]: SUCCESS
+[rmdq_weight.pointer_dereference.4] line 136 dereference failure: dead object in a[(signed long int)i]: SUCCESS
+[rmdq_weight.pointer_dereference.5] line 136 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
+[rmdq_weight.pointer_dereference.6] line 136 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
+
+** 0 of 779 failed (1 iterations)
+VERIFICATION SUCCESSFUL

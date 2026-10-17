@@ -1,0 +1,26 @@
+[kernel] Parsing rmdq.c (with preprocessing)
+[kernel] Parsing ntt.c (with preprocessing)
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function rmdq_poly_add
+[rte:annot] annotating function rmdq_poly_sub
+[rte:annot] annotating function rmdq_norm_inf
+[rte:annot] annotating function rmdq_weight
+[rte:annot] annotating function barrett_u32
+[rte:annot] annotating function sub_q_masked
+[rte:annot] annotating function add_q_masked
+[wp] Computing [100 goals...]
+[wp] 106 goals scheduled
+[wp] [Timeout] typed_barrett_u32_ensures_2 (Qed 36ms) (Alt-Ergo)
+[wp] [Timeout] typed_barrett_u32_ensures (Qed 35ms) (Alt-Ergo)
+[wp] [Timeout] typed_sub_q_masked_ensures_2 (Qed 2ms) (Alt-Ergo)
+[wp] [Timeout] typed_sub_q_masked_ensures (Qed 3ms) (Alt-Ergo)
+[wp] [Timeout] typed_add_q_masked_ensures_2 (Qed 3ms) (Alt-Ergo)
+[wp] [Timeout] typed_add_q_masked_ensures (Qed 2ms) (Alt-Ergo)
+[wp] Proved goals:  114 / 120
+  Terminating:       7
+  Unreachable:       7
+  Qed:              63 (0.69ms-7ms-94ms)
+  Alt-Ergo 2.4.3:   37 (7ms-160ms-4s)
+  Timeout:           6

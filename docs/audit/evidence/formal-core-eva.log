@@ -1,0 +1,1555 @@
+[kernel] Parsing /home/workstation/Documents/try/docs/audit/eva_driver.c (with preprocessing)
+[kernel] Parsing rmdq.c (with preprocessing)
+[kernel] Parsing ntt.c (with preprocessing)
+[kernel] Parsing fips202.c (with preprocessing)
+[eva:precision-settings] 
+  Option -eva-precision 2 detected, automatic configuration of the analysis:
+    option -eva-min-loop-unroll set to 0 (default value).
+    option -eva-auto-loop-unroll set to 32.
+    option -eva-widening-delay set to 2.
+    option -eva-partition-history set to 0 (default value).
+    option -eva-slevel set to 20.
+    option -eva-ilevel set to 16.
+    option -eva-plevel set to 40.
+    option -eva-subdivide-non-linear set to 40.
+    option -eva-remove-redundant-alarms set to true (default value).
+    option -eva-domains set to 'cvalue,equality,symbolic-locations'.
+    option -eva-split-return set to '' (default value).
+    option -eva-equality-through-calls set to 'none'.
+    option -eva-octagon-through-calls set to false (default value).
+[eva] Analyzing a complete application starting at main
+[eva:initial-state] Values of globals at initialization
+  RMDQ_FWT[0] ∈ {1}
+          [1] ∈ {1729}
+          [2] ∈ {2580}
+          [3] ∈ {3289}
+          [4] ∈ {2642}
+          [5] ∈ {630}
+          [6] ∈ {1897}
+          [7] ∈ {848}
+          [8] ∈ {1062}
+          [9] ∈ {1919}
+          [10] ∈ {193}
+          [11] ∈ {797}
+          [12] ∈ {2786}
+          [13] ∈ {3260}
+          [14] ∈ {569}
+          [15] ∈ {1746}
+          [16] ∈ {296}
+          [17] ∈ {2447}
+          [18] ∈ {1339}
+          [19] ∈ {1476}
+          [20] ∈ {3046}
+          [21] ∈ {56}
+          [22] ∈ {2240}
+          [23] ∈ {1333}
+          [24] ∈ {1426}
+          [25] ∈ {2094}
+          [26] ∈ {535}
+          [27] ∈ {2882}
+          [28] ∈ {2393}
+          [29] ∈ {2879}
+          [30] ∈ {1974}
+          [31] ∈ {821}
+          [32] ∈ {289}
+          [33] ∈ {331}
+          [34] ∈ {3253}
+          [35] ∈ {1756}
+          [36] ∈ {1197}
+          [37] ∈ {2304}
+          [38] ∈ {2277}
+          [39] ∈ {2055}
+          [40] ∈ {650}
+          [41] ∈ {1977}
+          [42] ∈ {2513}
+          [43] ∈ {632}
+          [44] ∈ {2865}
+          [45] ∈ {33}
+          [46] ∈ {1320}
+          [47] ∈ {1915}
+          [48] ∈ {2319}
+          [49] ∈ {1435}
+          [50] ∈ {807}
+          [51] ∈ {452}
+          [52] ∈ {1438}
+          [53] ∈ {2868}
+          [54] ∈ {1534}
+          [55] ∈ {2402}
+          [56] ∈ {2647}
+          [57] ∈ {2617}
+          [58] ∈ {1481}
+          [59] ∈ {648}
+          [60] ∈ {2474}
+          [61] ∈ {3110}
+          [62] ∈ {1227}
+          [63] ∈ {910}
+          [64] ∈ {17}
+          [65] ∈ {2761}
+          [66] ∈ {583}
+          [67] ∈ {2649}
+          [68] ∈ {1637}
+          [69] ∈ {723}
+          [70] ∈ {2288}
+          [71] ∈ {1100}
+          [72] ∈ {1409}
+          [73] ∈ {2662}
+          [74] ∈ {3281}
+          [75] ∈ {233}
+          [76] ∈ {756}
+          [77] ∈ {2156}
+          [78] ∈ {3015}
+          [79] ∈ {3050}
+          [80] ∈ {1703}
+          [81] ∈ {1651}
+          [82] ∈ {2789}
+          [83] ∈ {1789}
+          [84] ∈ {1847}
+          [85] ∈ {952}
+          [86] ∈ {1461}
+          [87] ∈ {2687}
+          [88] ∈ {939}
+          [89] ∈ {2308}
+          [90] ∈ {2437}
+          [91] ∈ {2388}
+          [92] ∈ {733}
+          [93] ∈ {2337}
+          [94] ∈ {268}
+          [95] ∈ {641}
+          [96] ∈ {1584}
+          [97] ∈ {2298}
+          [98] ∈ {2037}
+          [99] ∈ {3220}
+          [100] ∈ {375}
+          [101] ∈ {2549}
+          [102] ∈ {2090}
+          [103] ∈ {1645}
+          [104] ∈ {1063}
+          [105] ∈ {319}
+          [106] ∈ {2773}
+          [107] ∈ {757}
+          [108] ∈ {2099}
+          [109] ∈ {561}
+          [110] ∈ {2466}
+          [111] ∈ {2594}
+          [112] ∈ {2804}
+          [113] ∈ {1092}
+          [114] ∈ {403}
+          [115] ∈ {1026}
+          [116] ∈ {1143}
+          [117] ∈ {2150}
+          [118] ∈ {2775}
+          [119] ∈ {886}
+          [120] ∈ {1722}
+          [121] ∈ {1212}
+          [122] ∈ {1874}
+          [123] ∈ {1029}
+          [124] ∈ {2110}
+          [125] ∈ {2935}
+          [126] ∈ {885}
+          [127] ∈ {2154}
+  RMDQ_ZP[0] ∈ {17}
+         [1] ∈ {3312}
+         [2] ∈ {2761}
+         [3] ∈ {568}
+         [4] ∈ {583}
+         [5] ∈ {2746}
+         [6] ∈ {2649}
+         [7] ∈ {680}
+         [8] ∈ {1637}
+         [9] ∈ {1692}
+         [10] ∈ {723}
+         [11] ∈ {2606}
+         [12] ∈ {2288}
+         [13] ∈ {1041}
+         [14] ∈ {1100}
+         [15] ∈ {2229}
+         [16] ∈ {1409}
+         [17] ∈ {1920}
+         [18] ∈ {2662}
+         [19] ∈ {667}
+         [20] ∈ {3281}
+         [21] ∈ {48}
+         [22] ∈ {233}
+         [23] ∈ {3096}
+         [24] ∈ {756}
+         [25] ∈ {2573}
+         [26] ∈ {2156}
+         [27] ∈ {1173}
+         [28] ∈ {3015}
+         [29] ∈ {314}
+         [30] ∈ {3050}
+         [31] ∈ {279}
+         [32] ∈ {1703}
+         [33] ∈ {1626}
+         [34] ∈ {1651}
+         [35] ∈ {1678}
+         [36] ∈ {2789}
+         [37] ∈ {540}
+         [38] ∈ {1789}
+         [39] ∈ {1540}
+         [40] ∈ {1847}
+         [41] ∈ {1482}
+         [42] ∈ {952}
+         [43] ∈ {2377}
+         [44] ∈ {1461}
+         [45] ∈ {1868}
+         [46] ∈ {2687}
+         [47] ∈ {642}
+         [48] ∈ {939}
+         [49] ∈ {2390}
+         [50] ∈ {2308}
+         [51] ∈ {1021}
+         [52] ∈ {2437}
+         [53] ∈ {892}
+         [54] ∈ {2388}
+         [55] ∈ {941}
+         [56] ∈ {733}
+         [57] ∈ {2596}
+         [58] ∈ {2337}
+         [59] ∈ {992}
+         [60] ∈ {268}
+         [61] ∈ {3061}
+         [62] ∈ {641}
+         [63] ∈ {2688}
+         [64] ∈ {1584}
+         [65] ∈ {1745}
+         [66] ∈ {2298}
+         [67] ∈ {1031}
+         [68] ∈ {2037}
+         [69] ∈ {1292}
+         [70] ∈ {3220}
+         [71] ∈ {109}
+         [72] ∈ {375}
+         [73] ∈ {2954}
+         [74] ∈ {2549}
+         [75] ∈ {780}
+         [76] ∈ {2090}
+         [77] ∈ {1239}
+         [78] ∈ {1645}
+         [79] ∈ {1684}
+         [80] ∈ {1063}
+         [81] ∈ {2266}
+         [82] ∈ {319}
+         [83] ∈ {3010}
+         [84] ∈ {2773}
+         [85] ∈ {556}
+         [86] ∈ {757}
+         [87] ∈ {2572}
+         [88] ∈ {2099}
+         [89] ∈ {1230}
+         [90] ∈ {561}
+         [91] ∈ {2768}
+         [92] ∈ {2466}
+         [93] ∈ {863}
+         [94] ∈ {2594}
+         [95] ∈ {735}
+         [96] ∈ {2804}
+         [97] ∈ {525}
+         [98] ∈ {1092}
+         [99] ∈ {2237}
+         [100] ∈ {403}
+         [101] ∈ {2926}
+         [102] ∈ {1026}
+         [103] ∈ {2303}
+         [104] ∈ {1143}
+         [105] ∈ {2186}
+         [106] ∈ {2150}
+         [107] ∈ {1179}
+         [108] ∈ {2775}
+         [109] ∈ {554}
+         [110] ∈ {886}
+         [111] ∈ {2443}
+         [112] ∈ {1722}
+         [113] ∈ {1607}
+         [114] ∈ {1212}
+         [115] ∈ {2117}
+         [116] ∈ {1874}
+         [117] ∈ {1455}
+         [118] ∈ {1029}
+         [119] ∈ {2300}
+         [120] ∈ {2110}
+         [121] ∈ {1219}
+         [122] ∈ {2935}
+         [123] ∈ {394}
+         [124] ∈ {885}
+         [125] ∈ {2444}
+         [126] ∈ {2154}
+         [127] ∈ {1175}
+  RMDQ_ZINVW[0] ∈ {1}
+            [1] ∈ {1600}
+            [2] ∈ {40}
+            [3] ∈ {749}
+            [4] ∈ {2481}
+            [5] ∈ {1432}
+            [6] ∈ {2699}
+            [7] ∈ {687}
+            [8] ∈ {1583}
+            [9] ∈ {2760}
+            [10] ∈ {69}
+            [11] ∈ {543}
+            [12] ∈ {2532}
+            [13] ∈ {3136}
+            [14] ∈ {1410}
+            [15] ∈ {2267}
+            [16] ∈ {2508}
+            [17] ∈ {1355}
+            [18] ∈ {450}
+            [19] ∈ {936}
+            [20] ∈ {447}
+            [21] ∈ {2794}
+            [22] ∈ {1235}
+            [23] ∈ {1903}
+            [24] ∈ {1996}
+            [25] ∈ {1089}
+            [26] ∈ {3273}
+            [27] ∈ {283}
+            [28] ∈ {1853}
+            [29] ∈ {1990}
+            [30] ∈ {882}
+            [31] ∈ {3033}
+            [32] ∈ {2419}
+            [33] ∈ {2102}
+            [34] ∈ {219}
+            [35] ∈ {855}
+            [36] ∈ {2681}
+            [37] ∈ {1848}
+            [38] ∈ {712}
+            [39] ∈ {682}
+            [40] ∈ {927}
+            [41] ∈ {1795}
+            [42] ∈ {461}
+            [43] ∈ {1891}
+            [44] ∈ {2877}
+            [45] ∈ {2522}
+            [46] ∈ {1894}
+            [47] ∈ {1010}
+            [48] ∈ {1414}
+            [49] ∈ {2009}
+            [50] ∈ {3296}
+            [51] ∈ {464}
+            [52] ∈ {2697}
+            [53] ∈ {816}
+            [54] ∈ {1352}
+            [55] ∈ {2679}
+            [56] ∈ {1274}
+            [57] ∈ {1052}
+            [58] ∈ {1025}
+            [59] ∈ {2132}
+            [60] ∈ {1573}
+            [61] ∈ {76}
+            [62] ∈ {2998}
+            [63] ∈ {3040}
+            [64] ∈ {1175}
+            [65] ∈ {2444}
+            [66] ∈ {394}
+            [67] ∈ {1219}
+            [68] ∈ {2300}
+            [69] ∈ {1455}
+            [70] ∈ {2117}
+            [71] ∈ {1607}
+            [72] ∈ {2443}
+            [73] ∈ {554}
+            [74] ∈ {1179}
+            [75] ∈ {2186}
+            [76] ∈ {2303}
+            [77] ∈ {2926}
+            [78] ∈ {2237}
+            [79] ∈ {525}
+            [80] ∈ {735}
+            [81] ∈ {863}
+            [82] ∈ {2768}
+            [83] ∈ {1230}
+            [84] ∈ {2572}
+            [85] ∈ {556}
+            [86] ∈ {3010}
+            [87] ∈ {2266}
+            [88] ∈ {1684}
+            [89] ∈ {1239}
+            [90] ∈ {780}
+            [91] ∈ {2954}
+            [92] ∈ {109}
+            [93] ∈ {1292}
+            [94] ∈ {1031}
+            [95] ∈ {1745}
+            [96] ∈ {2688}
+            [97] ∈ {3061}
+            [98] ∈ {992}
+            [99] ∈ {2596}
+            [100] ∈ {941}
+            [101] ∈ {892}
+            [102] ∈ {1021}
+            [103] ∈ {2390}
+            [104] ∈ {642}
+            [105] ∈ {1868}
+            [106] ∈ {2377}
+            [107] ∈ {1482}
+            [108] ∈ {1540}
+            [109] ∈ {540}
+            [110] ∈ {1678}
+            [111] ∈ {1626}
+            [112] ∈ {279}
+            [113] ∈ {314}
+            [114] ∈ {1173}
+            [115] ∈ {2573}
+            [116] ∈ {3096}
+            [117] ∈ {48}
+            [118] ∈ {667}
+            [119] ∈ {1920}
+            [120] ∈ {2229}
+            [121] ∈ {1041}
+            [122] ∈ {2606}
+            [123] ∈ {1692}
+            [124] ∈ {680}
+            [125] ∈ {2746}
+            [126] ∈ {568}
+            [127] ∈ {3312}
+  RMDQ_NINV128 ∈ {3303}
+  ntt_ws[0..6143] ∈ {0}
+  RC[0] ∈ {1}
+    [1] ∈ {32898}
+    [2] ∈ {9223372036854808714}
+    [3] ∈ {9223372039002292224}
+    [4] ∈ {32907}
+    [5] ∈ {2147483649}
+    [6] ∈ {9223372039002292353}
+    [7] ∈ {9223372036854808585}
+    [8] ∈ {138}
+    [9] ∈ {136}
+    [10] ∈ {2147516425}
+    [11] ∈ {2147483658}
+    [12] ∈ {2147516555}
+    [13] ∈ {9223372036854775947}
+    [14] ∈ {9223372036854808713}
+    [15] ∈ {9223372036854808579}
+    [16] ∈ {9223372036854808578}
+    [17] ∈ {9223372036854775936}
+    [18] ∈ {32778}
+    [19] ∈ {9223372039002259466}
+    [20] ∈ {9223372039002292353}
+    [21] ∈ {9223372036854808704}
+    [22] ∈ {2147483649}
+    [23] ∈ {9223372039002292232}
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:36: 
+  Automatic loop unrolling.
+[eva] using specification for function Frama_C_interval
+[eva:loop-unroll:auto] fips202.c:87: Automatic loop unrolling.
+[eva:partition] fips202.c:95: starting to merge loop iterations
+[eva:loop-unroll:auto] fips202.c:96: Automatic loop unrolling.
+[eva:alarm] fips202.c:97: Warning: 
+  accessing uninitialized left-value. assert \initialized(&t[inlen]);
+[eva:alarm] fips202.c:98: Warning: 
+  accessing uninitialized left-value. assert \initialized(&t[(int)(rate - 1)]);
+[eva:loop-unroll:auto] fips202.c:99: Automatic loop unrolling.
+[eva:loop-unroll:auto] fips202.c:7: Automatic loop unrolling.
+[eva:alarm] fips202.c:7: Warning: 
+  accessing uninitialized left-value. assert \initialized(x + i);
+[eva:loop-unroll:auto] fips202.c:35: Automatic loop unrolling.
+[eva:loop-unroll:auto] fips202.c:37: Automatic loop unrolling.
+[eva:loop-unroll:auto] fips202.c:39: Automatic loop unrolling.
+[eva:loop-unroll:auto] fips202.c:71: Automatic loop unrolling.
+[eva:partition] fips202.c:37: Trace partitioning superposing up to 100 states
+[eva:loop-unroll:auto] fips202.c:105: Automatic loop unrolling.
+[eva:loop-unroll:auto] fips202.c:13: Automatic loop unrolling.
+[eva:loop-unroll:auto] fips202.c:106: Automatic loop unrolling.
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:25: 
+  Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:22: Automatic loop unrolling.
+[eva:alarm] rmdq.c:17: Warning: loop invariant got status unknown.
+[eva:alarm] rmdq.c:12: Warning: 
+  function rmdq_poly_add: postcondition got status unknown.
+[eva:loop-unroll:auto] rmdq.c:49: Automatic loop unrolling.
+[eva:alarm] rmdq.c:43: Warning: loop invariant got status unknown.
+[eva:alarm] rmdq.c:36: Warning: 
+  function rmdq_poly_sub: postcondition got status unknown.
+[eva:loop-unroll:auto] rmdq.c:60: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:61: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:63: Automatic loop unrolling.
+[eva:partition] rmdq.c:63: Trace partitioning superposing up to 100 states
+[eva:partition] rmdq.c:63: Trace partitioning superposing up to 200 states
+[eva:partition] rmdq.c:63: Trace partitioning superposing up to 300 states
+[eva:partition] rmdq.c:63: Trace partitioning superposing up to 400 states
+[eva:partition] rmdq.c:63: Trace partitioning superposing up to 500 states
+[eva:loop-unroll:auto] rmdq.c:68: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:69: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:81: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:83: Automatic loop unrolling.
+[eva:partition] rmdq.c:83: Trace partitioning superposing up to 100 states
+[eva:partition] rmdq.c:83: Trace partitioning superposing up to 200 states
+[eva:partition] rmdq.c:83: Trace partitioning superposing up to 300 states
+[eva:partition] rmdq.c:83: Trace partitioning superposing up to 400 states
+[eva:partition] rmdq.c:83: Trace partitioning superposing up to 500 states
+[eva:partition] rmdq.c:83: Trace partitioning superposing up to 600 states
+[eva:loop-unroll:auto] rmdq.c:210: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:212: Automatic loop unrolling.
+[eva:partition] rmdq.c:212: Trace partitioning superposing up to 100 states
+[eva:partition] rmdq.c:212: Trace partitioning superposing up to 200 states
+[eva:loop-unroll:auto] rmdq.c:249: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:114: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:136: Automatic loop unrolling.
+[eva:partition] /home/workstation/Documents/try/docs/audit/eva_driver.c:25: 
+  starting to merge loop iterations
+[eva:alarm] ntt.c:44: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + len));
+[eva] using specification for function barrett_u32
+[eva:assigns:missing-result] ntt.c:27: Warning: 
+  no 'assigns \result \from ...' clause specified for function barrett_u32
+[eva:partition] ntt.c:43: starting to merge loop iterations
+[eva:alarm] ntt.c:45: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[eva:alarm] ntt.c:44: Warning: 
+  out of bounds read. assert \valid_read(a + (int)(j + len));
+[eva:alarm] ntt.c:51: Warning: 
+  out of bounds write. assert \valid(a + (int)(j + len));
+[eva:partition] ntt.c:50: Trace partitioning superposing up to 100 states
+[eva:partition] ntt.c:41: starting to merge loop iterations
+[eva:alarm] ntt.c:42: Warning: signed overflow. assert k + 1 ≤ 2147483647;
+[eva:alarm] ntt.c:42: Warning: 
+  accessing out of bounds index. assert tmp < 128;
+                                 (tmp from k++)
+[eva:loop-unroll:auto] ntt.c:65: Automatic loop unrolling.
+[eva:loop-unroll:auto] ntt.c:72: Automatic loop unrolling.
+[eva:partition] ntt.c:72: starting to merge loop iterations
+[eva:alarm] ntt.c:75: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[eva:alarm] ntt.c:75: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + len));
+[eva:partition] ntt.c:69: starting to merge loop iterations
+[kernel:approximation] ntt.c:80: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(63) locations to update in array. Approximating.
+[eva:loop-unroll:auto] ntt.c:69: Automatic loop unrolling.
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 100 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 200 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 300 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 400 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 500 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 600 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 700 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 800 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 900 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 1000 states
+[eva:partition] ntt.c:80: Trace partitioning superposing up to 1100 states
+[eva:partition] ntt.c:86: starting to merge loop iterations
+[eva:loop-unroll:auto] ntt.c:165: Automatic loop unrolling.
+[eva:alarm] ntt.c:166: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + len));
+[eva:alarm] ntt.c:167: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(a + (int)((int)(j + len) + 1));
+[eva:alarm] ntt.c:168: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(a + (int)((int)(j + len) + 2));
+[eva:alarm] ntt.c:169: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(a + (int)((int)(j + len) + 3));
+[eva] using specification for function add_q_masked
+[eva:assigns:missing-result] ntt.c:152: Warning: 
+  no 'assigns \result \from ...' clause specified for function add_q_masked
+[eva] using specification for function sub_q_masked
+[eva:assigns:missing-result] ntt.c:140: Warning: 
+  no 'assigns \result \from ...' clause specified for function sub_q_masked
+[eva:alarm] ntt.c:170: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[eva:alarm] ntt.c:172: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 1));
+[eva:alarm] ntt.c:174: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 2));
+[eva:alarm] ntt.c:176: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 3));
+[eva:loop-unroll:auto] ntt.c:179: Automatic loop unrolling.
+[eva:partition] ntt.c:165: starting to merge loop iterations
+[eva:alarm] ntt.c:166: Warning: 
+  out of bounds read. assert \valid_read(a + (int)(j + len));
+[eva:loop-unroll:partial] ntt.c:165: loop not completely unrolled
+[eva:alarm] ntt.c:180: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + len));
+[eva:alarm] ntt.c:180: Warning: 
+  out of bounds read. assert \valid_read(a + (int)(j + len));
+[eva:partition] ntt.c:179: starting to merge loop iterations
+[eva:alarm] ntt.c:167: Warning: 
+  out of bounds read. assert \valid_read(a + (int)((int)(j + len) + 1));
+[eva:alarm] ntt.c:168: Warning: 
+  out of bounds read. assert \valid_read(a + (int)((int)(j + len) + 2));
+[eva:alarm] ntt.c:169: Warning: 
+  out of bounds read. assert \valid_read(a + (int)((int)(j + len) + 3));
+[eva:alarm] ntt.c:170: Warning: 
+  out of bounds write. assert \valid(a + (int)(j + len));
+[eva:alarm] ntt.c:172: Warning: 
+  out of bounds write. assert \valid(a + (int)((int)(j + len) + 1));
+[eva:alarm] ntt.c:174: Warning: 
+  out of bounds write. assert \valid(a + (int)((int)(j + len) + 2));
+[eva:alarm] ntt.c:176: Warning: 
+  out of bounds write. assert \valid(a + (int)((int)(j + len) + 3));
+[eva:partition] ntt.c:165: Trace partitioning superposing up to 100 states
+[eva:alarm] ntt.c:181: Warning: 
+  out of bounds write. assert \valid(a + (int)(j + len));
+[eva:partition] ntt.c:165: Trace partitioning superposing up to 200 states
+[eva:partition] ntt.c:165: Trace partitioning superposing up to 300 states
+[eva:partition] ntt.c:165: Trace partitioning superposing up to 400 states
+[eva:partition] ntt.c:165: Trace partitioning superposing up to 500 states
+[eva:partition] ntt.c:165: Trace partitioning superposing up to 600 states
+[eva:partition] ntt.c:161: starting to merge loop iterations
+[eva:alarm] ntt.c:162: Warning: signed overflow. assert k + 1 ≤ 2147483647;
+[eva:alarm] ntt.c:162: Warning: 
+  accessing out of bounds index. assert tmp < 128;
+                                 (tmp from k++)
+[eva:partition] ntt.c:165: Trace partitioning superposing up to 700 states
+[kernel:approximation] ntt.c:170: 
+  more than 40(56) locations to update in array. Approximating.
+[eva:alarm] ntt.c:171: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[kernel:approximation] ntt.c:171: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(56) locations to update in array. Approximating.
+[eva:alarm] ntt.c:173: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 1));
+[kernel:approximation] ntt.c:173: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(56) locations to update in array. Approximating.
+[eva:alarm] ntt.c:175: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 2));
+[kernel:approximation] ntt.c:175: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(56) locations to update in array. Approximating.
+[eva:alarm] ntt.c:177: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 3));
+[kernel:approximation] ntt.c:177: 
+  more than 40(56) locations to update in array. Approximating.
+[eva:alarm] ntt.c:181: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[eva:alarm] ntt.c:182: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[kernel:approximation] ntt.c:170: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(60) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(62) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(63) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(126) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(126) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(126) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(126) locations to update in array. Approximating.
+[eva:loop-unroll:auto] ntt.c:193: Automatic loop unrolling.
+[eva:loop-unroll:auto] ntt.c:201: Automatic loop unrolling.
+[eva:loop-unroll:auto] ntt.c:219: Automatic loop unrolling.
+[eva:partition] ntt.c:219: starting to merge loop iterations
+[eva:partition] ntt.c:197: starting to merge loop iterations
+[eva:alarm] ntt.c:202: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[eva:alarm] ntt.c:202: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + len));
+[eva:alarm] ntt.c:203: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 1));
+[eva:alarm] ntt.c:203: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(a + (int)((int)(j + len) + 1));
+[eva:alarm] ntt.c:204: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 2));
+[eva:alarm] ntt.c:204: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(a + (int)((int)(j + len) + 2));
+[eva:alarm] ntt.c:205: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + 3));
+[eva:alarm] ntt.c:205: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(a + (int)((int)(j + len) + 3));
+[kernel:approximation] ntt.c:210: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:211: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:212: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:213: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:214: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:215: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:216: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:217: 
+  more than 40(55) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:210: 
+  more than 40(53) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:211: 
+  more than 40(53) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:212: 
+  more than 40(53) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:213: 
+  more than 40(53) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:214: 
+  more than 40(53) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:215: 
+  more than 40(53) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:216: 
+  more than 40(53) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:217: 
+  more than 40(53) locations to update in array. Approximating.
+[eva:alarm] ntt.c:220: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + j);
+[eva:alarm] ntt.c:220: Warning: 
+  accessing uninitialized left-value. assert \initialized(a + (int)(j + len));
+[kernel:approximation] ntt.c:225: 
+  more than 40(57) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:226: 
+  more than 40(57) locations to update in array. Approximating.
+[eva:partition] ntt.c:201: starting to merge loop iterations
+[kernel:approximation] ntt.c:210: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:211: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:212: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:213: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:214: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:215: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:216: 
+  more than 40(56) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:217: 
+  more than 40(56) locations to update in array. Approximating.
+[eva:loop-unroll:auto] ntt.c:197: Automatic loop unrolling.
+[eva:partition] ntt.c:219: Trace partitioning superposing up to 100 states
+[eva:partition] ntt.c:201: Trace partitioning superposing up to 200 states
+[eva:partition] ntt.c:230: starting to merge loop iterations
+[eva:partition] ntt.c:112: starting to merge loop iterations
+[eva:partition] ntt.c:115: starting to merge loop iterations
+[kernel:approximation] ntt.c:121: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:122: 
+  more than 40(108) locations to update in array. Approximating.
+[eva:partition] ntt.c:125: starting to merge loop iterations
+[eva:partition] ntt.c:242: starting to merge loop iterations
+[kernel:approximation] ntt.c:181: 
+  more than 40(48) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:181: 
+  more than 40(64) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:182: 
+  more than 40(48) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(48) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(48) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(48) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(48) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(64) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(64) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(64) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(64) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(104) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(80) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(104) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(80) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(104) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(80) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(104) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(80) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(116) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(116) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(116) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(116) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(88) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(118) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(118) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(118) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(118) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(122) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(92) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(122) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(92) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(122) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(92) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(122) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(92) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(123) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(123) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(123) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(123) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(125) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(94) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(125) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(94) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(125) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(94) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(125) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(94) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(250) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(250) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(250) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(250) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:170: 
+  more than 40(252) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:171: 
+  more than 40(95) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:172: 
+  more than 40(252) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:173: 
+  more than 40(95) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:174: 
+  more than 40(252) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:175: 
+  more than 40(95) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:176: 
+  more than 40(252) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:177: 
+  more than 40(95) locations to update in array. Approximating.
+[eva:partition] ntt.c:245: starting to merge loop iterations
+[kernel:approximation] ntt.c:253: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:254: 
+  more than 40(108) locations to update in array. Approximating.
+[eva:partition] ntt.c:257: starting to merge loop iterations
+[eva:loop-unroll:auto] rmdq.c:153: Automatic loop unrolling.
+[eva:alarm] rmdq.c:165: Warning: 
+  accessing uninitialized left-value. assert \initialized(sj + v);
+[eva:partition] rmdq.c:156: starting to merge loop iterations
+[eva:alarm] rmdq.c:157: Warning: 
+  accessing uninitialized left-value. assert \initialized(aij + u);
+[eva:alarm] rmdq.c:165: Warning: 
+  signed overflow.
+  assert -9223372036854775808 ≤ sum - (long)((long)a * (long)*(sj + v));
+[eva:alarm] rmdq.c:162: Warning: 
+  accessing uninitialized left-value. assert \initialized(sj + v);
+[eva:alarm] rmdq.c:165: Warning: 
+  accessing uninitialized left-value. assert \initialized(sj + v);
+[eva:alarm] rmdq.c:162: Warning: 
+  signed overflow.
+  assert sum + (long)((long)a * (long)*(sj + v)) ≤ 9223372036854775807;
+[eva:partition] rmdq.c:156: Trace partitioning superposing up to 100 states
+[eva:partition] rmdq.c:153: starting to merge loop iterations
+[eva:partition] rmdq.c:156: Trace partitioning superposing up to 200 states
+[eva:partition] rmdq.c:151: starting to merge loop iterations
+[eva:alarm] rmdq.c:157: Warning: 
+  out of bounds read. assert \valid_read(aij + u);
+[eva:alarm] rmdq.c:173: Warning: 
+  out of bounds write. assert \valid(out + (int)((int)(i * p->n) + t));
+[eva:loop-unroll:auto] rmdq.c:185: Automatic loop unrolling.
+[eva:alarm] rmdq.c:190: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(sj + (int)(v + p->n));
+[eva:alarm] rmdq.c:192: Warning: 
+  accessing uninitialized left-value. assert \initialized(aij + u);
+[eva:partition] rmdq.c:188: starting to merge loop iterations
+[eva:alarm] rmdq.c:192: Warning: 
+  signed overflow.
+  assert
+  -9223372036854775808 ≤
+  sum + (long)((long)((long)sgn * (long)*(aij + u)) * (long)sv);
+[eva:alarm] rmdq.c:190: Warning: 
+  accessing uninitialized left-value. assert \initialized(sj + v);
+[eva:alarm] rmdq.c:192: Warning: 
+  signed overflow.
+  assert
+  sum + (long)((long)((long)sgn * (long)*(aij + u)) * (long)sv) ≤
+  9223372036854775807;
+[eva:partition] rmdq.c:185: starting to merge loop iterations
+[eva:partition] rmdq.c:183: starting to merge loop iterations
+[eva:alarm] rmdq.c:192: Warning: 
+  out of bounds read. assert \valid_read(aij + u);
+[eva:alarm] rmdq.c:198: Warning: 
+  out of bounds write. assert \valid(out + (int)((int)(i * p->n) + t));
+[eva:alarm] ntt.c:411: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(s + (int)((int)(j * 256) + t));
+[eva:partition] ntt.c:411: starting to merge loop iterations
+[eva:alarm] ntt.c:413: Warning: 
+  accessing uninitialized left-value. assert \initialized(&tmp[t]);
+[eva:partition] ntt.c:413: starting to merge loop iterations
+[eva:partition] ntt.c:417: starting to merge loop iterations
+[eva:loop-unroll:auto] ntt.c:418: Automatic loop unrolling.
+[eva:alarm] ntt.c:421: Warning: 
+  accessing uninitialized left-value.
+  assert
+  \initialized(Ahat +
+               (int)((int)((int)((int)(i * p->k) + j) * 256) + (int)(2 * k2)));
+[eva:alarm] ntt.c:422: Warning: 
+  accessing uninitialized left-value.
+  assert
+  \initialized(Ahat +
+               (int)((int)((int)((int)((int)(i * p->k) + j) * 256) +
+                           (int)(2 * k2))
+                     + 1));
+[eva:alarm] ntt.c:428: Warning: 
+  accessing uninitialized left-value. assert \initialized(&acc[(int)(2 * k2)]);
+[eva:alarm] ntt.c:429: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(&acc[(int)((int)(2 * k2) + 1)]);
+[eva:partition] ntt.c:420: starting to merge loop iterations
+[kernel:approximation] ntt.c:430: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:431: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:430: 
+  more than 40(128) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:431: 
+  more than 40(128) locations to update in array. Approximating.
+[eva:partition] ntt.c:434: starting to merge loop iterations
+[eva:alarm] ntt.c:434: Warning: 
+  accessing uninitialized left-value. assert \initialized(&acc[t]);
+[eva:alarm] ntt.c:434: Warning: 
+  accessing uninitialized left-value. assert \initialized(&acc[t]);
+[eva:partition] ntt.c:435: starting to merge loop iterations
+[eva:alarm] ntt.c:435: Warning: 
+  accessing uninitialized left-value. assert \initialized(&acc[t]);
+[eva:partition] ntt.c:437: starting to merge loop iterations
+[eva:alarm] ntt.c:421: Warning: 
+  out of bounds read.
+  assert
+  \valid_read(Ahat +
+              (int)((int)((int)((int)(i * p->k) + j) * 256) + (int)(2 * k2)));
+[eva:alarm] ntt.c:422: Warning: 
+  out of bounds read.
+  assert
+  \valid_read(Ahat +
+              (int)((int)((int)((int)((int)(i * p->k) + j) * 256) +
+                          (int)(2 * k2))
+                    + 1));
+[kernel:approximation] ntt.c:80: 
+  more than 40(73) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(73) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(74) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(74) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(75) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(75) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(76) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(76) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(77) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(77) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(78) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(78) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(79) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(79) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(80) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(80) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(125) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(125) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:80: 
+  more than 40(126) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:81: 
+  more than 40(126) locations to update in array. Approximating.
+[eva:alarm] ntt.c:437: Warning: 
+  out of bounds write. assert \valid(out + (int)((int)(i * 256) + t));
+[eva:alarm] ntt.c:299: Warning: 
+  accessing uninitialized left-value.
+  assert
+  \initialized(A + (int)((int)((int)((int)(i_0 * p->k) + j_0) * 256) + t_0));
+[eva:partition] ntt.c:299: starting to merge loop iterations
+[eva:partition] ntt.c:301: starting to merge loop iterations
+[eva:alarm] ntt.c:301: Warning: 
+  accessing uninitialized left-value. assert \initialized(&tmp_1[t_0]);
+[eva:alarm] ntt.c:299: Warning: 
+  out of bounds read.
+  assert
+  \valid_read(A + (int)((int)((int)((int)(i_0 * p->k) + j_0) * 256) + t_0));
+[eva:alarm] ntt.c:305: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(s + (int)((int)(j_0 * 256) + t_0));
+[eva:partition] ntt.c:305: starting to merge loop iterations
+[eva:partition] ntt.c:307: starting to merge loop iterations
+[eva:alarm] ntt.c:307: Warning: 
+  accessing uninitialized left-value. assert \initialized(&tmp_2[t_0]);
+[eva:partition] ntt.c:311: starting to merge loop iterations
+[eva:alarm] ntt.c:326: Warning: 
+  accessing uninitialized left-value. assert \initialized(&acc[(int)(2 * k2)]);
+[eva:alarm] ntt.c:327: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(&acc[(int)((int)(2 * k2) + 1)]);
+[eva:partition] ntt.c:314: starting to merge loop iterations
+[kernel:approximation] ntt.c:326: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:327: 
+  more than 40(108) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:326: 
+  more than 40(128) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:327: 
+  more than 40(128) locations to update in array. Approximating.
+[eva:partition] ntt.c:330: starting to merge loop iterations
+[eva:alarm] ntt.c:330: Warning: 
+  accessing uninitialized left-value. assert \initialized(&acc[t_0]);
+[eva:partition] ntt.c:332: starting to merge loop iterations
+[kernel:approximation] ntt.c:210: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:211: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:212: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:213: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:214: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:215: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:216: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:217: 
+  more than 40(119) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:210: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:211: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:212: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:213: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:214: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:215: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:216: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:217: 
+  more than 40(117) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:225: 
+  more than 40(121) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:226: 
+  more than 40(121) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:210: 
+  more than 40(120) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:211: 
+  more than 40(120) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:212: 
+  more than 40(120) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:213: 
+  more than 40(120) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:214: 
+  more than 40(120) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:215: 
+  more than 40(120) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:216: 
+  more than 40(120) locations to update in array. Approximating.
+[kernel:approximation] ntt.c:217: 
+  more than 40(120) locations to update in array. Approximating.
+[eva:alarm] ntt.c:332: Warning: 
+  out of bounds write. assert \valid(out + (int)((int)(i_0 * 256) + t_0));
+[eva:loop-unroll:auto] rmdq.c:273: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:276: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:289: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:290: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:386: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:398: Automatic loop unrolling.
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:86: 
+  Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:255: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:257: Automatic loop unrolling.
+[eva:partition] /home/workstation/Documents/try/docs/audit/eva_driver.c:89: 
+  starting to merge loop iterations
+[eva:loop-unroll:auto] rmdq.c:361: Automatic loop unrolling.
+[eva:alarm] rmdq.c:362: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(rb + (int)(n + (int)(2 * p)));
+[eva:alarm] rmdq.c:362: Warning: 
+  accessing uninitialized left-value.
+  assert \initialized(rb + (int)((int)(n + (int)(2 * p)) + 1));
+[eva:loop-unroll:auto] rmdq.c:366: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:368: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:371: Automatic loop unrolling.
+[eva:partition] rmdq.c:371: Trace partitioning superposing up to 100 states
+[eva:partition] rmdq.c:371: Trace partitioning superposing up to 200 states
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:96: 
+  Automatic loop unrolling.
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:26: 
+  Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:234: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:236: Automatic loop unrolling.
+[eva:alarm] rmdq.c:241: Warning: 
+  out of bounds read. assert \valid_read(s_flat + vi);
+[eva:alarm] rmdq.c:241: Warning: 
+  out of bounds read. assert \valid_read(s_flat + vj);
+[scope:rm_asserts] removing 1 assertion(s)
+[eva] ====== VALUES COMPUTED ======
+[eva:final-states] Values at end of function ROL:
+  __retres ∈ [--..--]
+[eva:final-states] Values at end of function keccakf:
+  round ∈ {24}
+  j ∈ {25}
+  t ∈ [--..--]
+  bc[0..4] ∈ [--..--]
+  s[0..24] ∈ [--..--]
+[eva:final-states] Values at end of function load64:
+  r ∈ [--..--]
+  i ∈ {8}
+[eva:final-states] Values at end of function rbyte:
+  Frama_C_entropy_source ∈ [--..--]
+  __retres ∈ [--..--]
+[eva:final-states] Values at end of function rcbd:
+  Frama_C_entropy_source ∈ [--..--]
+[eva:final-states] Values at end of function fillc:
+  Frama_C_entropy_source ∈ [--..--]
+  i ∈ {16}
+  ss[0..15] ∈ {0; 1; 2}
+[eva:final-states] Values at end of function rint12:
+  Frama_C_entropy_source ∈ [--..--]
+[eva:final-states] Values at end of function fill:
+  Frama_C_entropy_source ∈ [--..--]
+  i ∈ [16..2147483647]
+  a[0..15] ∈ [0..3328]
+   [16..255] ∈ [0..3328] or UNINITIALIZED
+  b[0..255] ∈ [0..3328] or UNINITIALIZED
+  sh[0..511] ∈ [0..3328] or UNINITIALIZED
+  A[0..511] ∈ [0..3328] or UNINITIALIZED
+  Ahat[0..511] ∈ [0..3328] or UNINITIALIZED
+[eva:final-states] Values at end of function rmdq_cbd:
+  out[0..15] ∈ {0; 1; 2; 3; 3326; 3327; 3328}
+     [16..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  i ∈ {16}
+  j ∈ {2; 3}
+[eva:final-states] Values at end of function rmdq_compress:
+  out[0..15] ∈ [0..1023]
+     [16..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_decompress:
+  out[0..15] ∈ [0..3326]
+     [16..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_mat_vec_mul_ct:
+  out[0..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  i ∈ {2}
+  j ∈ {2}
+  t ∈ {256}
+  u ∈ [256..2147483647]
+[eva:final-states] Values at end of function rmdq_mat_vec_mul_stream:
+  out[0..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  i ∈ {2}
+  j ∈ {2}
+  t ∈ {256}
+  u ∈ [256..2147483647]
+[eva:final-states] Values at end of function rmdq_mq_eval:
+  out[0..1] ∈ [0..256]
+     [2..15] ∈ {0; 1; 2; 3327; 3328}
+     [16..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  e ∈ {2}
+  j ∈ {4}
+[eva:final-states] Values at end of function rmdq_norm_inf:
+  m ∈ [0..1664]
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_ntt_fwd:
+  a[0..19] ∈ [0..3328]
+   [20..127] ∈ [0..3328] or UNINITIALIZED
+   [128..130] ∈ [0..3328]
+   [131..255] ∈ [0..3328] or UNINITIALIZED
+  len ∈ {1}
+  start ∈ [256..508],0%4
+  j ∈ [2..2147483647]
+  k ∈ [2..2147483647]
+  tmp[0..2] ∈ [0..3328]
+     [3..127] ∈ [0..3328] or UNINITIALIZED
+     [128..130] ∈ [0..3328]
+     [131..255] ∈ [0..3328] or UNINITIALIZED
+  ntt_ws[0..763] ∈ [0..3328]
+        [764..4095] ∈ {0}
+        [4096..4351] ∈ [0..3328]
+        [4352..6143] ∈ {0}
+[eva:final-states] Values at end of function rmdq_ntt_inv:
+  a[0..255] ∈ [0..3328]
+  lens[0] ∈ {128}
+      [1] ∈ {64}
+      [2] ∈ {32}
+      [3] ∈ {16}
+      [4] ∈ {8}
+      [5] ∈ {4}
+      [6] ∈ {2}
+  starts[0] ∈ {1}
+        [1] ∈ {2}
+        [2] ∈ {4}
+        [3] ∈ {8}
+        [4] ∈ {16}
+        [5] ∈ {32}
+        [6] ∈ {64}
+  li ∈ {-1}
+  len ∈ {128}
+  L ∈ {1}
+  k ∈ {256}
+  ntt_ws[0..763] ∈ [0..3328]
+        [764..4095] ∈ {0}
+        [4096..4607] ∈ [0..3328]
+        [4608..5119] ∈ {0}
+        [5120..5631] ∈ [0..3328]
+        [5632..6143] ∈ {0}
+[eva:final-states] Values at end of function rmdq_mat_vec_mul_ahat:
+  out[0..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  ntt_ws[0..763] ∈ [0..3328]
+        [764..4095] ∈ {0}
+        [4096..4607] ∈ [0..3328]
+        [4608..5119] ∈ {0}
+        [5120..5631] ∈ [0..3328]
+        [5632..6143] ∈ {0}
+[eva:final-states] Values at end of function rmdq_pack:
+  packed[0..19] ∈ [--..--]
+        [20] ∈ [0..208]
+        [21..22] ∈ [--..--]
+        [23] ∈ [0..208]
+        [24..511] ∈ UNINITIALIZED
+  acc ∈ {0}
+  accbits ∈ {0}
+  oi ∈ {8; 20; 24}
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_poly_add:
+  out[0..15] ∈ [0..3328]
+     [16..255] ∈ UNINITIALIZED
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_poly_mul:
+  out[0..15] ∈ [0..3328]
+     [16..255] ∈ UNINITIALIZED
+  tmp[0..30] ∈ [0..3328]
+     [31] ∈ {0}
+     [32..511] ∈ UNINITIALIZED
+  i ∈ {32}
+  j ∈ {16} or UNINITIALIZED
+[eva:final-states] Values at end of function rmdq_poly_mul_ct:
+  out[0..15] ∈ [0..3328]
+     [16..255] ∈ UNINITIALIZED
+  k ∈ {16}
+  j ∈ {16}
+[eva:final-states] Values at end of function rmdq_poly_mul_ntt:
+  out[0..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  ntt_ws[0..763] ∈ [0..3328]
+        [764..6143] ∈ {0}
+[eva:final-states] Values at end of function rmdq_poly_mul_stream:
+  out[0..15] ∈ [0..3328]
+     [16..255] ∈ UNINITIALIZED
+  k ∈ {16}
+  j ∈ {16}
+[eva:final-states] Values at end of function rmdq_poly_scalar_mul:
+  out[0..15] ∈ [0..3328]
+     [16..255] ∈ UNINITIALIZED
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_poly_sub:
+  out[0..15] ∈ [0..3328]
+     [16..255] ∈ UNINITIALIZED
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_sample_sparse_ct:
+  out[0..15] ∈ {0; 1; 2; 3327; 3328}
+     [16..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  ck[0] ∈ [0..16776960],0%256
+    [1] ∈ [1..16776961],1%256
+    [2] ∈ [2..16776962],2%256
+    [3] ∈ [3..16776963],3%256
+    [4] ∈ [4..16776964],4%256
+    [5] ∈ [5..16776965],5%256
+    [6] ∈ [6..16776966],6%256
+    [7] ∈ [7..16776967],7%256
+    [8] ∈ [8..16776968],8%256
+    [9] ∈ [9..16776969],9%256
+    [10] ∈ [10..16776970],10%256
+    [11] ∈ [11..16776971],11%256
+    [12] ∈ [12..16776972],12%256
+    [13] ∈ [13..16776973],13%256
+    [14] ∈ [14..16776974],14%256
+    [15] ∈ [15..16776975],15%256
+    [16..255] ∈ UNINITIALIZED
+  n2 ∈ {16}
+  p ∈ {16}
+  i ∈ {16}
+[eva:final-states] Values at end of function rmdq_unpack:
+  out[0] ∈ [0..4095]
+     [1] ∈ [0..3343]
+     [2] ∈ [0..4095]
+     [3] ∈ [0..3343]
+     [4] ∈ [0..4095]
+     [5] ∈ [0..3343]
+     [6] ∈ [0..4095]
+     [7] ∈ [0..3343]
+     [8] ∈ [0..4095]
+     [9] ∈ [0..3343]
+     [10] ∈ [0..4095]
+     [11] ∈ [0..3343]
+     [12] ∈ [0..4095]
+     [13] ∈ [0..3343]
+     [14] ∈ [0..4095]
+     [15] ∈ [0..3343]
+     [16..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  acc ∈ {0}
+  accbits ∈ {0}
+  ii ∈ {8; 20; 24}
+  i ∈ {16}
+  mask ∈ {15; 1023; 4095}
+[eva:final-states] Values at end of function rmdq_weight:
+  w ∈ [0..16]
+  i ∈ {16}
+[eva:final-states] Values at end of function store64:
+  shout[0..7] ∈ [--..--]
+       [8..63] ∈ [--..--] or UNINITIALIZED
+  i ∈ {8}
+[eva:final-states] Values at end of function keccak_absorb_squeeze:
+  shout[0..63] ∈ [--..--]
+  out ∈ {{ &shout[64] }}
+  outlen ∈ {0}
+  s[0..24] ∈ [--..--]
+  t[0..31] ∈ [--..--]
+   [32] ∈ {31}
+   [33..134] ∈ {0}
+   [135] ∈ {0; 128}
+   [136..166] ∈ {0} or UNINITIALIZED
+   [167] ∈ {128} or UNINITIALIZED
+   [168..199] ∈ UNINITIALIZED
+  i ∈ {17; 21}
+  j ∈ {64}
+[eva:final-states] Values at end of function rmdq_shake128:
+  shout[0..63] ∈ [--..--]
+[eva:final-states] Values at end of function rmdq_shake256:
+  shout[0..63] ∈ [--..--]
+[eva:final-states] Values at end of function rmdq_ntt_fwd_ct:
+  b[0..207] ∈ [0..3328]
+   [208..255] ∈ [0..3328] or UNINITIALIZED
+  len ∈ {1}
+  start ∈ [256..508],0%4
+  j ∈ [2..2147483647]
+  k ∈ [2..2147483647]
+  tmp_1[0..207] ∈ [0..3328]
+       [208..255] ∈ [0..3328] or UNINITIALIZED
+  tmp_2[0..207] ∈ [0..3328]
+       [208..255] ∈ [0..3328] or UNINITIALIZED
+  ntt_ws[0..1023] ∈ [0..3328]
+        [1024..4095] ∈ {0}
+        [4096..4607] ∈ [0..3328]
+        [4608..5119] ∈ {0}
+        [5120..5631] ∈ [0..3328]
+        [5632..6143] ∈ {0}
+[eva:final-states] Values at end of function rmdq_ntt_inv_ct:
+  b[0..255] ∈ [0..3328]
+  lens[0] ∈ {128}
+      [1] ∈ {64}
+      [2] ∈ {32}
+      [3] ∈ {16}
+      [4] ∈ {8}
+      [5] ∈ {4}
+      [6] ∈ {2}
+  starts[0] ∈ {1}
+        [1] ∈ {2}
+        [2] ∈ {4}
+        [3] ∈ {8}
+        [4] ∈ {16}
+        [5] ∈ {32}
+        [6] ∈ {64}
+  li ∈ {-1}
+  len ∈ {128}
+  L ∈ {1}
+  k ∈ {256}
+  ntt_ws[0..1023] ∈ [0..3328]
+        [1024..4095] ∈ {0}
+        [4096..4607] ∈ [0..3328]
+        [4608..5119] ∈ {0}
+        [5120..5631] ∈ [0..3328]
+        [5632..6143] ∈ {0}
+[eva:final-states] Values at end of function rmdq_mat_vec_mul_ntt_ct:
+  out[0..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  ntt_ws[0..1023] ∈ [0..3328]
+        [1024..4095] ∈ {0}
+        [4096..4607] ∈ [0..3328]
+        [4608..5119] ∈ {0}
+        [5120..5631] ∈ [0..3328]
+        [5632..6143] ∈ {0}
+[eva:final-states] Values at end of function rmdq_poly_mul_ntt_ct:
+  out[0..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  ntt_ws[0..763] ∈ [0..3328]
+        [764..6143] ∈ {0}
+[eva:final-states] Values at end of function main:
+  Frama_C_entropy_source ∈ [--..--]
+  a[0..255] ∈ [0..3328]
+  b[0..255] ∈ [0..3328]
+  out[0..1] ∈ [0..256]
+     [2..15] ∈ {0; 1; 2; 3327; 3328}
+     [16..19] ∈ [0..3328]
+     [20..255] ∈ [0..3328] or UNINITIALIZED
+  sh[0..19] ∈ [0..3328]
+    [20..236] ∈ [0..3328] or UNINITIALIZED
+    [237..255] ∈ [0..3328]
+    [256..511] ∈ [0..3328] or UNINITIALIZED
+  A[0..19] ∈ [0..3328]
+   [20..511] ∈ [0..3328] or UNINITIALIZED
+  Ahat[0..19] ∈ [0..3328]
+      [20..511] ∈ [0..3328] or UNINITIALIZED
+  buf[0..47] ∈ [--..--]
+     [48..127] ∈ UNINITIALIZED
+  packed[0..19] ∈ [--..--]
+        [20] ∈ [0..208]
+        [21..22] ∈ [--..--]
+        [23] ∈ [0..208]
+        [24..511] ∈ UNINITIALIZED
+  shin[0..31] ∈ [--..--]
+  shout[0..63] ∈ [--..--]
+  p.n ∈ {256}
+   .q ∈ {3329}
+   {.k; .eta} ∈ {2}
+   .w ∈ {4}
+   .eta_e ∈ {2}
+   .t ∈ {0}
+  i ∈ {24}
+  r ∈ {8}
+  ntt_ws[0..1023] ∈ [0..3328]
+        [1024..4095] ∈ {0}
+        [4096..4607] ∈ [0..3328]
+        [4608..5119] ∈ {0}
+        [5120..5631] ∈ [0..3328]
+        [5632..6143] ∈ {0}
+  __retres ∈ {0}
+[eva:summary] ====== ANALYSIS SUMMARY ======
+  ----------------------------------------------------------------------------
+  38 functions analyzed (out of 45): 84% coverage.
+  In these functions, 1172 statements reached (out of 1286): 91% coverage.
+  ----------------------------------------------------------------------------
+  Some errors and warnings have been raised during the analysis:
+    by the Eva analyzer:      0 errors    3 warnings
+    by the Frama-C kernel:    0 errors    0 warnings
+  ----------------------------------------------------------------------------
+  88 alarms generated by the analysis:
+      57 accesses to uninitialized left-values
+      23 invalid memory accesses
+       6 integer overflows
+       2 accesses out of bounds index
+  ----------------------------------------------------------------------------
+  Evaluation of the logical properties reached by the analysis:
+    Assertions        6 valid     2 unknown     0 invalid      8 total
+    Preconditions    68 valid     0 unknown     0 invalid     68 total
+  97% of the logical properties reached have been proven.
+  ----------------------------------------------------------------------------
