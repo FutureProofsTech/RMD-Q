@@ -218,6 +218,16 @@ void rmdq_ntt_inv(int *a) {
         a[k] = barrett_u32((unsigned long)a[k] * (unsigned long)RMDQ_NINV128);
 }
 
+/* Production-config canonicality contract; toy fallback out of scope
+ * (dead under the precondition). */
+/*@ requires n == 256 && q == Q;
+    requires \valid_read(a + (0 .. 255)) && \valid_read(b + (0 .. 255));
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= b[i] < Q;
+    requires \valid(out + (0 .. 255));
+    assigns out[0..255], ntt_ws[0..511];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= out[i] < Q;
+*/
 void rmdq_poly_mul_ntt(const int *a, const int *b, int *out, int n, int q) {
     if (n != 256 || q != Q) {
         /* fallback: schoolbook stream (toy params) */
@@ -240,9 +250,21 @@ void rmdq_poly_mul_ntt(const int *a, const int *b, int *out, int n, int q) {
     {
         int *fa = WS_FA, *fb = WS_FB;
         int i;
+        /*@ loop invariant pm_in_a: \forall integer t; 0 <= t < 256 ==> fa[t] == a[t];
+            loop invariant pm_in_b: \forall integer t; 0 <= t < 256 ==> fb[t] == b[t];
+            loop invariant pm_ca: \forall integer t; 0 <= t < 256 ==> 0 <= fa[t] < Q;
+            loop invariant pm_cb: \forall integer t; 0 <= t < 256 ==> 0 <= fb[t] < Q;
+            loop assigns i, ntt_ws[0..511];
+            loop variant 256 - i;
+        */
         for (i = 0; i < 256; i++) { fa[i] = a[i]; fb[i] = b[i]; }
         rmdq_ntt_fwd(fa);
         rmdq_ntt_fwd(fb);
+        /*@ loop invariant pm_fa: \forall integer t; 0 <= t < 256 ==> 0 <= fa[t] < Q;
+            loop invariant pm_fb: \forall integer t; 0 <= t < 256 ==> 0 <= fb[t] < Q;
+            loop assigns i, ntt_ws[0..255];
+            loop variant 128 - i;
+        */
         for (i = 0; i < 128; i++) {
             int a0 = fa[2*i], a1 = fa[2*i+1];
             int b0 = fb[2*i], b1 = fb[2*i+1];
@@ -253,6 +275,12 @@ void rmdq_poly_mul_ntt(const int *a, const int *b, int *out, int n, int q) {
             fa[2*i+1] = (int)(c1 % Q < 0 ? c1 % Q + Q : c1 % Q);
         }
         rmdq_ntt_inv(fa);
+        /*@ loop invariant pm_out: \forall integer t; 0 <= t < i ==> out[t] == fa[t];
+            loop invariant pm_oc: \forall integer t; 0 <= t < i ==> 0 <= out[t] < Q;
+            loop invariant pm_fc: \forall integer t; 0 <= t < 256 ==> 0 <= fa[t] < Q;
+            loop assigns i, out[0..255];
+            loop variant 256 - i;
+        */
         for (i = 0; i < 256; i++) out[i] = fa[i];
     }
 }
@@ -540,6 +568,19 @@ void rmdq_ntt_inv_ct(int *a) {
         a[k] = barrett_u32((unsigned long)a[k] * (unsigned long)RMDQ_NINV128);
 }
 
+/* Production-config (n==256, q==Q) canonicality contract. The toy-params
+ * fallback (n!=256 or q!=Q -> rmdq_poly_mul_ct) is out of scope here and
+ * covered by the selftest/KATs; under the precondition it is dead code.
+ * Value claims ride on the composed all-inputs pieces (fwd/inv canonicality,
+ * basemul chain, probe matrix identity); see docs/results/formal-core.md. */
+/*@ requires n == 256 && q == Q;
+    requires \valid_read(a + (0 .. 255)) && \valid_read(b + (0 .. 255));
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= b[i] < Q;
+    requires \valid(out + (0 .. 255));
+    assigns out[0..255], ntt_ws[0..511];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= out[i] < Q;
+*/
 void rmdq_poly_mul_ntt_ct(const int *a, const int *b, int *out, int n, int q) {
     if (n != 256 || q != Q) {
         rmdq_poly_mul_ct(a, b, out, n, q);
@@ -548,9 +589,21 @@ void rmdq_poly_mul_ntt_ct(const int *a, const int *b, int *out, int n, int q) {
     {
         int *fa = WS_FA, *fb = WS_FB;
         int i;
+        /*@ loop invariant pm_in_a: \forall integer t; 0 <= t < 256 ==> fa[t] == a[t];
+            loop invariant pm_in_b: \forall integer t; 0 <= t < 256 ==> fb[t] == b[t];
+            loop invariant pm_ca: \forall integer t; 0 <= t < 256 ==> 0 <= fa[t] < Q;
+            loop invariant pm_cb: \forall integer t; 0 <= t < 256 ==> 0 <= fb[t] < Q;
+            loop assigns i, ntt_ws[0..511];
+            loop variant 256 - i;
+        */
         for (i = 0; i < 256; i++) { fa[i] = a[i]; fb[i] = b[i]; }
         rmdq_ntt_fwd_ct(fa);
         rmdq_ntt_fwd_ct(fb);
+        /*@ loop invariant pm_fa: \forall integer t; 0 <= t < 256 ==> 0 <= fa[t] < Q;
+            loop invariant pm_fb: \forall integer t; 0 <= t < 256 ==> 0 <= fb[t] < Q;
+            loop assigns i, ntt_ws[0..255];
+            loop variant 128 - i;
+        */
         for (i = 0; i < 128; i++) {
             int p1 = barrett_u32((unsigned long)fa[2*i] * (unsigned long)fb[2*i]);
             int p2 = barrett_u32((unsigned long)fa[2*i+1] * (unsigned long)fb[2*i+1]);
@@ -563,12 +616,32 @@ void rmdq_poly_mul_ntt_ct(const int *a, const int *b, int *out, int n, int q) {
             fa[2*i+1] = sub_q_masked(c1);
         }
         rmdq_ntt_inv_ct(fa);
+        /*@ loop invariant pm_out: \forall integer t; 0 <= t < i ==> out[t] == fa[t];
+            loop invariant pm_oc: \forall integer t; 0 <= t < i ==> 0 <= out[t] < Q;
+            loop invariant pm_fc: \forall integer t; 0 <= t < 256 ==> 0 <= fa[t] < Q;
+            loop assigns i, out[0..255];
+            loop variant 256 - i;
+        */
         for (i = 0; i < 256; i++) out[i] = fa[i];
     }
 }
 
 /* Mat-vec via NTT, constant-time shape: CT transforms, Barrett basemul,
- * masked accumulation (acc invariant [0,Q)). Falls back to schoolbook CT. */
+ * masked accumulation (acc invariant [0,Q)). Falls back to schoolbook CT.
+ * Production-config canonicality contract; the schoolbook fallback is dead
+ * under the precondition (toy params only, covered by the KATs). The value
+ * claim out == A x s mod q composes from the all-inputs pieces (CT fwd/inv
+ * canonicality, basemul chain, accumulate, probe matrix identity). */
+/*@ requires \valid_read(p);
+    requires p->n == 256 && p->q == Q && 1 <= p->k <= RMDQ_MAXK;
+    requires \valid_read(A + (0 .. (p->k * p->k) * 256 - 1));
+    requires \valid_read(s + (0 .. p->k * 256 - 1));
+    requires \valid(out + (0 .. p->k * 256 - 1));
+    requires \forall integer i; 0 <= i < (p->k * p->k) * 256 ==> 0 <= A[i] < Q;
+    requires \forall integer i; 0 <= i < p->k * 256 ==> 0 <= s[i] < Q;
+    assigns out[0 .. p->k * 256 - 1], ntt_ws[0 .. 6143];
+    ensures \forall integer i; 0 <= i < p->k * 256 ==> 0 <= out[i] < Q;
+*/
 void rmdq_mat_vec_mul_ntt_ct(const int *A, const int *s, int *out, const rmdq_params *p) {
     if (p->n != 256 || p->q != Q || p->k > RMDQ_MAXK) {
         int i, j, t;
@@ -602,24 +675,87 @@ void rmdq_mat_vec_mul_ntt_ct(const int *A, const int *s, int *out, const rmdq_pa
     {
         int *Ahat = WS_AHAT, *shat = WS_SHAT, *ohat = WS_OHAT;
         int i, j, t;
+        /*@ loop invariant ah_i: \forall integer tt; 0 <= tt < (i * p->k) * 256
+                                 ==> 0 <= Ahat[tt] < Q;
+            loop invariant ah_i_rng: 0 <= i <= p->k;
+            loop assigns i, j, t, ntt_ws[0 .. 4095];
+            loop variant p->k - i;
+        */
         for (i = 0; i < p->k; i++)
+            /*@ loop invariant ah_j: \forall integer tt; 0 <= tt < ((i * p->k) + j) * 256
+                                     ==> 0 <= Ahat[tt] < Q;
+                loop invariant ah_j_rng: 0 <= j <= p->k;
+                loop assigns j, t, ntt_ws[0 .. 4095];
+                loop variant p->k - j;
+            */
             for (j = 0; j < p->k; j++) {
                 int tmp[256];
+                /*@ loop invariant tmp_in: \forall integer tt; 0 <= tt < t
+                                           ==> tmp[tt] == A[(i * p->k + j) * 256 + tt];
+                    loop invariant tmp_can: \forall integer tt; 0 <= tt < t ==> 0 <= tmp[tt] < Q;
+                    loop assigns t, tmp[0..255];
+                    loop variant 256 - t;
+                */
                 for (t = 0; t < 256; t++) tmp[t] = A[(i * p->k + j) * 256 + t];
                 rmdq_ntt_fwd_ct(tmp);
+                /*@ loop invariant cp: \forall integer tt; 0 <= tt < t
+                                       ==> Ahat[(i * p->k + j) * 256 + tt] == tmp[tt];
+                    loop invariant cp_can: \forall integer tt; 0 <= tt < t
+                                           ==> 0 <= Ahat[(i * p->k + j) * 256 + tt] < Q;
+                    loop invariant cp_tmp: \forall integer tt; 0 <= tt < 256 ==> 0 <= tmp[tt] < Q;
+                    loop assigns t, ntt_ws[0 .. 4095];
+                    loop variant 256 - t;
+                */
                 for (t = 0; t < 256; t++) Ahat[(i * p->k + j) * 256 + t] = tmp[t];
             }
+        /*@ loop invariant sh: \forall integer tt; 0 <= tt < j * 256 ==> 0 <= shat[tt] < Q;
+            loop invariant sh_rng: 0 <= j <= p->k;
+            loop assigns j, t, ntt_ws[4096 .. 5119];
+            loop variant p->k - j;
+        */
         for (j = 0; j < p->k; j++) {
             int tmp[256];
+            /*@ loop invariant tmp_in2: \forall integer tt; 0 <= tt < t
+                                        ==> tmp[tt] == s[j * 256 + tt];
+                loop invariant tmp_can2: \forall integer tt; 0 <= tt < t ==> 0 <= tmp[tt] < Q;
+                loop assigns t, tmp[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) tmp[t] = s[j * 256 + t];
             rmdq_ntt_fwd_ct(tmp);
+            /*@ loop invariant cp2: \forall integer tt; 0 <= tt < t
+                                    ==> shat[j * 256 + tt] == tmp[tt];
+                loop invariant cp2_can: \forall integer tt; 0 <= tt < t
+                                        ==> 0 <= shat[j * 256 + tt] < Q;
+                loop invariant cp2_tmp: \forall integer tt; 0 <= tt < 256 ==> 0 <= tmp[tt] < Q;
+                loop assigns t, ntt_ws[4096 .. 5119];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) shat[j * 256 + t] = tmp[t];
         }
+        /*@ loop invariant oc_i: \forall integer tt; 0 <= tt < i * 256 ==> 0 <= out[tt] < Q;
+            loop invariant oc_i_rng: 0 <= i <= p->k;
+            loop assigns i, j, t, ntt_ws[5120 .. 6143], out[0 .. p->k * 256 - 1];
+            loop variant p->k - i;
+        */
         for (i = 0; i < p->k; i++) {
             int acc[256];
+            /*@ loop invariant ai: \forall integer tt; 0 <= tt < t ==> acc[tt] == 0;
+                loop invariant ai_can: \forall integer tt; 0 <= tt < t ==> 0 <= acc[tt] < Q;
+                loop assigns t, acc[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) acc[t] = 0;
+            /*@ loop invariant aj_can: \forall integer tt; 0 <= tt < 256 ==> 0 <= acc[tt] < Q;
+                loop assigns j, acc[0..255];
+                loop variant p->k - j;
+            */
             for (j = 0; j < p->k; j++) {
                 int k2;
+                /*@ loop invariant ak: \forall integer tt; 0 <= tt < 256 ==> 0 <= acc[tt] < Q;
+                    loop assigns k2, acc[0..255];
+                    loop variant 128 - k2;
+                */
                 for (k2 = 0; k2 < 128; k2++) {
                     int a0 = Ahat[(i * p->k + j) * 256 + 2 * k2];
                     int a1 = Ahat[(i * p->k + j) * 256 + 2 * k2 + 1];
@@ -636,15 +772,44 @@ void rmdq_mat_vec_mul_ntt_ct(const int *A, const int *s, int *out, const rmdq_pa
                     acc[2 * k2 + 1] = sub_q_masked(acc[2 * k2 + 1] + c1);
                 }
             }
+            /*@ loop invariant ocp: \forall integer tt; 0 <= tt < t
+                                    ==> ohat[i * 256 + tt] == acc[tt];
+                loop invariant ocp_can: \forall integer tt; 0 <= tt < t
+                                        ==> 0 <= ohat[i * 256 + tt] < Q;
+                loop invariant ocp_acc: \forall integer tt; 0 <= tt < 256 ==> 0 <= acc[tt] < Q;
+                loop assigns t, ntt_ws[5120 .. 6143];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) ohat[i * 256 + t] = acc[t];
             rmdq_ntt_inv_ct(ohat + i * 256);
+            /*@ loop invariant oo: \forall integer tt; 0 <= tt < t
+                                   ==> out[i * 256 + tt] == ohat[i * 256 + tt];
+                loop invariant oo_can: \forall integer tt; 0 <= tt < t
+                                       ==> 0 <= out[i * 256 + tt] < Q;
+                loop invariant oo_oh: \forall integer tt; 0 <= tt < 256
+                                      ==> 0 <= ohat[i * 256 + tt] < Q;
+                loop assigns t, out[0 .. p->k * 256 - 1];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) out[i * 256 + t] = ohat[i * 256 + t];
         }
     }
 }
 
 /* Mat-vec via NTT: transform each A entry and s entry once, pointwise * accumulate in NTT domain, single inverse per output row. Falls back to
- * streaming schoolbook unless q==3329 && n==256. */
+ * streaming schoolbook unless q==3329 && n==256.
+ * Production-config canonicality contract; fallback dead under the
+ * precondition (toy params only). Value composition as for the CT twin. */
+/*@ requires \valid_read(p);
+    requires p->n == 256 && p->q == Q && 1 <= p->k <= RMDQ_MAXK;
+    requires \valid_read(A + (0 .. (p->k * p->k) * 256 - 1));
+    requires \valid_read(s + (0 .. p->k * 256 - 1));
+    requires \valid(out + (0 .. p->k * 256 - 1));
+    requires \forall integer i; 0 <= i < (p->k * p->k) * 256 ==> 0 <= A[i] < Q;
+    requires \forall integer i; 0 <= i < p->k * 256 ==> 0 <= s[i] < Q;
+    assigns out[0 .. p->k * 256 - 1], ntt_ws[0 .. 6143];
+    ensures \forall integer i; 0 <= i < p->k * 256 ==> 0 <= out[i] < Q;
+*/
 void rmdq_mat_vec_mul_ntt(const int *A, const int *s, int *out, const rmdq_params *p) {
     if (p->n != 256 || p->q != Q || p->k > RMDQ_MAXK) {
         rmdq_mat_vec_mul_stream(A, s, out, p);
@@ -653,22 +818,81 @@ void rmdq_mat_vec_mul_ntt(const int *A, const int *s, int *out, const rmdq_param
     {
         int *Ahat = WS_AHAT, *shat = WS_SHAT, *ohat = WS_OHAT;
         int i, j, t;
+        /*@ loop invariant ah_i: \forall integer tt; 0 <= tt < (i * p->k) * 256
+                                 ==> 0 <= Ahat[tt] < Q;
+            loop invariant ah_i_rng: 0 <= i <= p->k;
+            loop assigns i, j, t, ntt_ws[0 .. 4095];
+            loop variant p->k - i;
+        */
         for (i = 0; i < p->k; i++)
+            /*@ loop invariant ah_j: \forall integer tt; 0 <= tt < ((i * p->k) + j) * 256
+                                     ==> 0 <= Ahat[tt] < Q;
+                loop invariant ah_j_rng: 0 <= j <= p->k;
+                loop assigns j, t, ntt_ws[0 .. 4095];
+                loop variant p->k - j;
+            */
             for (j = 0; j < p->k; j++) {
                 int tmp[256];
+                /*@ loop invariant tmp_in: \forall integer tt; 0 <= tt < t
+                                           ==> tmp[tt] == A[(i * p->k + j) * 256 + tt];
+                    loop invariant tmp_can: \forall integer tt; 0 <= tt < t ==> 0 <= tmp[tt] < Q;
+                    loop assigns t, tmp[0..255];
+                    loop variant 256 - t;
+                */
                 for (t = 0; t < 256; t++) tmp[t] = A[(i * p->k + j) * 256 + t];
                 rmdq_ntt_fwd(tmp);
+                /*@ loop invariant cp: \forall integer tt; 0 <= tt < t
+                                       ==> Ahat[(i * p->k + j) * 256 + tt] == tmp[tt];
+                    loop invariant cp_can: \forall integer tt; 0 <= tt < t
+                                           ==> 0 <= Ahat[(i * p->k + j) * 256 + tt] < Q;
+                    loop invariant cp_tmp: \forall integer tt; 0 <= tt < 256 ==> 0 <= tmp[tt] < Q;
+                    loop assigns t, ntt_ws[0 .. 4095];
+                    loop variant 256 - t;
+                */
                 for (t = 0; t < 256; t++) Ahat[(i * p->k + j) * 256 + t] = tmp[t];
             }
+        /*@ loop invariant sh: \forall integer tt; 0 <= tt < j * 256 ==> 0 <= shat[tt] < Q;
+            loop invariant sh_rng: 0 <= j <= p->k;
+            loop assigns j, t, ntt_ws[4096 .. 5119];
+            loop variant p->k - j;
+        */
         for (j = 0; j < p->k; j++) {
             int tmp[256];
+            /*@ loop invariant tmp_in2: \forall integer tt; 0 <= tt < t
+                                        ==> tmp[tt] == s[j * 256 + tt];
+                loop invariant tmp_can2: \forall integer tt; 0 <= tt < t ==> 0 <= tmp[tt] < Q;
+                loop assigns t, tmp[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) tmp[t] = s[j * 256 + t];
             rmdq_ntt_fwd(tmp);
+            /*@ loop invariant cp2: \forall integer tt; 0 <= tt < t
+                                    ==> shat[j * 256 + tt] == tmp[tt];
+                loop invariant cp2_can: \forall integer tt; 0 <= tt < t
+                                        ==> 0 <= shat[j * 256 + tt] < Q;
+                loop invariant cp2_tmp: \forall integer tt; 0 <= tt < 256 ==> 0 <= tmp[tt] < Q;
+                loop assigns t, ntt_ws[4096 .. 5119];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) shat[j * 256 + t] = tmp[t];
         }
+        /*@ loop invariant oc_i: \forall integer tt; 0 <= tt < i * 256 ==> 0 <= out[tt] < Q;
+            loop invariant oc_i_rng: 0 <= i <= p->k;
+            loop assigns i, j, t, ntt_ws[5120 .. 6143], out[0 .. p->k * 256 - 1];
+            loop variant p->k - i;
+        */
         for (i = 0; i < p->k; i++) {
             int acc[256];
+            /*@ loop invariant ai: \forall integer tt; 0 <= tt < t ==> acc[tt] == 0;
+                loop invariant ai_can: \forall integer tt; 0 <= tt < t ==> 0 <= acc[tt] < Q;
+                loop assigns t, acc[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) acc[t] = 0;
+            /*@ loop invariant aj_sig: \forall integer tt; 0 <= tt < 256 ==> -Q < acc[tt] < Q;
+                loop assigns j, acc[0..255];
+                loop variant p->k - j;
+            */
             for (j = 0; j < p->k; j++) {
                 int k2;
                 /* pointwise accumulation must respect pair structure:
@@ -676,6 +900,10 @@ void rmdq_mat_vec_mul_ntt(const int *A, const int *s, int *out, const rmdq_param
                  * Correct approach: accumulate per-pair linear combinations
                  * in the CRT domain: out_hat[pair] = sum_j Ahat*MUL shat
                  * where MUL is basemul mod (X^2-Z). */
+                /*@ loop invariant ak_sig: \forall integer tt; 0 <= tt < 256 ==> -Q < acc[tt] < Q;
+                    loop assigns k2, acc[0..255];
+                    loop variant 128 - k2;
+                */
                 for (k2 = 0; k2 < 128; k2++) {
                     int a0 = Ahat[(i * p->k + j) * 256 + 2 * k2];
                     int a1 = Ahat[(i * p->k + j) * 256 + 2 * k2 + 1];
@@ -691,22 +919,68 @@ void rmdq_mat_vec_mul_ntt(const int *A, const int *s, int *out, const rmdq_param
                 }
             }
             /* normalize acc to [0,Q) then inverse */
+            /*@ loop invariant nz: \forall integer tt; 0 <= tt < t ==> 0 <= acc[tt] < Q;
+                loop invariant nz_sig: \forall integer tt; t <= tt < 256 ==> -Q < acc[tt] < Q;
+                loop assigns t, acc[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) { acc[t] %= Q; if (acc[t] < 0) acc[t] += Q; }
+            /*@ loop invariant ocp: \forall integer tt; 0 <= tt < t
+                                    ==> ohat[i * 256 + tt] == acc[tt];
+                loop invariant ocp_can: \forall integer tt; 0 <= tt < t
+                                        ==> 0 <= ohat[i * 256 + tt] < Q;
+                loop invariant ocp_acc: \forall integer tt; 0 <= tt < 256 ==> 0 <= acc[tt] < Q;
+                loop assigns t, ntt_ws[5120 .. 6143];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) ohat[i * 256 + t] = acc[t];
             rmdq_ntt_inv(ohat + i * 256);
+            /*@ loop invariant oo: \forall integer tt; 0 <= tt < t
+                                   ==> out[i * 256 + tt] == ohat[i * 256 + tt];
+                loop invariant oo_can: \forall integer tt; 0 <= tt < t
+                                       ==> 0 <= out[i * 256 + tt] < Q;
+                loop invariant oo_oh: \forall integer tt; 0 <= tt < 256
+                                      ==> 0 <= ohat[i * 256 + tt] < Q;
+                loop assigns t, out[0 .. p->k * 256 - 1];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) out[i * 256 + t] = ohat[i * 256 + t];
         }
     }
 }
 
+/*@ requires \valid(a + (0 .. count * 256 - 1));
+    requires 0 <= count;
+    requires \forall integer i; 0 <= i < count * 256 ==> 0 <= a[i] < Q;
+    assigns a[0 .. count * 256 - 1];
+    ensures \forall integer i; 0 <= i < count * 256 ==> 0 <= a[i] < Q;
+*/
 void rmdq_ntt_batch_fwd(int *a, int count) {
     int c;
+    /*@ loop invariant bf_can: \forall integer i; 0 <= i < count * 256 ==> 0 <= a[i] < Q;
+        loop invariant bf_rng: 0 <= c <= count;
+        loop assigns c, a[0 .. count * 256 - 1];
+        loop variant count - c;
+    */
     for (c = 0; c < count; c++)
         rmdq_ntt_fwd(a + c * 256);
 }
 
 /* Ahat-precomputed mat-vec: caller transforms A once (batch_fwd over k*k
- * polys) and reuses across ops (multi-encaps sessions, re-encrypt checks). */
+ * polys) and reuses across ops (multi-encaps sessions, re-encrypt checks).
+ * Production-config canonicality contract; Ahat must be the output of
+ * rmdq_ntt_batch_fwd (canonical NTT-domain entries); fallback dead under
+ * the precondition. Value composition as for the other matvec twins. */
+/*@ requires \valid_read(p);
+    requires p->n == 256 && p->q == Q && 1 <= p->k <= RMDQ_MAXK;
+    requires \valid_read(Ahat + (0 .. (p->k * p->k) * 256 - 1));
+    requires \valid_read(s + (0 .. p->k * 256 - 1));
+    requires \valid(out + (0 .. p->k * 256 - 1));
+    requires \forall integer i; 0 <= i < (p->k * p->k) * 256 ==> 0 <= Ahat[i] < Q;
+    requires \forall integer i; 0 <= i < p->k * 256 ==> 0 <= s[i] < Q;
+    assigns out[0 .. p->k * 256 - 1], ntt_ws[4096 .. 6143];
+    ensures \forall integer i; 0 <= i < p->k * 256 ==> 0 <= out[i] < Q;
+*/
 void rmdq_mat_vec_mul_ahat(const int *Ahat, const int *s, int *out, const rmdq_params *p) {
     if (p->n != 256 || p->q != Q || p->k > RMDQ_MAXK) {
         rmdq_mat_vec_mul_stream(Ahat, s, out, p);
@@ -715,17 +989,54 @@ void rmdq_mat_vec_mul_ahat(const int *Ahat, const int *s, int *out, const rmdq_p
     {
         int *shat = WS_SHAT, *ohat = WS_OHAT;
         int i, j, t;
+        /*@ loop invariant sh: \forall integer tt; 0 <= tt < j * 256 ==> 0 <= shat[tt] < Q;
+            loop invariant sh_rng: 0 <= j <= p->k;
+            loop assigns j, t, ntt_ws[4096 .. 5119];
+            loop variant p->k - j;
+        */
         for (j = 0; j < p->k; j++) {
             int tmp[256];
+            /*@ loop invariant tmp_in2: \forall integer tt; 0 <= tt < t
+                                        ==> tmp[tt] == s[j * 256 + tt];
+                loop invariant tmp_can2: \forall integer tt; 0 <= tt < t ==> 0 <= tmp[tt] < Q;
+                loop assigns t, tmp[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) tmp[t] = s[j * 256 + t];
             rmdq_ntt_fwd(tmp);
+            /*@ loop invariant cp2: \forall integer tt; 0 <= tt < t
+                                    ==> shat[j * 256 + tt] == tmp[tt];
+                loop invariant cp2_can: \forall integer tt; 0 <= tt < t
+                                        ==> 0 <= shat[j * 256 + tt] < Q;
+                loop invariant cp2_tmp: \forall integer tt; 0 <= tt < 256 ==> 0 <= tmp[tt] < Q;
+                loop assigns t, ntt_ws[4096 .. 5119];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) shat[j * 256 + t] = tmp[t];
         }
+        /*@ loop invariant oc_i: \forall integer tt; 0 <= tt < i * 256 ==> 0 <= out[tt] < Q;
+            loop invariant oc_i_rng: 0 <= i <= p->k;
+            loop assigns i, j, t, ntt_ws[5120 .. 6143], out[0 .. p->k * 256 - 1];
+            loop variant p->k - i;
+        */
         for (i = 0; i < p->k; i++) {
             int acc[256];
+            /*@ loop invariant ai: \forall integer tt; 0 <= tt < t ==> acc[tt] == 0;
+                loop invariant ai_can: \forall integer tt; 0 <= tt < t ==> 0 <= acc[tt] < Q;
+                loop assigns t, acc[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) acc[t] = 0;
+            /*@ loop invariant aj_sig: \forall integer tt; 0 <= tt < 256 ==> -Q < acc[tt] < Q;
+                loop assigns j, acc[0..255];
+                loop variant p->k - j;
+            */
             for (j = 0; j < p->k; j++) {
                 int k2;
+                /*@ loop invariant ak_sig: \forall integer tt; 0 <= tt < 256 ==> -Q < acc[tt] < Q;
+                    loop assigns k2, acc[0..255];
+                    loop variant 128 - k2;
+                */
                 for (k2 = 0; k2 < 128; k2++) {
                     int a0 = Ahat[(i * p->k + j) * 256 + 2 * k2];
                     int a1 = Ahat[(i * p->k + j) * 256 + 2 * k2 + 1];
@@ -740,9 +1051,31 @@ void rmdq_mat_vec_mul_ahat(const int *Ahat, const int *s, int *out, const rmdq_p
                     acc[2 * k2 + 1] = (int)(e1 % Q);
                 }
             }
+            /*@ loop invariant nz: \forall integer tt; 0 <= tt < t ==> 0 <= acc[tt] < Q;
+                loop invariant nz_sig: \forall integer tt; t <= tt < 256 ==> -Q < acc[tt] < Q;
+                loop assigns t, acc[0..255];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) { acc[t] %= Q; if (acc[t] < 0) acc[t] += Q; }
+            /*@ loop invariant ocp: \forall integer tt; 0 <= tt < t
+                                    ==> ohat[i * 256 + tt] == acc[tt];
+                loop invariant ocp_can: \forall integer tt; 0 <= tt < t
+                                        ==> 0 <= ohat[i * 256 + tt] < Q;
+                loop invariant ocp_acc: \forall integer tt; 0 <= tt < 256 ==> 0 <= acc[tt] < Q;
+                loop assigns t, ntt_ws[5120 .. 6143];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) ohat[i * 256 + t] = acc[t];
             rmdq_ntt_inv(ohat + i * 256);
+            /*@ loop invariant oo: \forall integer tt; 0 <= tt < t
+                                   ==> out[i * 256 + tt] == ohat[i * 256 + tt];
+                loop invariant oo_can: \forall integer tt; 0 <= tt < t
+                                       ==> 0 <= out[i * 256 + tt] < Q;
+                loop invariant oo_oh: \forall integer tt; 0 <= tt < 256
+                                      ==> 0 <= ohat[i * 256 + tt] < Q;
+                loop assigns t, out[0 .. p->k * 256 - 1];
+                loop variant 256 - t;
+            */
             for (t = 0; t < 256; t++) out[i * 256 + t] = ohat[i * 256 + t];
         }
     }

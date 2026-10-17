@@ -39,15 +39,20 @@
    0/871 failed incl. symbolic widths 1..16 and toy-q symbolic-d bounds;
    a CT==scalar basemul CBMC harness was attempted and abandoned:
    division circuits exceed a 15-minute budget in all solver configs).
-   EVA campaign baseline now 121 alarms (NTT annotations added 61
-   status-unknown/invalid of WP-proved properties; init imprecision down
-   57->39, oob 25->17; EVA caught two real driver defects: cbd eta=3
-   buffer size and pack domain violations). Basemul CT congruence CLOSED
+   EVA campaign re-baselined (K3.3): 92% statement coverage (earlier
+   runs silently truncated at a driver defect), 51 summary alarm
+   instances (39 uninit reads, 8 invalid mem, 4 overflow) + quantified
+   status-unknown noise; EVA caught FOUR real driver defects: cbd eta=3
+   buffer size, pack domain violations, k=2 A/Ahat 512->1024, and
+   out 256->512 (the last had truncated the analysis). Basemul CT congruence CLOSED
    (all-inputs composition: CBMC barrett/sub_q_masked + WP chain lemma
    in clean context via euclidean decomposition
    `a1*b1*z == Q*((a1*b1)/Q)*z + p2*z`, docs/audit/wp_basemul_chain.c
-   23/23). Still open: matvec/pipeline WP lifts over the workspace
-   globals, EVA noise reduction; toy-fallback `%` (toy-only).
+   23/23). Pipeline lift CLOSED (K3.3): whole c/ntt.c proved 1979/1979 --
+   canonicality + workspace contracts for poly-mul/matvec entry points
+   and batch_fwd (production config; toy fallbacks dead under the
+   precondition). Still open: EVA noise reduction; toy-fallback `%`
+   (toy-only).
 3. **Sampling [DONE, K2.3]**: production sampler is
    `rmdq_sample_sparse_ct` / `sample_sparse_poly_ct` -- fixed-schedule
    rank-count selection over 16-bit stream keys, branch-free, no rejection

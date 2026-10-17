@@ -8,6 +8,6 @@
 [wp] Proved goals:   23 / 23
   Terminating:       2
   Unreachable:       2
-  Qed:               7 (3ms-3ms-9ms)
-  Alt-Ergo 2.4.3:    8 (9ms-53ms-259ms)
-  Z3 5.1.0:          4 (12ms-54ms-178ms)
+  Qed:               7 (3ms-3ms-8ms)
+  Alt-Ergo 2.4.3:    8 (6ms-50ms-242ms)
+  Z3 5.1.0:          4 (8ms-54ms-182ms)

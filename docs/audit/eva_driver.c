@@ -26,7 +26,7 @@ static void fill(int *a, int n) { int i; for (i = 0; i < n; i++) a[i] = rint12()
 static void fillc(int *a, int n) { int i; for (i = 0; i < n; i++) a[i] = rcbd(); }
 
 int main(void) {
-    int a[256], b[256], out[256], sh[512], A[512], Ahat[512];
+    int a[256], b[256], out[512], sh[512], A[1024], Ahat[1024]; /* k=2 matvec rides 512-wide out */
     unsigned char buf[128], packed[512], shin[32], shout[64];
     rmdq_params p;
     int i, r;
@@ -58,11 +58,11 @@ int main(void) {
     rmdq_poly_mul_ntt(a, b, out, 256, 3329);
     rmdq_poly_mul_ntt_ct(a, b, out, 256, 3329);
 
-    /* matrix-vector (schoolbook + NTT twins) */
-    fill(A, 512); fill(sh, 512);
+    /* matrix-vector (schoolbook + NTT twins); k=2: A is k*k polys = 1024 */
+    fill(A, 1024); fill(sh, 512);
     rmdq_mat_vec_mul_stream(A, sh, out, &p);
     rmdq_mat_vec_mul_ct(A, sh, out, &p);
-    fill(Ahat, 512);
+    fill(Ahat, 1024);
     rmdq_mat_vec_mul_ahat(Ahat, sh, out, &p);
     rmdq_mat_vec_mul_ntt_ct(Ahat, sh, out, &p);
 

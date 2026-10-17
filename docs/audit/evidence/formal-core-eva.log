@@ -563,397 +563,409 @@
 [eva:alarm] /home/workstation/Documents/try/docs/audit/eva_driver.c:56: Warning: 
   function rmdq_ntt_fwd_ct: precondition ∀ ℤ i;
                                            0 ≤ i < 256 ⇒ 0 ≤ *(a + i) < 3329 got status unknown.
-[eva:alarm] ntt.c:327: Warning: loop invariant got status unknown.
-[eva:alarm] ntt.c:335: Warning: loop invariant got status unknown.
-[eva:alarm] ntt.c:346: Warning: loop invariant 'uj2' got status unknown.
-[eva:loop-unroll:auto] ntt.c:350: Automatic loop unrolling.
-[eva:alarm] ntt.c:353: Warning: 
+[eva:alarm] ntt.c:355: Warning: loop invariant got status unknown.
+[eva:alarm] ntt.c:363: Warning: loop invariant got status unknown.
+[eva:alarm] ntt.c:374: Warning: loop invariant 'uj2' got status unknown.
+[eva:loop-unroll:auto] ntt.c:378: Automatic loop unrolling.
+[eva:alarm] ntt.c:381: Warning: 
   function ntt_fwd_ct4: precondition ∀ ℤ i; 0 ≤ i < 256 ⇒ 0 ≤ *(a + i) < 3329 got status unknown.
-[eva:alarm] ntt.c:300: Warning: 
+[eva:alarm] ntt.c:328: Warning: 
   accessing uninitialized left-value. assert \initialized(a + (int)(j + len));
-[eva:alarm] ntt.c:301: Warning: 
+[eva:alarm] ntt.c:329: Warning: 
   accessing uninitialized left-value.
   assert \initialized(a + (int)((int)(j + len) + 1));
-[eva:alarm] ntt.c:302: Warning: 
+[eva:alarm] ntt.c:330: Warning: 
   accessing uninitialized left-value.
   assert \initialized(a + (int)((int)(j + len) + 2));
-[eva:alarm] ntt.c:303: Warning: 
+[eva:alarm] ntt.c:331: Warning: 
   accessing uninitialized left-value.
   assert \initialized(a + (int)((int)(j + len) + 3));
 [eva] using specification for function add_q_masked
-[eva:assigns:missing-result] ntt.c:283: Warning: 
+[eva:assigns:missing-result] ntt.c:311: Warning: 
   no 'assigns \result \from ...' clause specified for function add_q_masked
 [eva] using specification for function sub_q_masked
-[eva:assigns:missing-result] ntt.c:271: Warning: 
+[eva:assigns:missing-result] ntt.c:299: Warning: 
   no 'assigns \result \from ...' clause specified for function sub_q_masked
-[eva:alarm] ntt.c:306: Warning: assertion 'q1' got status unknown.
-[eva:alarm] ntt.c:309: Warning: assertion 'q2' got status unknown.
-[eva:alarm] ntt.c:312: Warning: assertion 'q3' got status unknown.
-[eva:alarm] ntt.c:297: Warning: 
+[eva:alarm] ntt.c:334: Warning: assertion 'q1' got status unknown.
+[eva:alarm] ntt.c:337: Warning: assertion 'q2' got status unknown.
+[eva:alarm] ntt.c:340: Warning: assertion 'q3' got status unknown.
+[eva:alarm] ntt.c:325: Warning: 
   function ntt_fwd_ct4: postcondition got status unknown.
-[eva:alarm] ntt.c:304: Warning: 
+[eva:alarm] ntt.c:332: Warning: 
   accessing uninitialized left-value. assert \initialized(a + j);
-[eva:alarm] ntt.c:307: Warning: 
+[eva:alarm] ntt.c:335: Warning: 
   accessing uninitialized left-value. assert \initialized(a + (int)(j + 1));
-[eva:alarm] ntt.c:310: Warning: 
+[eva:alarm] ntt.c:338: Warning: 
   accessing uninitialized left-value. assert \initialized(a + (int)(j + 2));
-[eva:alarm] ntt.c:313: Warning: 
+[eva:alarm] ntt.c:341: Warning: 
   accessing uninitialized left-value. assert \initialized(a + (int)(j + 3));
-[eva:loop-unroll:auto] ntt.c:360: Automatic loop unrolling.
-[eva:partition] ntt.c:350: starting to merge loop iterations
-[eva:alarm] ntt.c:345: Warning: loop invariant 'uj1' got status unknown.
-[eva:alarm] ntt.c:345: Warning: 
+[eva:loop-unroll:auto] ntt.c:388: Automatic loop unrolling.
+[eva:partition] ntt.c:378: starting to merge loop iterations
+[eva:alarm] ntt.c:373: Warning: loop invariant 'uj1' got status unknown.
+[eva:alarm] ntt.c:373: Warning: 
   loop invariant 'uj1' got status invalid (stopping propagation).
-[eva:alarm] ntt.c:355: Warning: loop invariant 'cj1' got status unknown.
-[eva:partition] ntt.c:360: starting to merge loop iterations
-[eva:alarm] ntt.c:366: Warning: assertion 'ck' got status unknown.
-[eva:alarm] ntt.c:334: Warning: loop invariant got status unknown.
-[eva:partition] ntt.c:339: starting to merge loop iterations
-[eva:alarm] ntt.c:369: Warning: assertion 'ce' got status unknown.
-[kernel:approximation] ntt.c:304: 
+[eva:alarm] ntt.c:383: Warning: loop invariant 'cj1' got status unknown.
+[eva:partition] ntt.c:388: starting to merge loop iterations
+[eva:alarm] ntt.c:394: Warning: assertion 'ck' got status unknown.
+[eva:alarm] ntt.c:362: Warning: loop invariant got status unknown.
+[eva:partition] ntt.c:367: starting to merge loop iterations
+[eva:alarm] ntt.c:397: Warning: assertion 'ce' got status unknown.
+[kernel:approximation] ntt.c:332: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(48) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(48) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(48) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(48) locations to update in array. Approximating.
-[eva:alarm] ntt.c:333: Warning: loop invariant got status unknown.
-[eva:alarm] ntt.c:340: Warning: assertion 'cs1' got status unknown.
-[eva:alarm] ntt.c:351: Warning: assertion 'uj3' got status unknown.
-[eva:alarm] ntt.c:353: Warning: 
+[eva:alarm] ntt.c:361: Warning: loop invariant got status unknown.
+[eva:alarm] ntt.c:368: Warning: assertion 'cs1' got status unknown.
+[eva:alarm] ntt.c:379: Warning: assertion 'uj3' got status unknown.
+[eva:alarm] ntt.c:381: Warning: 
   function ntt_fwd_ct4: precondition 0 ≤ j ∧ (j + len) + 3 ≤ 255 got status unknown.
-[eva:alarm] ntt.c:300: Warning: 
+[eva:alarm] ntt.c:328: Warning: 
   out of bounds read. assert \valid_read(a + (int)(j + len));
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(49) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(49) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(49) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(49) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(56) locations to update in array. Approximating.
-[eva:alarm] ntt.c:361: Warning: assertion 'cj3' got status unknown.
-[eva:alarm] ntt.c:362: Warning: 
+[eva:alarm] ntt.c:389: Warning: assertion 'cj3' got status unknown.
+[eva:alarm] ntt.c:390: Warning: 
   out of bounds read. assert \valid_read(a + (int)(j + len));
-[eva:alarm] ntt.c:363: Warning: 
+[eva:alarm] ntt.c:391: Warning: 
   out of bounds write. assert \valid(a + (int)(j + len));
-[eva:alarm] ntt.c:332: Warning: loop invariant got status unknown.
-[eva:alarm] ntt.c:368: Warning: assertion 'cd' got status unknown.
-[eva:alarm] ntt.c:326: Warning: 
+[eva:alarm] ntt.c:360: Warning: loop invariant got status unknown.
+[eva:alarm] ntt.c:396: Warning: assertion 'cd' got status unknown.
+[eva:alarm] ntt.c:354: Warning: 
   loop invariant got status invalid (stopping propagation).
-[eva:alarm] ntt.c:326: Warning: loop invariant got status unknown.
-[kernel:approximation] ntt.c:304: 
+[eva:alarm] ntt.c:354: Warning: loop invariant got status unknown.
+[kernel:approximation] ntt.c:332: 
   more than 40(60) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(60) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(60) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(60) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(60) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(60) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(60) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(60) locations to update in array. Approximating.
-[eva:partition] ntt.c:350: Trace partitioning superposing up to 100 states
-[kernel:approximation] ntt.c:304: 
+[eva:partition] ntt.c:378: Trace partitioning superposing up to 100 states
+[kernel:approximation] ntt.c:332: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(62) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(63) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(63) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(63) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(63) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(63) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(63) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(63) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(63) locations to update in array. Approximating.
-[eva:alarm] ntt.c:302: Warning: 
+[eva:alarm] ntt.c:330: Warning: 
   out of bounds read. assert \valid_read(a + (int)((int)(j + len) + 2));
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(126) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(126) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(126) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(126) locations to update in array. Approximating.
-[eva:alarm] ntt.c:341: Warning: assertion 'cs2' got status unknown.
-[eva:loop-unroll:auto] ntt.c:478: Automatic loop unrolling.
-[eva:loop-unroll:auto] ntt.c:507: Automatic loop unrolling.
-[eva:loop-unroll:auto] ntt.c:518: Automatic loop unrolling.
-[eva:partition] ntt.c:518: starting to merge loop iterations
-[eva:alarm] ntt.c:513: Warning: loop invariant 'cj1' got status unknown.
-[eva:alarm] ntt.c:513: Warning: 
+[eva:alarm] ntt.c:369: Warning: assertion 'cs2' got status unknown.
+[eva:loop-unroll:auto] ntt.c:506: Automatic loop unrolling.
+[eva:loop-unroll:auto] ntt.c:535: Automatic loop unrolling.
+[eva:loop-unroll:auto] ntt.c:546: Automatic loop unrolling.
+[eva:partition] ntt.c:546: starting to merge loop iterations
+[eva:alarm] ntt.c:541: Warning: loop invariant 'cj1' got status unknown.
+[eva:alarm] ntt.c:541: Warning: 
   loop invariant 'cj1' got status invalid (stopping propagation).
-[eva:alarm] ntt.c:502: Warning: loop invariant 'uj1' got status unknown.
-[eva:alarm] ntt.c:502: Warning: 
+[eva:alarm] ntt.c:530: Warning: loop invariant 'uj1' got status unknown.
+[eva:alarm] ntt.c:530: Warning: 
   loop invariant 'uj1' got status invalid (stopping propagation).
-[eva:partition] ntt.c:507: starting to merge loop iterations
-[eva:partition] ntt.c:497: starting to merge loop iterations
-[kernel:approximation] ntt.c:401: 
+[eva:partition] ntt.c:535: starting to merge loop iterations
+[eva:partition] ntt.c:525: starting to merge loop iterations
+[kernel:approximation] ntt.c:429: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:402: 
+[kernel:approximation] ntt.c:430: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:404: 
+[kernel:approximation] ntt.c:432: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:405: 
+[kernel:approximation] ntt.c:433: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:407: 
+[kernel:approximation] ntt.c:435: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:408: 
+[kernel:approximation] ntt.c:436: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:410: 
+[kernel:approximation] ntt.c:438: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:411: 
+[kernel:approximation] ntt.c:439: 
   more than 40(55) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:401: 
+[kernel:approximation] ntt.c:429: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:402: 
+[kernel:approximation] ntt.c:430: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:404: 
+[kernel:approximation] ntt.c:432: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:405: 
+[kernel:approximation] ntt.c:433: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:407: 
+[kernel:approximation] ntt.c:435: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:408: 
+[kernel:approximation] ntt.c:436: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:410: 
+[kernel:approximation] ntt.c:438: 
   more than 40(56) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:411: 
+[kernel:approximation] ntt.c:439: 
   more than 40(56) locations to update in array. Approximating.
-[eva:alarm] ntt.c:512: Warning: assertion 'bpe' got status unknown.
-[kernel:approximation] ntt.c:528: 
+[eva:alarm] ntt.c:540: Warning: assertion 'bpe' got status unknown.
+[kernel:approximation] ntt.c:556: 
   more than 40(57) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:529: 
+[kernel:approximation] ntt.c:557: 
   more than 40(57) locations to update in array. Approximating.
-[eva:loop-unroll:auto] ntt.c:497: Automatic loop unrolling.
-[eva:partition] ntt.c:518: Trace partitioning superposing up to 100 states
-[eva:partition] ntt.c:507: Trace partitioning superposing up to 200 states
-[eva:partition] ntt.c:539: starting to merge loop iterations
-[eva:partition] ntt.c:243: starting to merge loop iterations
-[eva:partition] ntt.c:246: starting to merge loop iterations
-[kernel:approximation] ntt.c:252: 
+[eva:loop-unroll:auto] ntt.c:525: Automatic loop unrolling.
+[eva:partition] ntt.c:546: Trace partitioning superposing up to 100 states
+[eva:partition] ntt.c:535: Trace partitioning superposing up to 200 states
+[eva:partition] ntt.c:567: starting to merge loop iterations
+[eva:alarm] ntt.c:253: Warning: loop invariant 'pm_in_a' got status unknown.
+[eva:alarm] ntt.c:254: Warning: loop invariant 'pm_in_b' got status unknown.
+[eva:partition] ntt.c:260: starting to merge loop iterations
+[eva:partition] ntt.c:268: starting to merge loop iterations
+[kernel:approximation] ntt.c:274: 
   more than 40(108) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:253: 
+[kernel:approximation] ntt.c:275: 
   more than 40(108) locations to update in array. Approximating.
-[eva:partition] ntt.c:256: starting to merge loop iterations
-[eva:partition] ntt.c:551: starting to merge loop iterations
-[kernel:approximation] ntt.c:304: 
+[eva:alarm] ntt.c:278: Warning: loop invariant 'pm_out' got status unknown.
+[eva:partition] ntt.c:284: starting to merge loop iterations
+[eva:alarm] ntt.c:279: Warning: loop invariant 'pm_oc' got status unknown.
+[eva:alarm] ntt.c:229: Warning: 
+  function rmdq_poly_mul_ntt: postcondition got status unknown.
+[eva:alarm] ntt.c:592: Warning: loop invariant 'pm_in_a' got status unknown.
+[eva:alarm] ntt.c:593: Warning: loop invariant 'pm_in_b' got status unknown.
+[eva:partition] ntt.c:599: starting to merge loop iterations
+[kernel:approximation] ntt.c:332: 
   more than 40(57) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(57) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(57) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(57) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(64) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(64) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(64) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(64) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(65) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(65) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(65) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(65) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(84) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(84) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(84) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(84) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(72) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(86) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(86) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(86) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(86) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(87) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(73) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(87) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(73) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(87) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(73) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(87) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(73) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(90) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(90) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(90) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(90) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(76) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(91) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(91) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(91) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(91) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(92) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(92) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(92) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(92) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(77) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(93) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(78) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(93) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(78) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(93) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(78) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(93) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(78) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(186) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(186) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(186) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(186) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:304: 
+[kernel:approximation] ntt.c:332: 
   more than 40(188) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:305: 
+[kernel:approximation] ntt.c:333: 
   more than 40(79) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:307: 
+[kernel:approximation] ntt.c:335: 
   more than 40(188) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:308: 
+[kernel:approximation] ntt.c:336: 
   more than 40(79) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:310: 
+[kernel:approximation] ntt.c:338: 
   more than 40(188) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:311: 
+[kernel:approximation] ntt.c:339: 
   more than 40(79) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:313: 
+[kernel:approximation] ntt.c:341: 
   more than 40(188) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:314: 
+[kernel:approximation] ntt.c:342: 
   more than 40(79) locations to update in array. Approximating.
-[eva:partition] ntt.c:554: starting to merge loop iterations
-[kernel:approximation] ntt.c:562: 
+[eva:partition] ntt.c:607: starting to merge loop iterations
+[kernel:approximation] ntt.c:615: 
   more than 40(108) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:563: 
+[kernel:approximation] ntt.c:616: 
   more than 40(108) locations to update in array. Approximating.
-[eva:partition] ntt.c:566: starting to merge loop iterations
+[eva:alarm] ntt.c:619: Warning: loop invariant 'pm_out' got status unknown.
+[eva:partition] ntt.c:625: starting to merge loop iterations
+[eva:alarm] ntt.c:620: Warning: loop invariant 'pm_oc' got status unknown.
+[eva:alarm] ntt.c:582: Warning: 
+  function rmdq_poly_mul_ntt_ct: postcondition got status unknown.
 [eva:loop-unroll:auto] rmdq.c:153: Automatic loop unrolling.
 [eva:alarm] rmdq.c:165: Warning: 
   accessing uninitialized left-value. assert \initialized(sj + v);
@@ -974,10 +986,6 @@
 [eva:partition] rmdq.c:153: starting to merge loop iterations
 [eva:partition] rmdq.c:156: Trace partitioning superposing up to 200 states
 [eva:partition] rmdq.c:151: starting to merge loop iterations
-[eva:alarm] rmdq.c:157: Warning: 
-  out of bounds read. assert \valid_read(aij + u);
-[eva:alarm] rmdq.c:173: Warning: 
-  out of bounds write. assert \valid(out + (int)((int)(i * p->n) + t));
 [eva:loop-unroll:auto] rmdq.c:185: Automatic loop unrolling.
 [eva:alarm] rmdq.c:190: Warning: 
   accessing uninitialized left-value.
@@ -999,68 +1007,75 @@
   9223372036854775807;
 [eva:partition] rmdq.c:185: starting to merge loop iterations
 [eva:partition] rmdq.c:183: starting to merge loop iterations
-[eva:alarm] rmdq.c:192: Warning: 
-  out of bounds read. assert \valid_read(aij + u);
-[eva:alarm] rmdq.c:198: Warning: 
-  out of bounds write. assert \valid(out + (int)((int)(i * p->n) + t));
-[eva:alarm] ntt.c:720: Warning: 
+[eva:alarm] /home/workstation/Documents/try/docs/audit/eva_driver.c:66: Warning: 
+  function rmdq_mat_vec_mul_ahat: precondition ∀ ℤ i;
+                                                 0 ≤ i < (p->k * p->k) * 256 ⇒
+                                                 0 ≤ *(Ahat + i) < 3329 got status unknown.
+[eva:alarm] /home/workstation/Documents/try/docs/audit/eva_driver.c:66: Warning: 
+  function rmdq_mat_vec_mul_ahat: precondition ∀ ℤ i;
+                                                 0 ≤ i < p->k * 256 ⇒
+                                                 0 ≤ *(s + i) < 3329 got status unknown.
+[eva:alarm] ntt.c:999: Warning: loop invariant 'tmp_in2' got status unknown.
+[eva:alarm] ntt.c:1005: Warning: 
   accessing uninitialized left-value.
   assert \initialized(s + (int)((int)(j * 256) + t));
-[eva:partition] ntt.c:720: starting to merge loop iterations
-[eva:alarm] ntt.c:721: Warning: 
+[eva:partition] ntt.c:1005: starting to merge loop iterations
+[eva:alarm] ntt.c:1001: Warning: loop invariant 'tmp_can2' got status unknown.
+[eva:alarm] ntt.c:1006: Warning: 
   function rmdq_ntt_fwd: precondition ∀ ℤ i; 0 ≤ i < 256 ⇒ 0 ≤ *(a + i) < 3329 got status unknown.
-[eva:alarm] ntt.c:722: Warning: 
+[eva:alarm] ntt.c:1011: Warning: loop invariant 'cp2_tmp' got status unknown.
+[eva:alarm] ntt.c:1007: Warning: loop invariant 'cp2' got status unknown.
+[eva:alarm] ntt.c:1015: Warning: 
   accessing uninitialized left-value. assert \initialized(&tmp[t]);
-[eva:partition] ntt.c:722: starting to merge loop iterations
-[eva:partition] ntt.c:726: starting to merge loop iterations
-[eva:loop-unroll:auto] ntt.c:727: Automatic loop unrolling.
-[eva:alarm] ntt.c:730: Warning: 
+[eva:partition] ntt.c:1015: starting to merge loop iterations
+[eva:partition] ntt.c:1029: starting to merge loop iterations
+[eva:alarm] ntt.c:1024: Warning: loop invariant 'ai' got status unknown.
+[eva:alarm] ntt.c:1025: Warning: loop invariant 'ai_can' got status unknown.
+[eva:alarm] ntt.c:1030: Warning: loop invariant 'aj_sig' got status unknown.
+[eva:loop-unroll:auto] ntt.c:1034: Automatic loop unrolling.
+[eva:alarm] ntt.c:1036: Warning: loop invariant 'ak_sig' got status unknown.
+[eva:alarm] ntt.c:1041: Warning: 
   accessing uninitialized left-value.
   assert
   \initialized(Ahat +
                (int)((int)((int)((int)(i * p->k) + j) * 256) + (int)(2 * k2)));
-[eva:alarm] ntt.c:731: Warning: 
+[eva:alarm] ntt.c:1042: Warning: 
   accessing uninitialized left-value.
   assert
   \initialized(Ahat +
                (int)((int)((int)((int)((int)(i * p->k) + j) * 256) +
                            (int)(2 * k2))
                      + 1));
-[eva:alarm] ntt.c:737: Warning: 
+[eva:alarm] ntt.c:1048: Warning: 
   accessing uninitialized left-value. assert \initialized(&acc[(int)(2 * k2)]);
-[eva:alarm] ntt.c:738: Warning: 
+[eva:alarm] ntt.c:1049: Warning: 
   accessing uninitialized left-value.
   assert \initialized(&acc[(int)((int)(2 * k2) + 1)]);
-[eva:partition] ntt.c:729: starting to merge loop iterations
-[kernel:approximation] ntt.c:739: 
+[eva:partition] ntt.c:1040: starting to merge loop iterations
+[kernel:approximation] ntt.c:1050: 
   more than 40(108) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:740: 
+[kernel:approximation] ntt.c:1051: 
   more than 40(108) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:739: 
+[kernel:approximation] ntt.c:1050: 
   more than 40(128) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:740: 
+[kernel:approximation] ntt.c:1051: 
   more than 40(128) locations to update in array. Approximating.
-[eva:partition] ntt.c:743: starting to merge loop iterations
-[eva:alarm] ntt.c:743: Warning: 
+[eva:alarm] ntt.c:1055: Warning: loop invariant 'nz_sig' got status unknown.
+[eva:partition] ntt.c:1059: starting to merge loop iterations
+[eva:alarm] ntt.c:1059: Warning: 
   accessing uninitialized left-value. assert \initialized(&acc[t]);
-[eva:alarm] ntt.c:743: Warning: 
+[eva:alarm] ntt.c:1059: Warning: 
   accessing uninitialized left-value. assert \initialized(&acc[t]);
-[eva:partition] ntt.c:744: starting to merge loop iterations
-[eva:alarm] ntt.c:744: Warning: 
+[eva:alarm] ntt.c:1054: Warning: loop invariant 'nz' got status unknown.
+[eva:alarm] ntt.c:1064: Warning: loop invariant 'ocp_acc' got status unknown.
+[eva:alarm] ntt.c:1060: Warning: loop invariant 'ocp' got status unknown.
+[eva:partition] ntt.c:1068: starting to merge loop iterations
+[eva:alarm] ntt.c:1068: Warning: 
   accessing uninitialized left-value. assert \initialized(&acc[t]);
-[eva:partition] ntt.c:746: starting to merge loop iterations
-[eva:alarm] ntt.c:730: Warning: 
-  out of bounds read.
-  assert
-  \valid_read(Ahat +
-              (int)((int)((int)((int)(i * p->k) + j) * 256) + (int)(2 * k2)));
-[eva:alarm] ntt.c:731: Warning: 
-  out of bounds read.
-  assert
-  \valid_read(Ahat +
-              (int)((int)((int)((int)((int)(i * p->k) + j) * 256) +
-                          (int)(2 * k2))
-                    + 1));
+[eva:alarm] ntt.c:1070: Warning: loop invariant 'oo' got status unknown.
+[eva:partition] ntt.c:1079: starting to merge loop iterations
+[eva:alarm] ntt.c:1072: Warning: loop invariant 'oo_can' got status unknown.
+[eva:alarm] ntt.c:1017: Warning: loop invariant 'oc_i' got status unknown.
 [kernel:approximation] ntt.c:205: 
   more than 40(73) locations to update in array. Approximating.
 [kernel:approximation] ntt.c:206: 
@@ -1101,86 +1116,105 @@
   more than 40(126) locations to update in array. Approximating.
 [kernel:approximation] ntt.c:206: 
   more than 40(126) locations to update in array. Approximating.
-[eva:alarm] ntt.c:746: Warning: 
-  out of bounds write. assert \valid(out + (int)((int)(i * 256) + t));
-[eva:alarm] ntt.c:608: Warning: 
+[eva:alarm] ntt.c:982: Warning: 
+  function rmdq_mat_vec_mul_ahat: postcondition got status unknown.
+[eva:alarm] /home/workstation/Documents/try/docs/audit/eva_driver.c:67: Warning: 
+  function rmdq_mat_vec_mul_ntt_ct: precondition ∀ ℤ i;
+                                                   0 ≤ i < (p->k * p->k) * 256 ⇒
+                                                   0 ≤ *(A + i) < 3329 got status unknown.
+[eva:alarm] /home/workstation/Documents/try/docs/audit/eva_driver.c:67: Warning: 
+  function rmdq_mat_vec_mul_ntt_ct: precondition ∀ ℤ i;
+                                                   0 ≤ i < p->k * 256 ⇒
+                                                   0 ≤ *(s + i) < 3329 got status unknown.
+[eva:alarm] ntt.c:693: Warning: loop invariant 'tmp_in' got status unknown.
+[eva:alarm] ntt.c:699: Warning: 
   accessing uninitialized left-value.
   assert
   \initialized(A + (int)((int)((int)((int)(i_0 * p->k) + j_0) * 256) + t_0));
-[eva:partition] ntt.c:608: starting to merge loop iterations
-[eva:alarm] ntt.c:609: Warning: 
+[eva:partition] ntt.c:699: starting to merge loop iterations
+[eva:alarm] ntt.c:695: Warning: loop invariant 'tmp_can' got status unknown.
+[eva:alarm] ntt.c:700: Warning: 
   function rmdq_ntt_fwd_ct: precondition ∀ ℤ i;
                                            0 ≤ i < 256 ⇒ 0 ≤ *(a + i) < 3329 got status unknown.
-[eva:partition] ntt.c:610: starting to merge loop iterations
-[eva:alarm] ntt.c:608: Warning: 
-  out of bounds read.
-  assert
-  \valid_read(A + (int)((int)((int)((int)(i_0 * p->k) + j_0) * 256) + t_0));
-[eva:alarm] ntt.c:614: Warning: 
+[eva:alarm] ntt.c:701: Warning: loop invariant 'cp' got status unknown.
+[eva:partition] ntt.c:709: starting to merge loop iterations
+[eva:alarm] ntt.c:718: Warning: loop invariant 'tmp_in2' got status unknown.
+[eva:alarm] ntt.c:724: Warning: 
   accessing uninitialized left-value.
   assert \initialized(s + (int)((int)(j_0 * 256) + t_0));
-[eva:partition] ntt.c:614: starting to merge loop iterations
-[eva:alarm] ntt.c:615: Warning: 
+[eva:partition] ntt.c:724: starting to merge loop iterations
+[eva:alarm] ntt.c:720: Warning: loop invariant 'tmp_can2' got status unknown.
+[eva:alarm] ntt.c:725: Warning: 
   function rmdq_ntt_fwd_ct: precondition ∀ ℤ i;
                                            0 ≤ i < 256 ⇒ 0 ≤ *(a + i) < 3329 got status unknown.
-[eva:partition] ntt.c:616: starting to merge loop iterations
-[eva:partition] ntt.c:620: starting to merge loop iterations
-[eva:alarm] ntt.c:635: Warning: 
+[eva:alarm] ntt.c:726: Warning: loop invariant 'cp2' got status unknown.
+[eva:partition] ntt.c:734: starting to merge loop iterations
+[eva:partition] ntt.c:748: starting to merge loop iterations
+[eva:alarm] ntt.c:743: Warning: loop invariant 'ai' got status unknown.
+[eva:alarm] ntt.c:744: Warning: loop invariant 'ai_can' got status unknown.
+[eva:alarm] ntt.c:749: Warning: loop invariant 'aj_can' got status unknown.
+[eva:alarm] ntt.c:755: Warning: loop invariant 'ak' got status unknown.
+[eva:alarm] ntt.c:771: Warning: 
   accessing uninitialized left-value. assert \initialized(&acc[(int)(2 * k2)]);
-[eva:alarm] ntt.c:636: Warning: 
+[eva:alarm] ntt.c:772: Warning: 
   accessing uninitialized left-value.
   assert \initialized(&acc[(int)((int)(2 * k2) + 1)]);
-[eva:partition] ntt.c:623: starting to merge loop iterations
-[kernel:approximation] ntt.c:635: 
+[eva:partition] ntt.c:759: starting to merge loop iterations
+[kernel:approximation] ntt.c:771: 
   more than 40(108) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:636: 
+[kernel:approximation] ntt.c:772: 
   more than 40(108) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:635: 
+[kernel:approximation] ntt.c:771: 
   more than 40(128) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:636: 
+[kernel:approximation] ntt.c:772: 
   more than 40(128) locations to update in array. Approximating.
-[eva:partition] ntt.c:639: starting to merge loop iterations
-[eva:alarm] ntt.c:639: Warning: 
+[eva:alarm] ntt.c:779: Warning: loop invariant 'ocp_acc' got status unknown.
+[eva:alarm] ntt.c:775: Warning: loop invariant 'ocp' got status unknown.
+[eva:partition] ntt.c:783: starting to merge loop iterations
+[eva:alarm] ntt.c:783: Warning: 
   accessing uninitialized left-value. assert \initialized(&acc[t_0]);
-[eva:partition] ntt.c:641: starting to merge loop iterations
-[kernel:approximation] ntt.c:401: 
+[eva:alarm] ntt.c:785: Warning: loop invariant 'oo' got status unknown.
+[eva:partition] ntt.c:794: starting to merge loop iterations
+[eva:alarm] ntt.c:787: Warning: loop invariant 'oo_can' got status unknown.
+[eva:alarm] ntt.c:736: Warning: loop invariant 'oc_i' got status unknown.
+[kernel:approximation] ntt.c:429: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:402: 
+[kernel:approximation] ntt.c:430: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:404: 
+[kernel:approximation] ntt.c:432: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:405: 
+[kernel:approximation] ntt.c:433: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:407: 
+[kernel:approximation] ntt.c:435: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:408: 
+[kernel:approximation] ntt.c:436: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:410: 
+[kernel:approximation] ntt.c:438: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:411: 
+[kernel:approximation] ntt.c:439: 
   more than 40(119) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:401: 
+[kernel:approximation] ntt.c:429: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:402: 
+[kernel:approximation] ntt.c:430: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:404: 
+[kernel:approximation] ntt.c:432: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:405: 
+[kernel:approximation] ntt.c:433: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:407: 
+[kernel:approximation] ntt.c:435: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:408: 
+[kernel:approximation] ntt.c:436: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:410: 
+[kernel:approximation] ntt.c:438: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:411: 
+[kernel:approximation] ntt.c:439: 
   more than 40(120) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:528: 
+[kernel:approximation] ntt.c:556: 
   more than 40(121) locations to update in array. Approximating.
-[kernel:approximation] ntt.c:529: 
+[kernel:approximation] ntt.c:557: 
   more than 40(121) locations to update in array. Approximating.
-[eva:alarm] ntt.c:641: Warning: 
-  out of bounds write. assert \valid(out + (int)((int)(i_0 * 256) + t_0));
+[eva:alarm] ntt.c:643: Warning: 
+  function rmdq_mat_vec_mul_ntt_ct: postcondition got status unknown.
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:71: 
   Automatic loop unrolling.
 [eva:loop-unroll:auto] rmdq.c:286: Automatic loop unrolling.
@@ -1255,43 +1289,43 @@
    [16..255] ∈ [0..3328] or UNINITIALIZED
   b[0..255] ∈ [0..3328] or UNINITIALIZED
   sh[0..511] ∈ [0..3328] or UNINITIALIZED
-  A[0..511] ∈ [0..3328] or UNINITIALIZED
-  Ahat[0..511] ∈ [0..3328] or UNINITIALIZED
+  A[0..1023] ∈ [0..3328] or UNINITIALIZED
+  Ahat[0..1023] ∈ [0..3328] or UNINITIALIZED
 [eva:final-states] Values at end of function rmdq_cbd:
   out[0..15] ∈ {0; 1; 2; 3; 3326; 3327; 3328}
      [16..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   i ∈ {16}
   j ∈ {2; 3}
 [eva:final-states] Values at end of function rmdq_compress:
   out[0..15] ∈ [0..1023]
      [16..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   i ∈ {16}
 [eva:final-states] Values at end of function rmdq_decompress:
   out[0..15] ∈ [0..3326]
      [16..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   i ∈ {16}
 [eva:final-states] Values at end of function rmdq_mat_vec_mul_ct:
   out[0..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   i ∈ {2}
   j ∈ {2}
-  t ∈ {256}
+  t ∈ [256..2147483647]
   u ∈ [256..2147483647]
 [eva:final-states] Values at end of function rmdq_mat_vec_mul_stream:
   out[0..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   i ∈ {2}
   j ∈ {2}
-  t ∈ {256}
+  t ∈ [256..2147483647]
   u ∈ [256..2147483647]
 [eva:final-states] Values at end of function rmdq_mq_eval:
   out[0..1] ∈ [0..256]
      [2..15] ∈ {0; 1; 2; 3327; 3328}
      [16..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   e ∈ {2}
   j ∈ {4}
 [eva:final-states] Values at end of function rmdq_norm_inf:
@@ -1342,7 +1376,7 @@
         [5632..6143] ∈ {0}
 [eva:final-states] Values at end of function rmdq_mat_vec_mul_ahat:
   out[0..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   ntt_ws[0..763] ∈ [0..3328]
         [764..4095] ∈ {0}
         [4096..4607] ∈ [0..3328]
@@ -1361,11 +1395,11 @@
   i ∈ {16}
 [eva:final-states] Values at end of function rmdq_poly_add:
   out[0..15] ∈ [0..3328]
-     [16..255] ∈ UNINITIALIZED
+     [16..511] ∈ UNINITIALIZED
   i ∈ {16}
 [eva:final-states] Values at end of function rmdq_poly_mul:
   out[0..15] ∈ [0..3328]
-     [16..255] ∈ UNINITIALIZED
+     [16..511] ∈ UNINITIALIZED
   tmp[0..30] ∈ [0..3328]
      [31] ∈ {0}
      [32..511] ∈ UNINITIALIZED
@@ -1373,31 +1407,32 @@
   j ∈ {16} or UNINITIALIZED
 [eva:final-states] Values at end of function rmdq_poly_mul_ct:
   out[0..15] ∈ [0..3328]
-     [16..255] ∈ UNINITIALIZED
+     [16..511] ∈ UNINITIALIZED
   k ∈ {16}
   j ∈ {16}
 [eva:final-states] Values at end of function rmdq_poly_mul_ntt:
   out[0..19] ∈ [0..3328]
      [20..255] ∈ [0..3328] or UNINITIALIZED
+     [256..511] ∈ UNINITIALIZED
   ntt_ws[0..763] ∈ [0..3328]
         [764..6143] ∈ {0}
 [eva:final-states] Values at end of function rmdq_poly_mul_stream:
   out[0..15] ∈ [0..3328]
-     [16..255] ∈ UNINITIALIZED
+     [16..511] ∈ UNINITIALIZED
   k ∈ {16}
   j ∈ {16}
 [eva:final-states] Values at end of function rmdq_poly_scalar_mul:
   out[0..15] ∈ [0..3328]
-     [16..255] ∈ UNINITIALIZED
+     [16..511] ∈ UNINITIALIZED
   i ∈ {16}
 [eva:final-states] Values at end of function rmdq_poly_sub:
   out[0..15] ∈ [0..3328]
-     [16..255] ∈ UNINITIALIZED
+     [16..511] ∈ UNINITIALIZED
   i ∈ {16}
 [eva:final-states] Values at end of function rmdq_sample_sparse_ct:
   out[0..15] ∈ {0; 1; 2; 3327; 3328}
      [16..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   ck[0] ∈ [0..16776960],0%256
     [1] ∈ [1..16776961],1%256
     [2] ∈ [2..16776962],2%256
@@ -1436,7 +1471,7 @@
      [14] ∈ [0..4095]
      [15] ∈ [0..3343]
      [16..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   acc ∈ {0}
   accbits ∈ {0}
   ii ∈ {8; 20; 24}
@@ -1556,7 +1591,7 @@
         [5632..6143] ∈ {0}
 [eva:final-states] Values at end of function rmdq_mat_vec_mul_ntt_ct:
   out[0..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   ntt_ws[0..1023] ∈ [0..3328]
         [1024..4095] ∈ {0}
         [4096..4607] ∈ [0..3328]
@@ -1566,6 +1601,7 @@
 [eva:final-states] Values at end of function rmdq_poly_mul_ntt_ct:
   out[0..19] ∈ [0..3328]
      [20..255] ∈ [0..3328] or UNINITIALIZED
+     [256..511] ∈ UNINITIALIZED
   ntt_ws[0..763] ∈ [0..3328]
         [764..6143] ∈ {0}
 [eva:final-states] Values at end of function main:
@@ -1575,15 +1611,15 @@
   out[0..1] ∈ [0..256]
      [2..15] ∈ {0; 1; 2; 3327; 3328}
      [16..19] ∈ [0..3328]
-     [20..255] ∈ [0..3328] or UNINITIALIZED
+     [20..511] ∈ [0..3328] or UNINITIALIZED
   sh[0..19] ∈ [0..3328]
     [20..236] ∈ [0..3328] or UNINITIALIZED
     [237..255] ∈ [0..3328]
     [256..511] ∈ [0..3328] or UNINITIALIZED
   A[0..19] ∈ [0..3328]
-   [20..511] ∈ [0..3328] or UNINITIALIZED
+   [20..1023] ∈ [0..3328] or UNINITIALIZED
   Ahat[0..19] ∈ [0..3328]
-      [20..511] ∈ [0..3328] or UNINITIALIZED
+      [20..1023] ∈ [0..3328] or UNINITIALIZED
   buf[0..47] ∈ [--..--]
      [48..127] ∈ UNINITIALIZED
   packed[0..19] ∈ [--..--]
@@ -1617,13 +1653,13 @@
     by the Eva analyzer:      0 errors    3 warnings
     by the Frama-C kernel:    0 errors    0 warnings
   ----------------------------------------------------------------------------
-  60 alarms generated by the analysis:
+  51 alarms generated by the analysis:
       39 accesses to uninitialized left-values
-      17 invalid memory accesses
+       8 invalid memory accesses
        4 integer overflows
   ----------------------------------------------------------------------------
   Evaluation of the logical properties reached by the analysis:
-    Assertions       81 valid    44 unknown     0 invalid    125 total
-    Preconditions   133 valid     8 unknown     0 invalid    141 total
-  80% of the logical properties reached have been proven.
+    Assertions      110 valid    82 unknown     0 invalid    192 total
+    Preconditions   153 valid    12 unknown     0 invalid    165 total
+  73% of the logical properties reached have been proven.
   ----------------------------------------------------------------------------

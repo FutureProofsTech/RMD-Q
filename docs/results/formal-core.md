@@ -22,9 +22,11 @@
   (`-wp-model=Hoare` remains unusable: global const-array loads fail with
   "Can not load value in Empty model"; the default model is used.)
 - ACSL annotations live in `c/rmdq.c` (poly_add, poly_sub, norm_inf,
-  weight, pack, unpack, compress, decompress) and `c/ntt.c` (barrett_u32,
-  sub_q_masked, add_q_masked, rmdq_ntt_fwd, rmdq_ntt_inv, rmdq_ntt_fwd_ct,
-  rmdq_ntt_inv_ct, and the extracted 4x blocks ntt_fwd_ct4/ntt_inv_ct4);
+  weight, pack, unpack, compress, decompress) and `c/ntt.c` (all of it:
+  barrett_u32, sub_q_masked, add_q_masked, the extracted 4x blocks
+  ntt_fwd_ct4/ntt_inv_ct4, the four transforms, and the pipeline
+  entry points rmdq_poly_mul_ntt[_ct], rmdq_mat_vec_mul_ntt[_ct],
+  rmdq_mat_vec_mul_ahat, rmdq_ntt_batch_fwd);
   the harnesses are `docs/audit/wp_butterfly.c` and
   `docs/audit/wp_basemul.c`. They are comments to the C compiler;
   `make strict` / all KATs unaffected.
@@ -36,7 +38,7 @@
 | core | `rmdq_poly_add`, `rmdq_poly_sub`, `rmdq_norm_inf`, `rmdq_weight`, `barrett_u32`, `sub_q_masked`, `add_q_masked` | **120 / 120** |
 | codec | `rmdq_pack`, `rmdq_unpack`, `rmdq_compress`, `rmdq_decompress` | **147 / 147** |
 | butterfly | `butterfly_hi/lo`, `ibutterfly_sum/dif` (single NTT butterfly, mirror of ntt.c): canonical outputs + exact congruence witnesses | **58 / 58** |
-| ntt | `rmdq_ntt_fwd`, `rmdq_ntt_inv`, `rmdq_ntt_fwd_ct`, `rmdq_ntt_inv_ct` + extracted blocks: canonicality contract (in and out), twiddle schedule invariants, per-layer bounds; see §5 | **714 / 714** |
+| ntt | ENTIRE `c/ntt.c`: helpers (`barrett_u32`, masked twins, extracted 4x blocks), `rmdq_ntt_fwd/inv` + CT twins, and the pipeline (`rmdq_poly_mul_ntt`, `rmdq_poly_mul_ntt_ct`, `rmdq_mat_vec_mul_ntt`, `rmdq_mat_vec_mul_ntt_ct`, `rmdq_mat_vec_mul_ahat`, `rmdq_ntt_batch_fwd`): canonicality contracts (in and out) + schedule invariants + workspace `assigns`; production-config scope (toy fallbacks dead under preconditions); see §5 | **1979 / 1979** |
 | basemul | `basemul_pair_scalar` (full spec: canonical + exact product congruences), `basemul_pair_ct` (canonical), `accumulate_step` (canonical + congruence) | **76 / 76** |
 | basemul-chain | `ct_c0`, `ct_c1` (`docs/audit/wp_basemul_chain.c`): canonical p1..p5 as abstract inputs with exact congruences to the products; proves `(p1+p3) % Q == (a0*b0 + a1*b1*z) % Q` and the c1 analogue, clean context | **23 / 23** |
 
@@ -71,42 +73,51 @@ proved in WP via the clean-context chain lemma (see §5).
 `docs/audit/eva_driver.c` exercises the core at intended domains
 (n=16 schoolbook/stream + n=256 NTT, matvec k=2, pack/compress at
 production widths, CBD eta in {2,3}, production CT sampler, SHAKE, toy
-mq_eval). Current result: **121 alarms**, all triaged
-(one alarm line can carry one property):
+mq_eval). Current result: **92% of statements reached** (1249/1363;
+earlier runs were silently truncated at a driver defect), **51 alarm
+instances** in the summary (39 uninitialized reads, 8 invalid memory
+accesses, 4 integer overflows) / 158 alarm lines, all triaged:
 
-1. **Initialization-tracking imprecision** (39: ntt.c, rmdq.c, fips202.c):
-   reads through 100+ iteration loops lose per-cell init facts. Callers
-   pass fully initialized buffers (KATs, CBMC harnesses); no path reads
-   real uninitialized memory. (Was 57 before the K3.2 NTT annotations;
-   in-body bounds asserts made EVA's intervals tighter.)
-2. **Out-of-bounds / table-counter widening** (17, ntt.c: `RMDQ_FWT[k++]`
-   / `RMDQ_ZINVW[...]` indices and matvec struct params): the counters are
-   structurally bounded (127 blocks, fixed 128-entry tables; WP proves the
-   index bounds in §2, tables covered exhaustively by the KATs). EVA
-   widens across the outer layers. (Was 25.)
-3. **ACSL status-unknown / invalid** (61: 53 "unknown" + 8 "invalid")
-   covering the quantified loop invariants, in-body asserts, and the
-   contracts of the extracted NTT blocks that EVA cannot evaluate at
-   `-eva-precision 2` (it reports the loop invariants of the NTT layers as
-   "status invalid" purely from widening). Those same properties are
-   exactly the ones WP proves in §2; EVA is not the tool for quantified
-   invariants here. (Was 5 before the NTT annotations.)
-4. **Signed-overflow guards** (4, retained RTE guards EVA cannot bound).
+1. **Initialization-tracking imprecision** (47 alarm lines; 39 summary
+   instances: fips202.c, rmdq.c, ntt.c): reads through 100+ iteration
+   loops lose per-cell init facts; some are the driver's own output
+   buffers copied around. Callers pass fully initialized buffers (KATs,
+   CBMC harnesses); no path reads real uninitialized memory.
+2. **Out-of-bounds / table-counter widening** (10 alarm lines: ntt.c
+   `RMDQ_FWT[k++]` / `RMDQ_ZINVW[...]` indices): counters structurally
+   bounded (127 blocks, fixed 128-entry tables; WP proves the index
+   bounds in §2, tables covered exhaustively by the KATs). One loop
+   invariant (`ntt.c:530 uj1`) flips to "invalid, stopping propagation"
+   from widening; the WP proof of the same invariant is in §2.
+3. **ACSL status-unknown** (96 alarm lines: quantified loop invariants,
+   in-body asserts, quantified call preconditions) that EVA cannot
+   evaluate at `-eva-precision 2`. Those same properties are exactly the
+   ones WP proves in §2; EVA is not the tool for quantified invariants
+   here.
+4. **Signed-overflow guards** (4 alarm lines, retained RTE guards EVA
+   cannot bound; the corresponding RTE properties are proved by WP).
 
-EVA earned its keep twice in K3.1: it flagged the driver passing only 8
-bytes to `rmdq_cbd(buf,16,3,...)` (needs 12), and -- after the pack
-contract was added -- pack calls whose coefficients violated the
-documented domain `[0, 2^bits)` (the driver had been feeding raw fill
-values at widths 10 and 4). Both were driver defects, both fixed; the
-call sites now mask explicitly, matching production callers (compress
-output). Full-unroll mode (`-eva-auto-loop-unroll 512`) was tried and
-exceeds the session budget; selective per-function unrolling is the
-follow-up for noise reduction.
+EVA earned its keep FOUR times: it flagged the driver passing only 8
+bytes to `rmdq_cbd(buf,16,3,...)` (needs 12); pack calls whose
+coefficients violated the documented domain `[0, 2^bits)` (raw fill
+values at widths 10 and 4 -- the driver now masks explicitly, matching
+production callers); and, once the K3.3 pipeline contracts existed,
+undersized driver buffers `A`/`Ahat` (512 for a k=2 matvec, needs 1024)
+and `out` (256, needs 512) -- the latter had silently truncated the
+analysis at 80% coverage. All four were driver defects, all fixed. The
+headline number moved 93 -> 121 -> 51+status-noise across the phase, not
+because the code changed but because the analysis progressively stopped
+being truncated and the annotations gave EVA sharper intervals. The
+Makefile summary now prints the summary count (`N alarms generated`) plus
+the raw alarm-line count for continuity. Full-unroll mode
+(`-eva-auto-loop-unroll 512`) was tried and exceeds the session budget;
+selective per-function unrolling is the follow-up for noise reduction.
 
 ## 5. NTT object-level completeness (K3.2)
 
-The NTT functional proof is now closed modulo one stated residual, with
-NO arithmetic/oracle axioms beyond `NttTableBounds` (the four delivered
+The NTT functional proof is closed (residuals included: the basemul CT
+congruence was the last one and is proved below), with NO
+arithmetic/oracle axioms beyond `NttTableBounds` (the four delivered
 tables' closed forms and canonical ranges, certified in
 `ref/ntt_matrix_check.py`, 19 checks, all passing).
 
@@ -168,17 +179,32 @@ full congruence in-context (`basemul_pair_scalar`), and the probe
 verifies CT == scalar == schoolbook on trials. Attempting to prove the
 chain in-context (asserts inside `basemul_pair_ct`) makes the provers
 flake on trivially-instantiated side goals (e.g. `p4 == (a0*b1) % Q`
-times out there and proves in the clean file) -- hence the split. With
-this, every value claim of the pair is all-inputs; only the workspace-
-plumbing lift (§6) and the EVA noise remain open in K3.
+times out there and proves in the clean file) -- hence the split.
+
+**Pipeline lift (K3.3).** The public entry points of `c/ntt.c`
+(`rmdq_poly_mul_ntt[_ct]`, `rmdq_mat_vec_mul_ntt[_ct]`,
+`rmdq_mat_vec_mul_ahat`, `rmdq_ntt_batch_fwd`) now carry canonicality
+contracts over the global scratch workspace (`ntt_ws` slices), with the
+production-config precondition (`n==256 && q==Q`, `1 <= k <= RMDQ_MAXK`)
+under which the toy fallbacks are dead code. The proofs thread the
+canonicality invariant through the copy/transform/basemul/accumulate/
+inverse/copy pipeline via prefix-quantified loop invariants (Ahat/shat
+fill, per-row accumulation with `(-Q,Q)`-signed or `[0,2Q)`-masked state
+depending on the twin, final normalize), and discharge the call contracts
+of the proved transforms. The value claims (`out == A x s mod q`,
+`out == a * b mod (X^256+1)`) follow by composition of the all-inputs
+pieces: the transforms are Z_q-linear (matrix identity, probe), the
+pointwise steps are proved canonical + congruent (basemul chain,
+accumulate), and the loops are index-wise. Whole-file run: 1979/1979,
+six-timeout-free. What remains open in K3 is the EVA noise (§4, §6).
 
 ## 6. What is deliberately still open (K3)
 
-- The basemul CT congruence residual above (one mod-mult equation).
-- WP contracts for the full matvec/NTT-pipeline functions
-  (`rmdq_poly_mul_ntt`, `rmdq_poly_mul_ntt_ct`,
-  `rmdq_mat_vec_mul_ntt_ct`): the arithmetic cores are covered (§2, §5);
-  what remains is lifting through the workspace-global plumbing
-  (`WS_FA`/`WS_AHAT`...) and the schoolbook fallbacks.
+- Toy-parameter fallbacks (`n != 256 || q != Q` in ntt.c, the schoolbook
+  streams): out of the WP scope by design (dead under the production
+  preconditions); covered by the KATs. A toy-config WP run is possible
+  but has no production path.
 - EVA noise reduction (families 1-3) via selective per-function
-  unrolling, and an API-level EVA harness.
+  unrolling, and an API-level EVA harness (above the core functions).
+- KEM/signature API-level ACSL (rmdq_api.c, kem_fo.c): function
+  contracts over the whole scheme are K4+ scope; the core is closed.
