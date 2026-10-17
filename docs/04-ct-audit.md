@@ -36,7 +36,9 @@ Status: **NOT constant-time.** Research code with secret-dependent branches. Do 
   Sparse secrets `s` stay sparse (load-bearing for the RMD-Q assumption);
   dense errors only widen the MLWE margin (failure rate re-measured: 0/6
   FO failures at n=256 for w=32/64).
-* Legacy sparse sampler kept for old KATs, demoted to test-only.
+* Legacy sparse sampler kept for old KATs (corrected: it is *not* test-only —
+  see Phase-1 finding below; `rmdq_api.c` keygen samples `s` through it in
+  every flavor).
 * **Retired (this round):** `-DRMDQ_NO_LEGACY` compiles out
   `rmdq_sample_sparse_rb` and both sparse FO branches; `make no-legacy-test`
   proves the hardened-only build passes everything (selftest, CBD FO, Sig
@@ -45,6 +47,34 @@ Status: **NOT constant-time.** Research code with secret-dependent branches. Do 
 * Remaining variable-time sampling: Sig masking `y` (v0/v1 Python) and C
   `sample_poly` legacy branch (kept for old KATs); n=256 C encaps
   (512B-rb sampling generalization) is next.
+  (Corrected in the Phase-1 finding below: the sampler is on the production
+  secret path, not merely a legacy/test artifact.)
+
+## Phase-1 finding (K2, 2026-10-17): the "fixed-shape option" does not cover the scheme's secret
+
+Verified in code, with measured timing evidence (details:
+`docs/results/constant-time.md`, harness: `c/sample_probe.c`):
+
+* Hardening-plan item 2 above ("prod path = dense CBD, toy sparse sampler
+  stays test-only") is contradicted by the frozen scheme: sparse `s`
+  (w=128/160 per poly) is the load-bearing secret (P1 joint-hardness), and
+  `rmdq_kem_keygen` samples it with the variable-time sampler in **both**
+  flavors (c/rmdq_api.c:78). There is no production keygen that avoids it;
+  `kem256.c` has no keygen, and `RMDQ_NO_LEGACY` is not applied to the API
+  layer.
+* Sparse flavor additionally exposes `e` (:91), `r` (:131), `e1` (:144),
+  `e2` (:155) — encaps and FO decaps re-encryption (CCA-relevant timing).
+* Measured (c/sample_probe): ~13 cycles per consumed stream byte; ~1.9x
+  between FY-off/FY-on input classes; consumed bytes 404-473 on random
+  streams (min-max spread ~20% runtime within one distribution).
+* The rejection loop is unbounded on adversarial streams (cycles
+  `used % rblen`); a constant rejecting stream wedges it (hit during harness
+  bring-up; ~2^-512 per call for SHAKE streams, removed entirely by the fix).
+* Fix in progress (K2.3): fixed-schedule bitonic selection of `(key16, value)`
+  pairs, keep first `w`; no branches, no secret indices, no rejection;
+  identical output distribution; C + Python mirror + KAT regen.
+* Doc fix owed in K2.3: c/rmdq.h:59-63 calls the sampler "test-only" and
+  describes insertion sort; the body is Fisher-Yates on a production path.
 
 * `rmdq_poly_mul_ct` + `rmdq_mat_vec_mul_ct` landed (56B frames), `RMDQ_MUL`/`RMDQ_MATVEC` dispatch macros, `make ct-test` builds all KATs branch-free — outputs byte-identical (`ct-test` passes same vectors). Cost 1.15-1.17x (`c/bench`).
 * `rmdq_cbd` (Kyber-style, fixed loops, 48B frame) landed with selftest vectors (0x03→2, 0x0C→15 mod 17, all-ones→0). Sparse sort-sparsify stays test-only; prod path = dense CBD.

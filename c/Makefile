@@ -65,6 +65,8 @@ cbd_test: cbd_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o cbd_test cbd_test.c rmdq.c
 barrett_test: barrett_test.c ntt_tables.h
 	$(CC) $(CFLAGS) -o barrett_test barrett_test.c
+sample_probe: sample_probe.c rmdq.c rmdq.h
+	$(CC) $(CFLAGS) -o sample_probe sample_probe.c rmdq.c
 trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c $(AVX2SRC) fips202.c -lm
 compress_test: compress_test.c rmdq.c rmdq.h
