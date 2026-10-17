@@ -312,6 +312,20 @@ for $k=2$.
 
 \section{Signatures v3 (production track)}
 
+\begin{quote}
+\textbf{Note added (2026-10-17) --- broken as specified.} Verification
+bounds no response value ($z_{\mathrm{lat}}, z_{\mathrm{mq}}, h$), which
+makes single-transcript forgeries computable with public data only; both
+implementations accept them (\texttt{attack/forge\_sig.py},
+\texttt{attack/forge\_sig\_c.c}). The suggested repair (bounded masking
+with aborts) is infeasible at $q=3329$: it needs $q\gtrsim 80{,}000$
+($k{=}2$) to $246{,}000$ ($k{=}4$), and zero-abort bounded masking leaks
+24--74 bits per signature. The production signature track is suspended
+pending redesign; the KEM is unaffected. Finding and math:
+\texttt{docs/audit/P0-signature-forgery.md}. The description below is
+kept as the redesign record.
+\end{quote}
+
 Fiat-Shamir with a \textbf{dual opening} ($z_{\mathrm{lat}} = y + c\cdot s$
 for the lattice leg, $z_{\mathrm{mq}} = y + c_{\mathrm{scalar}}\cdot s$ for
 the MQ leg) and three production decisions that separate it from the v1

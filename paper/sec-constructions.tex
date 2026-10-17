@@ -48,6 +48,19 @@ sparse and CBD.
 \subsection{Signature v3 (production track)}
 \label{sec:sig}
 
+\begin{quote}
+\textbf{Note added (2026-10-17).} This construction is \textbf{broken as
+specified}: verification imposes no norm bound on the responses
+$z_{\mathrm{lat}}, z_{\mathrm{mq}}, h$, so single-transcript forgeries
+exist with public data only (accepted by the Python reference and the C
+API; \texttt{attack/forge\_sig.py}). Repair inside the ring requires
+abort-based bounded masking, which needs $q\gtrsim 80{,}000$ at $k{=}2$
+(infeasible at $q{=}3329$); the track is suspended pending a redesign.
+Full finding and feasibility math:
+\texttt{docs/audit/P0-signature-forgery.md}. The KEM is unaffected.
+Everything below documents the construction for the redesign record.
+\end{quote}
+
 Same keypair shape (signing keys additionally carry $e$); Fiat-Shamir with
 a \emph{dual} opening from one uniform mask $y$ (zero aborts,
 deterministic or hedged): $z_{\mathrm{lat}} = y + c_{\mathrm{poly}} s$

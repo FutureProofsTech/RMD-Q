@@ -57,6 +57,10 @@ Hop outline:
    `(w, py)` up to hash collision -- gap G-B1: formalize the committed
    opening with hints, i.e. two transcripts sharing `w1` but differing
    low parts still extract with the stated noise bound).
+   **P0 (2026-10-17): moot as specified.** The verifier bounds no
+   response (z_lat/z_mq/h), so single-transcript forgeries exist with no
+   extraction at all (accepted on code; `docs/audit/P0-signature-forgery.md`).
+   Any redesign must add response bounds before this argument applies.
 3. Zero-knowledge: uniform masking makes `z` a one-time pad (perfect,
    no aborts); hints are a deterministic function of the public
    transcript (simulatable -- gap G-B2: write the simulator and bound
@@ -67,7 +71,7 @@ Hop outline:
 
 | Gap | Statement needed | Status |
 |-----|------------------|--------|
-| G-B1 | Hinted special soundness with noise bound 2^D + 4tau | Open (argument sketched above) |
+| G-B1 | Hinted special soundness with noise bound 2^D + 4tau | Open (argument sketched above); moot under P0 break (no response bound) |
 | G-B2 | ZK simulator with hint leakage bound | Open (masking perfect; hints measured) |
 | G-B3 | Planted-P key indistinguishability for signing keys | Same as G-A3 |
 | G-B4 | Tightness / QROM lifting (if claimed against quantum FS) | Explicitly out of scope v1 |

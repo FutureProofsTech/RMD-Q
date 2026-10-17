@@ -1,9 +1,18 @@
 # Production signature (v2/v3): specification and analysis
 
-> Status: MECHANISM DONE (Python + C byte-exact KATs at all three sets),
-> proof sketch queued (plan M4). Implementation: `ref/rmdq_sig_prod.py`,
-> C port `c/sig_prod.c`. v3 (hints) is the wire format; v2 lines below
-> marked where superseded.
+> **Status: BROKEN AS SPECIFIED (P0, 2026-10-17).** v3 verification has no
+> response-norm bound on (z_lat, z_mq, h) and is existentially forgeable
+> with public data only; accepted by both implementations
+> (`attack/forge_sig.py`, `attack/forge_sig_c.c`; finding:
+> `docs/audit/P0-signature-forgery.md`). Production signature track is
+> SUSPENDED pending redesign (large-q ring or retraction). Everything
+> below documents the broken construction for the redesign; KATs stay as
+> regression material.
+>
+> Status before P0: MECHANISM DONE (Python + C byte-exact KATs at all
+> three sets), proof sketch queued (plan M4). Implementation:
+> `ref/rmdq_sig_prod.py`, C port `c/sig_prod.c`. v3 (hints) was the wire
+> format; v2 lines below marked where superseded.
 
 ## Mechanism
 

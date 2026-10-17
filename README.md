@@ -4,14 +4,20 @@
 > The underlying assumption is conjectured and under active kill-phase
 > cryptanalysis. No NIST security category is claimed. External review
 > (milestone M6) is open and invited.
+> **P0 (2026-10-17): the signature production track is BROKEN as
+> specified** — v3 verification has no response-norm bound and is
+> existentially forgeable with public data only (confirmed on both
+> implementations). Signature track suspended pending redesign; the KEM
+> is unaffected. Finding: [`docs/audit/P0-signature-forgery.md`](docs/audit/P0-signature-forgery.md).
 > See [Security posture](#security-posture-honest-version).
 
 A new post-quantum hardness assumption coupling a noisy module-lattice
 relation with a multivariate-quadratic constraint over the same secret —
-plus a key-encapsulation mechanism and a signature scheme built from it,
-with independently cross-checked C and Python implementations, a public
-C API proven blind against every test vector, and head-to-head metric
-tables against ML-KEM, ML-DSA, Falcon, and SLH-DSA.
+plus a key-encapsulation mechanism and (suspended, see P0 above) a
+signature scheme built from it, with independently cross-checked C and
+Python implementations, a public C API proven blind against every test
+vector, and head-to-head metric tables against ML-KEM, ML-DSA, Falcon,
+and SLH-DSA.
 
 Breaking an instance needs a lattice decoder **and** an MQ solver
 together; neither alone suffices. **One assumption, two primitives, one
@@ -89,15 +95,21 @@ and conference [paper](paper/paper.pdf).
 
 ### Signatures vs ML-DSA / Falcon / SLH-DSA
 
-| Standard | RMD-Q |
+> **SUSPENDED — P0 BREAK (2026-10-17).** The v3 signature is existentially
+> forgeable with public data only (no norm bound on the response;
+> confirmed on Python and C). The table below is kept for the redesign
+> record only; the RMD-Q column also reflects the Python size *estimate*,
+> not the C wire (see [`docs/audit/P0-signature-forgery.md`](docs/audit/P0-signature-forgery.md), P2 item).
+
+| Standard | RMD-Q v3 (broken, estimate) |
 |---|---|
-| ML-DSA-44: 2420 B | **1727 B** |
-| ML-DSA-65: 3309 B | **2573 B** |
-| ML-DSA-87: 4627 B | **3429 B** |
+| ML-DSA-44: 2420 B | 1727 B (v3 estimate; C wire 2143 B) |
+| ML-DSA-65: 3309 B | 2573 B (estimate) |
+| ML-DSA-87: 4627 B | 3429 B (estimate) |
 | Falcon-512: ~666 B | 1727 B (structural gap, documented) |
 | Falcon-1024: ~1280 B | 3429 B (structural gap, documented) |
-| SLH-DSA-128s: 7856 B | **1727 B** |
-| One codebase for KEM + sig: No | **Yes (~3.9 KB core)** |
+| SLH-DSA-128s: 7856 B | 1727 B (estimate) |
+| One codebase for KEM + sig: No | KEM stands; sig suspended |
 
 > The row that dwarfs the tables: the standards carry years of hostile
 > third-party review; RMD-Q carries a self-audit and zero external
@@ -206,10 +218,13 @@ measured).
 - **FO-KEM**: Fujisaki-Okamoto with implicit rejection (the ML-KEM
   recipe); tampered ciphertexts yield a pseudorandom reject key.
   MQ jointness lives in keygen (planted `P`).
-- **Signatures v3**: Fiat-Shamir, one uniform mask (zero aborts,
-  deterministic or hedged), dual opening (`z_lat` lattice + `z_mq` MQ),
-  Dilithium-tier challenges (τ=39/49/60), **signed-hint** compressed
-  commitments (~1% hint rate, exact recovery, canonical encodings).
+- **Signatures v3 (SUSPENDED — P0 break)**: Fiat-Shamir with one uniform
+  mask (zero aborts), dual opening (`z_lat` lattice + `z_mq` MQ),
+  Dilithium-tier challenges (τ=39/49/60), signed-hint commitments.
+  The uniform mask removed the response bound, which made single-transcript
+  forgeries trivial (`attack/forge_sig.py`); bounded-mask FS-with-aborts
+  is infeasible at q=3329 (needs q ≈ 80k+ at k=2). Redesign pending —
+  see [`docs/audit/P0-signature-forgery.md`](docs/audit/P0-signature-forgery.md).
 - Found by testing, enforced by design: homogeneous-quadratics only
   (linear parts break the opening — audit A-02) and signed-not-unsigned
   hints (unsigned confuses wraps with crossings).

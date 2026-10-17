@@ -245,3 +245,18 @@ with a clean miss. Update before release.*
 - Python hygiene: 38 stale imports removed repo-wide (AST-verified unused,
   no dynamic imports anywhere); `py_compile` clean; full `run_all.sh`
   green after every batch.
+
+## Addendum: P0 signature forgery (2026-10-17)
+
+External-review P0 confirmed on code: RMD-Q-SIG v3 verification has no
+norm bound on (z_lat, z_mq, h), so signatures are existentially forgeable
+with public data only -- accepted by BOTH implementations (Python
+reference at production params; C public API end-to-end). Reproducers:
+`attack/forge_sig.py`, `attack/forge_sig_c.c`; regression test
+`tests/test_forge_rejected.py` (fails by design until redesigned). The
+suggested in-ring fix (bounds + aborts) is infeasible at (n,q)=(256,3329)
+-- aborts would need q >= ~80k (k=2) to ~246k (k=4); no-abort bounded
+masks leak 24-74 bits/signature. Full finding, math, and redesign
+options: `docs/audit/P0-signature-forgery.md`. KEM track NOT affected.
+This is the first break found by an external reviewer; it is recorded
+here with the same prominence as internal wins.

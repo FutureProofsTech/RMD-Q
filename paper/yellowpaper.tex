@@ -211,6 +211,18 @@ and (compressed) $c_u/c_v$.
 \section{Signatures v3}
 \label{sec:sig}
 
+\begin{quote}
+\textbf{Note added (2026-10-17) --- broken as specified.} The Verify
+algorithm below bounds no response value ($z_{\mathrm{lat}},
+z_{\mathrm{mq}}, h$); single-transcript forgeries with public data only
+are accepted by both implementations (\texttt{attack/forge\_sig.py},
+\texttt{attack/forge\_sig\_c.c}). The track is suspended pending redesign
+(repairs need $q\gtrsim 80{,}000$ for abort-based masking); the KEM
+specification is unaffected. Finding:
+\texttt{docs/audit/P0-signature-forgery.md}. This section is kept as the
+exact record of the broken construction.
+\end{quote}
+
 Fiat-Shamir, dual opening, uniform masking, hint-compressed commitments.
 Challenge space: $\tau$ distinct $\pm1$ positions,
 $\tau=39/49/60$ for $k=2/3/4$ ($\tau=2$ toy); $D=10$ hint drop bits;
