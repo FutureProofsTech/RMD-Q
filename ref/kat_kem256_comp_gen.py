@@ -1,4 +1,4 @@
-"""n=256 q=3329 k=2 COMPRESSED (10,5) FO-KEM KATs for C cross-check.
+"""n=256 q=3329 k=2 COMPRESSED (10,4) FO-KEM KATs for C cross-check.
 RMD-Q-512 default wire. Variants: sparse + CBD. The C harness recomputes
 uu/vv, compresses, compares cu/cv, and checks K / K_reject over the packed
 compressed bytes (mirrors kem_decaps du/dv path exactly)."""

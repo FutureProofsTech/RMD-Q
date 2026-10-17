@@ -31,14 +31,16 @@
 #define RMDQ_KLEN 32
 
 /* byte lengths (k = 2, 3, or 4; flavor-independent).
- * comp=0: 12-bit packed wire ("raw" mechanism mode); comp=1: frozen
- * compressed wire ((10,4), valid only at k=2 -- the RMD-Q-512 default).
+ * comp=0: 12-bit packed wire ("raw" mechanism mode); comp=1: the frozen
+ * per-set compressed wire -- 512 (10,4) 768B, 768 (12,3) 1248B,
+ * 1024 (12,4) 1664B (K4 exact-failure sweep, docs/audit/evidence/
+ * k4-failure-sweep.log; each the smallest wire clearing 2^-160).
  * KDF binding mirrors Python exactly in both modes: raw binds the
  * low-byte serialization (_ct_bytes), compressed binds packed bytes. */
 int rmdq_kem_pklen(int k);
 int rmdq_kem_sklen(int k); /* = (k*N*12)/8 + 64 + pklen(k) */
 int rmdq_kem_ctlen_mode(int k, int comp);
-int rmdq_kem_ctlen(int k); /* frozen default: comp=1 at k=2, 0 above */
+int rmdq_kem_ctlen(int k); /* frozen default: comp=1 (all sets) */
 
 /* Keygen from explicit seeds. cbd=0: sparse s+e (w for s, n for e);
  * cbd=1: sparse s (w), CBD e (eta_e). t=0 lattice path. Returns 0 ok. */

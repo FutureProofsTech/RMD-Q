@@ -26,7 +26,7 @@ independently verified:
 ## New numbers
 
 - M4 projection (static count): PROD-256 k=2 KEM ~1.6M cycles (~10ms), k=3 ~3.4M (~20ms).
-- Cost: NTT path needs ~2KB scratch (static buffers; single-threaded) vs O(1) streaming schoolbook. Speed-optimized vs RAM-optimized backends coexist; q!=3329 or n!=256 falls back to schoolbook automatically. M4 bss reality: ntt.o carries 60KB static scratch (Ahat/shat/ohat twins) -- fine on host, too fat for small MCUs; streaming path is the embedded story until buffers are shared/caller-provided.
+- Cost: NTT path needs ~2KB scratch (static buffers; single-threaded) vs O(1) streaming schoolbook. Speed-optimized vs RAM-optimized backends coexist; q!=3329 or n!=256 falls back to schoolbook automatically. M4 bss reality: ntt.o carries a 24KB static workspace (shared k=4-sized slices; was 60KB per-function statics) -- fine on host, fat for small MCUs; streaming path is the embedded story until buffers are caller-provided.
 - Ahat update: precompute measured, not just planned -- hot 25.6us vs cold 32us (~20%; pointwise+inverse dominate).
 - Remaining CT gap (CLOSED this round, see below): butterfly `if (x<0)`
   adjusts + `%` in basemul were data-dependent.

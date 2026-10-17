@@ -1,0 +1,54 @@
+# K4 same-box parity benchmark: RMD-Q (default AVX2 build) vs OpenSSL 3.5.9 ML-KEM (as-shipped)
+# build: make -C c parity-bench (gcc -O2 -mavx2, see c/Makefile); run: taskset -c 2 /tmp/bench_parity 300
+# two consecutive pinned runs; medians stable to <1% except rmdq 512 keygen (58-82 us, sampling warmup), noted
+
+# K4 parity bench: RMD-Q (default AVX2 build) vs OpenSSL OpenSSL 3.5.9 29 Sep 2026 ML-KEM
+# reps per op: 300; wall time CLOCK_MONOTONIC; single machine
+RESULT,rmdq,512,keygen,mean_us,67.66
+RESULT,rmdq,512,keygen,median_us,58.45
+RESULT,rmdq,512,encaps,mean_us,73.98
+RESULT,rmdq,512,encaps,median_us,72.23
+RESULT,rmdq,512,decaps,mean_us,89.04
+RESULT,rmdq,512,decaps,median_us,87.05
+SIZE,rmdq,512,pk,800
+SIZE,rmdq,512,ct,768
+RESULT,rmdq,768,keygen,mean_us,112.30
+RESULT,rmdq,768,keygen,median_us,108.34
+RESULT,rmdq,768,encaps,mean_us,123.52
+RESULT,rmdq,768,encaps,median_us,120.69
+RESULT,rmdq,768,decaps,mean_us,141.18
+RESULT,rmdq,768,decaps,median_us,138.08
+SIZE,rmdq,768,pk,1184
+SIZE,rmdq,768,ct,1536
+RESULT,rmdq,1024,keygen,mean_us,178.05
+RESULT,rmdq,1024,keygen,median_us,173.97
+RESULT,rmdq,1024,encaps,mean_us,192.83
+RESULT,rmdq,1024,encaps,median_us,189.18
+RESULT,rmdq,1024,decaps,mean_us,215.80
+RESULT,rmdq,1024,decaps,median_us,212.30
+SIZE,rmdq,1024,pk,1568
+SIZE,rmdq,1024,ct,1920
+RESULT,openssl,512,keygen,mean_us,26.43
+RESULT,openssl,512,keygen,median_us,21.94
+RESULT,openssl,512,encaps,mean_us,17.39
+RESULT,openssl,512,encaps,median_us,15.17
+RESULT,openssl,512,decaps,mean_us,24.49
+RESULT,openssl,512,decaps,median_us,23.70
+SIZE,openssl,512,pk,800
+SIZE,openssl,512,ct,768
+RESULT,openssl,768,keygen,mean_us,36.52
+RESULT,openssl,768,keygen,median_us,33.73
+RESULT,openssl,768,encaps,mean_us,20.97
+RESULT,openssl,768,encaps,median_us,20.75
+RESULT,openssl,768,decaps,mean_us,33.33
+RESULT,openssl,768,decaps,median_us,32.49
+SIZE,openssl,768,pk,1184
+SIZE,openssl,768,ct,1088
+RESULT,openssl,1024,keygen,mean_us,53.38
+RESULT,openssl,1024,keygen,median_us,51.18
+RESULT,openssl,1024,encaps,mean_us,29.59
+RESULT,openssl,1024,encaps,median_us,28.38
+RESULT,openssl,1024,decaps,mean_us,44.42
+RESULT,openssl,1024,decaps,median_us,43.44
+SIZE,openssl,1024,pk,1568
+SIZE,openssl,1024,ct,1568

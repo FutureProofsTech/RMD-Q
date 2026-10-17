@@ -15,6 +15,7 @@ python3 ref/kat_pack_gen.py && python3 ref/kat_cbd_gen.py >/dev/null && \
 python3 ref/kat_kem256_gen.py && python3 ref/kat_kem256_cbd_gen.py && \
 python3 ref/kat_kem256_comp_gen.py && \
 python3 ref/kat_kemN_gen.py 3 >/dev/null && python3 ref/kat_kemN_gen.py 4 >/dev/null && \
+python3 ref/kat_kemN_comp_gen.py 3 >/dev/null && python3 ref/kat_kemN_comp_gen.py 4 >/dev/null && \
 python3 ref/kat_sigprod_gen.py >/dev/null && \
 python3 ref/kat_toy32_gen.py >/dev/null || fail=1
 

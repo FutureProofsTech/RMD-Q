@@ -23,7 +23,7 @@
    in-model. msolve scaling: 0.5s/180s/OOM/OOM across n=16/24/28/32.
    NEXT: hints-variant/BKW analysis + larger-scale regularity study
    (the remaining cryptanalytic unknowns).
-2. **CT-NTT [DONE; K3 proving IN PROGRESS]**: branch-free twins + ZINVW
+2. **CT-NTT [DONE; K3 CLOSED]**: branch-free twins + ZINVW
    table + masked accumulation; equivalence-tested + `ct-test` KEM256 green
    (docs/05). Timing smoke AUTOMATED (`make timing-smoke`: 0 sign-jumps in
    4 CT fns, reference still shows its js). K3 (docs/results/formal-core.md):
@@ -66,8 +66,9 @@
    dual-BKZ validates within 3 bits on Kyber512 (20 bits optimistic on 768,
    stated); fpylll BKZ-constant check agrees 0.3%; ours ~5-7 bits under
    same-N reference IN-MODEL. Exact failure distributions computed
-   (uncompressed 2^-910..2^-512; compressed (10,5) 2^-268.6, (10,4)
-   2^-235.4 — all far under the 2^-138 bar). wt ALIGNED to 192 (0 failures
+   (v0.1 profile: uncompressed 2^-910..2^-512; compressed (10,5)
+   2^-268.6, (10,4) 2^-235.4 — all far under the 2^-138 bar; current
+   sets + K4-tightened wires: spec/03). wt ALIGNED to 192 (0 failures
    re-measured). FO proof sketch written (docs/10): GAP-1 game hops
    spelled out, GAP-2 spreadness CLOSED (gamma >= 255 analytic +
    500/500 distinct measured). Sig tau=39 works end-to-end at n=256
@@ -78,15 +79,22 @@
    rationale, planted kill-phase clean, GAP-3/4, Sig prod analysis.
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors
-   (selftest/kem_fo/kem256), M4 `-Werror` clean (rmdq 1550B + fips202
-   1368B + ntt 4464B text; frames ≤56B). fpylll installed: BKZ-constant
+   (selftest/kem_fo/kem256), M4 `-Werror` clean (K4 re-measure, 2026-10-18:
+   rmdq 1848B + fips202 1620B + ntt 4904B raw text = 8372B core objects;
+   v0.1 was 7382B; linked deployment footprint 6360B via
+   `make m4-footprint`, gc-sections; frames ≤56B). fpylll installed: BKZ-constant
    cross-check agrees 0.3% at β=20/25/35 (β=45 dim-200 exceeds patience;
    trend flat, documented).
    NOTE: ntt.o bss dieted to 24KB shared workspace (was 60KB per-function
    statics); still too fat for small MCUs — streaming path or
    caller-provided buffers required first (`make m4-check` pins).
-6. **Perf [Ahat MEASURED this round]**: hot 25.6us vs cold 32us (~20%;
-   pointwise+inverse dominate — honest, smaller than hoped). Montgomery:
+6. **Perf [Ahat MEASURED; K4 same-box parity MEASURED 2026-10-18]**:
+   taskset-pinned medians, 300 reps, default build vs OpenSSL 3.5.9
+   ML-KEM as-shipped (evidence `docs/audit/evidence/k4-parity-bench.log`):
+   keygen/encap/decap us — k=2 58/72/87 vs 22/15/24; k=3 108/121/138 vs
+   34/21/32; k=4 174/189/212 vs 51/28/43. We trail ~3-7x on this box;
+   OpenSSL ML-KEM internals not audited. Ahat: hot 25.6us vs cold 32us
+   (~20%; pointwise+inverse dominate — honest, smaller than hoped). Montgomery:
    EVALUATED AND DEFERRED (Barrett exhaustive-proven, covers all hot
    products; ~10-15% projected gain vs conversion complexity). M4 DSP
    assembly after C freeze.

@@ -220,7 +220,7 @@ int main(int argc, char **argv) {
             /* comp KAT tamper: cv[0] = (cv[0]+1) % 2^dv, dv from sizes */
             int dv = (ctl * 8 - k * N * du) / N, pub;
             static int cvb[256];
-            if (du != 10 || dv != 4) { printf("FAIL unexpected du/dv\n"); return 1; }
+            if (dv < 1 || dv > 12) { printf("FAIL unexpected du/dv\n"); return 1; }
             memcpy(cvb, cv, sizeof(cvb));
             cvb[0] = (cvb[0] + 1) % (1 << dv);
             pub = rmdq_pack(cu, k * N, du, wire);

@@ -1,0 +1,32 @@
+# K4 failure sweep: exact per-KEM failure for candidate wires, all sets
+# model: ref/failure_exact.py analyze_compressed; wt = W_total per set
+# (512: 2*128=256, 768: 3*160=480, 1024: 4*160=640; eta=2, n=256, q=3329)
+# target: <= 2^-160 (docs/11); ML-KEM bar 2^-138; frozen wires marked *
+k=2 wt=256 * du=10 dv=4: ct= 768B  per-KEM(union)=2^-184.9
+k=2 wt=256   du=10 dv=3: ct= 736B  per-KEM(union)=2^-137.3
+k=2 wt=256   du= 9 dv=4: ct= 704B  per-KEM(union)=2^-69.9
+k=2 wt=256   du= 9 dv=3: ct= 672B  per-KEM(union)=2^-51.9
+k=3 wt=480 * du=12 dv=12: ct=1536B  per-KEM(union)=2^-328.9
+k=3 wt=480   du=12 dv=5: ct=1312B  per-KEM(union)=2^-295.1
+k=3 wt=480   du=11 dv=5: ct=1216B  per-KEM(union)=2^-154.4
+k=3 wt=480   du=11 dv=4: ct=1184B  per-KEM(union)=2^-135.5
+k=3 wt=480   du=10 dv=5: ct=1120B  per-KEM(union)=2^-91.5
+k=3 wt=480   du=10 dv=4: ct=1088B  per-KEM(union)=2^-80.5
+k=3 wt=480   du=10 dv=3: ct=1056B  per-KEM(union)=2^-59.9
+k=4 wt=640 * du=12 dv=12: ct=1920B  per-KEM(union)=2^-260.2
+k=4 wt=640   du=12 dv=5: ct=1696B  per-KEM(union)=2^-234.0
+k=4 wt=640   du=11 dv=5: ct=1568B  per-KEM(union)=2^-101.4
+k=4 wt=640   du=11 dv=4: ct=1536B  per-KEM(union)=2^-89.2
+k=4 wt=640   du=10 dv=5: ct=1440B  per-KEM(union)=2^-55.3
+k=4 wt=640   du=10 dv=4: ct=1408B  per-KEM(union)=2^-48.8
+k=4 wt=640   du=10 dv=3: ct=1376B  per-KEM(union)=2^-36.4
+# boundary checks: du=12 with smaller dv
+k=3 wt=480   du=12 dv=4: ct=1280B  per-KEM(union)=2^-258.9
+k=3 wt=480   du=12 dv=3: ct=1248B  per-KEM(union)=2^-192.7
+k=4 wt=640   du=12 dv=4: ct=1664B  per-KEM(union)=2^-205.3
+k=4 wt=640   du=12 dv=3: ct=1632B  per-KEM(union)=2^-152.6
+# final boundary: dv=2
+k=3 wt=480   du=12 dv=2: ct=1216B  per-KEM(union)=2^-88.3
+k=3 wt=480   du=11 dv=6: ct=1248B  per-KEM(union)=2^-163.8
+k=4 wt=640   du=12 dv=2: ct=1600B  per-KEM(union)=2^-69.8
+k=4 wt=640   du=11 dv=6: ct=1600B  per-KEM(union)=2^-107.3

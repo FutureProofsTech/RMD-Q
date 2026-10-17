@@ -24,9 +24,9 @@
   `w=160 (k=3)`: same density class; analysis pending (flagged).
 - `t=8/m=12 (k=2)`: MQ load; Gröbner scaling (0.3s@16, 180s@24) and XL
   infeasibility at prod support this shape; degree-of-regularity study open.
-- Wire `12-bit`: lossless packing (sizes: pk ~0.8KB, ct ~0.8/1.1KB,
-  sig ~2.0/2.7KB unpacked-conjectured). Compressed `(10,5)` analyzed
-  (2^-268.6 exact) but not wired.
+- Wire: `comp=0` is lossless 12-bit packing (mechanism/raw mode). The
+  per-set compressed wires are the frozen default: (10,4)/(12,3)/(12,4)
+  — see the set table and wire-rule paragraph below (K4 sweep).
 
 ## What is NOT specified here
 
@@ -45,19 +45,28 @@ external review (plan M6) is what promotes candidate → trusted.
 | set | NIST target | n | q | k | eta | w/poly | W_total | eta_e | t | m | wire | fail rate |
 |-----|-------------|---|---|---|-----|--------|---------|-------|---|---|------|-----------|
 | RMD-Q-512 | Category I | 256 | 3329 | 2 | 2 | 128 | 256 | 2 | 8 | 12 | (10,4) | 2⁻¹⁸⁴·⁹ |
-| RMD-Q-768 | Category III | 256 | 3329 | 3 | 2 | 160 | 480 | 2 | 10 | 12 | 12-bit | 2⁻³²⁸·⁹ |
-| RMD-Q-1024 | Category V | 256 | 3329 | 4 | 2 | 160 | 640 | 2 | 12 | 16 | 12-bit | 2⁻²⁶⁰·² |
+| RMD-Q-768 | Category III | 256 | 3329 | 3 | 2 | 160 | 480 | 2 | 10 | 12 | (12,3) | 2⁻¹⁹²·⁷ |
+| RMD-Q-1024 | Category V | 256 | 3329 | 4 | 2 | 160 | 640 | 2 | 12 | 16 | (12,4) | 2⁻²⁰⁵·³ |
 
-Wire rule (measured, `failure_exact.py`): the strongest compression whose
-exact per-KEM failure rate clears 2⁻¹⁶⁰ with margin. (10,4) fails at k=3
-(2⁻⁸⁰·⁵) and k=4 (2⁻⁴⁸·⁸); (11,5) fails at k=4 (2⁻¹⁰¹·⁴) and is marginal
-at k=3 (2⁻¹⁵⁴·⁴) — so 768/1024 ship lossless 12-bit wire. Sizes follow:
-768 pk 1184B (= ML-KEM-768 exactly), ct 1536B; 1024 pk 1568B (= ML-KEM-1024
-exactly), ct 1920B. Ciphertext size is where we trail — recorded openly
-in the plan scoreboard.
+Wire rule (measured, `failure_exact.py`): the smallest wire whose exact
+per-KEM failure rate clears 2⁻¹⁶⁰ with margin. The rule was first applied
+to two candidates only — (10,4) fails at k=3/k=4 (2⁻⁸⁰·⁵ / 2⁻⁴⁸·⁸) and
+(11,5) fails at k=4 (2⁻¹⁰¹·⁴) and is marginal at k=3 (2⁻¹⁵⁴·⁴) — and
+768/1024 shipped the lossless 12-bit wire. The K4 sweep
+(`docs/audit/evidence/k4-failure-sweep.log`) evaluated the full (du,dv)
+grid including mixed lossless-u/compressed-v wires and found strictly
+smaller wires that still clear the bar with margin at every set:
+512 (10,4) 768B = ML-KEM-512 tie is Pareto-optimal (smaller candidates
+fail: (10,3) 2⁻¹³⁷·³, (9,4) 2⁻⁶⁹·⁹); 768 moves to (12,3) 1248B (2⁻¹⁹²·⁷;
+next smaller (12,2) fails 2⁻⁸⁸·³) and 1024 to (12,4) 1664B (2⁻²⁰⁵·³;
+next smaller (12,3) fails 2⁻¹⁵²·⁶). Sizes follow: 768 pk 1184B
+(= ML-KEM-768 exactly), ct 1248B; 1024 pk 1568B (= ML-KEM-1024 exactly),
+ct 1664B. Ciphertext size still trails ML-KEM at III/V (by 160B/96B,
+down from 448B/352B) — recorded openly in the plan scoreboard.
 
 Rationale deltas vs v0.1: RMD-Q-512 == PROD-256 with the compressed
-(10,4) wire now the default (2⁻²³⁵ exact failure rate keeps margin);
+(10,4) wire the default (2⁻¹⁸⁴·⁹ exact failure rate keeps margin; K4
+confirmed it Pareto-optimal against the full grid);
 RMD-Q-768 promotes PROD-384 (was estimates-only) to full KATs + C;
 RMD-Q-1024 is new (k=4, same density class as k=3, MQ load t=12/m=16
 scaled with dimension). Supersedes: PROD-384 row above (folded into

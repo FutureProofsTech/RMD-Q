@@ -39,7 +39,8 @@ arm-none-eabi-gcc (M4 check only). No network, no downloads.
 - `rmdq_sig_verify(k, t, m, pk, msg, msglen, sig, siglen)` → 1 / 0 / -1
 - Key formats: `pk = seed_A || seed_P || pack12(b)`;
   `sk = pack12(s) || pk_hash || sigma || pk`;
-  `ct` = frozen wire (`(10,4)` packed at k=2, 12-bit otherwise).
+  `ct` = frozen per-set wire (`(10,4)` 768B at k=2, `(12,3)` 1248B at
+  k=3, `(12,4)` 1664B at k=4; `comp=0` keeps the raw 12-bit wire).
 - Randomness: caller supplies all coins (16-byte seeds; fresh 32-byte
   message per encapsulation). Deterministic = testable.
 
@@ -48,14 +49,16 @@ arm-none-eabi-gcc (M4 check only). No network, no downloads.
 `c/kat_verify.c` uses ONLY the public API above and checks, per vector:
 keygen pk byte-exactness, encaps K match, decaps roundtrip, blind-tamper
 rejection, and exact reject-key replication of the bundle's tamper.
-`make -C c test-api` runs all 8 production KEM vectors:
+`make -C c test-api` runs all 12 production KEM vectors:
 
 | vector | set | flavor | wire |
 |--------|-----|--------|------|
 | kat_kem256(.json) | 512 | sparse / CBD | 12-bit raw |
-| kat_kem768(.json) | 768 | sparse / CBD | 12-bit |
-| kat_kem1024(.json) | 1024 | sparse / CBD | 12-bit |
+| kat_kem768(.json) | 768 | sparse / CBD | 12-bit raw |
+| kat_kem1024(.json) | 1024 | sparse / CBD | 12-bit raw |
 | kat_kem256_comp(.json) | 512 | sparse / CBD | (10,4), 768 B |
+| kat_kem768_comp(.json) | 768 | sparse / CBD | (12,3), 1248 B |
+| kat_kem1024_comp(.json) | 1024 | sparse / CBD | (12,4), 1664 B |
 
 Signature KATs (`kat_sigprod_*.json`, v3 hints) verify through
 `make -C c test-sigprod` (API-driven: keygen/sign/verify each compared
@@ -65,7 +68,7 @@ field-by-field to the bundle, plus tamper rejection).
 
 - Sets: RMD-Q-512/768/1024, `(n,q) = (256,3329)`, `k = 2/3/4`; see
   `spec/03-parameters.md` for the frozen table and per-column rationale.
-- Sizes: pk 800/1184/1568 B; ct 768/1536/1920 B; sig 1727/2573/3429 B
+- Sizes: pk 800/1184/1568 B; ct 768/1248/1664 B; sig 1727/2573/3429 B
   estimates for the (suspended) v3 wire -- the C implementation packs
   w1/c byte-per-coefficient (2143 B at k=2); see docs/audit/P0.
 - Lattice-leg estimates in-model: 2^115 / 2^207 / 2^304 classical

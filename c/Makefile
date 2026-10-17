@@ -29,9 +29,13 @@ kem1024: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fi
 test768: kem768
 	./kem768 ../tests/kat_kem768.json
 	./kem768 ../tests/kat_kem768_cbd.json
+	./kem768 ../tests/kat_kem768_comp.json
+	./kem768 ../tests/kat_kem768_comp_cbd.json
 test1024: kem1024
 	./kem1024 ../tests/kat_kem1024.json
 	./kem1024 ../tests/kat_kem1024_cbd.json
+	./kem1024 ../tests/kat_kem1024_comp.json
+	./kem1024 ../tests/kat_kem1024_comp_cbd.json
 sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -DK=2 -o sigprod512 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
@@ -53,6 +57,10 @@ test-api: kat_verify
 	./kat_verify ../tests/kat_kem1024_cbd.json
 	./kat_verify ../tests/kat_kem256_comp.json
 	./kat_verify ../tests/kat_kem256_comp_cbd.json
+	./kat_verify ../tests/kat_kem768_comp.json
+	./kat_verify ../tests/kat_kem768_comp_cbd.json
+	./kat_verify ../tests/kat_kem1024_comp.json
+	./kat_verify ../tests/kat_kem1024_comp_cbd.json
 sig_v1: sig_v1.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o sig_v1 sig_v1.c rmdq.c fips202.c
 mitm_toy32: mitm_toy32.c rmdq.c rmdq.h
@@ -164,6 +172,30 @@ m4-check:
 	arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c fips202.c -o /tmp/m4_fips.o
 	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c ntt.c -o /tmp/m4_ntt.o
 	arm-none-eabi-size /tmp/m4_rmdq.o /tmp/m4_fips.o /tmp/m4_ntt.o
+
+# K4: linked deployment footprints (Cortex-M4, --gc-sections). Run after
+# m4-check (uses its raw objects for the raw-metric echo). Probes live in
+# ../docs/audit/m4_probe_core.c (core entry set of rmdq_api.o via nm -u)
+# and ../docs/audit/m4_probe_api.c (full KEM+signature API package).
+m4-footprint:
+	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c rmdq.c -o /tmp/m4_rmdq_fs.o
+	arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c fips202.c -o /tmp/m4_fips_fs.o
+	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c ntt.c -o /tmp/m4_ntt_fs.o
+	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c rmdq_api.c -o /tmp/m4_api_fs.o
+	arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -ffunction-sections -fdata-sections -nostartfiles -Wl,--gc-sections -Wl,-e,main -I . -I ../docs/audit ../docs/audit/m4_probe_core.c /tmp/m4_rmdq_fs.o /tmp/m4_ntt_fs.o /tmp/m4_fips_fs.o -o /tmp/m4_fw_core.elf
+	arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -ffunction-sections -fdata-sections -nostartfiles -Wl,--gc-sections -Wl,-e,main -I . -I ../docs/audit ../docs/audit/m4_probe_api.c /tmp/m4_api_fs.o /tmp/m4_rmdq_fs.o /tmp/m4_ntt_fs.o /tmp/m4_fips_fs.o -o /tmp/m4_fw_api.elf
+	@echo "== linked core footprint (production entry set, gc-sections) =="
+	arm-none-eabi-size /tmp/m4_fw_core.elf
+	@echo "== linked full API package (KEM + signature, gc-sections) =="
+	arm-none-eabi-size /tmp/m4_fw_api.elf
+	@echo "== raw core objects per file (v0.1 metric; run m4-check for the echo) =="
+
+# K4: same-box parity benchmark vs OpenSSL ML-KEM (needs libcrypto dev).
+# Evidence: docs/audit/evidence/k4-parity-bench.log; harness header has the
+# build/run lines and caveats (as-shipped builds, single machine).
+parity-bench:
+	$(CC) -O2 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c fips202.c -lcrypto -o /tmp/bench_parity
+	/tmp/bench_parity 300
 
 # K3 formal core evidence (manual; not part of the gate). Requires frama-c
 # (WP/EVA), cbmc, alt-ergo and z3; see docs/results/formal-core.md for the

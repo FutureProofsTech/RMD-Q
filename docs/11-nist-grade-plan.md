@@ -37,13 +37,45 @@
 | One codebase for KEM + signatures | No (ML-KEM + ML-DSA) | Yes | DONE (arch) |
 | Lattice leg, Cat I/III/V in-model | 2^115 / 2^203 / 2^298 | 2^115 / 2^207 / 2^304 | MEASURED (at/above ref) |
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
-| Ciphertext size | 768 / 1088 / 1568 B | 768 / 1536 / 1920 B (Cat I TIED; III/V trail) | MEASURED |
+| Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 1727 / 2573 / 3429 B (v3 hints) | MEASURED, ahead everywhere |
-| Speed (portable C) | ML-KEM portable baseline | 0.16 ms full-trial CBD | MEASURED; same-box ML-KEM run queued |
-| Decrypt-failure rate | ≤ 2^-138 bar | 2^-185 / 2^-329 / 2^-260 | MEASURED (margin) |
-| Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | IN PROGRESS |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 108/121/138 µs k=3 keygen/encap/decap | MEASURED; trails ~3-7x (K4 note) |
+| Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
+| Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.2 KiB linked core (M4 -Os); raw 8.2 KiB (K4 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
 | Public review period | Years | Open now | OPEN |
+
+## K4 — Pareto push (active, measured 2026-10-18)
+
+- Speed, same-box (`taskset -c 2` pinned medians, 300 reps; RMD-Q
+  default build vs OpenSSL 3.5.9 ML-KEM as-shipped; evidence
+  `docs/audit/evidence/k4-parity-bench.log`): keygen/encap/decap µs —
+  k=2 58/72/87 vs 22/15/24; k=3 108/121/138 vs 34/21/32;
+  k=4 174/189/212 vs 51/28/43. RMD-Q trails OpenSSL here by ~3-7x;
+  OpenSSL's ML-KEM internals (possible platform-optimized paths) were
+  not audited, and the old "0.16 ms" figure was ours alone — the row is
+  now a real same-box comparison, honest about the direction.
+- Object size (`make -C c m4-check m4-footprint`; evidence
+  `docs/audit/evidence/k4-m4-size.log`): linked core footprint 6360 B
+  text at Cortex-M4 -Os with `--gc-sections` (production entry set of
+  `rmdq_api.o` via `nm -u`; test-only cross-check NTT variants dropped
+  as dead code) — under the 8 KB target; raw core objects 8372 B (v0.1
+  metric was 7382 B; growth = K2 sampler + MQ eval + batch NTT). Full
+  KEM+signature API package: 15748 B text. RAM note: the core keeps a
+  24 KiB static workspace (k=4 matvec) and the API layer ~314 KiB static
+  scratch — relevant for small-MCU users, not a size row.
+- Ciphertext size III/V: the original wire rule evaluated two candidates
+  only. The K4 full-grid sweep (`ref/failure_exact.py`, evidence
+  `docs/audit/evidence/k4-failure-sweep.log`: every (du,dv) candidate
+  with exact per-KEM failure; overlapping rows reproduce the committed
+  spec numbers exactly) found strictly smaller wires that still clear
+  the ≤2^-160 bar: 768 (12,3) 1248B exact 2^-192.7 and 1024 (12,4)
+  1664B exact 2^-205.3, replacing the (12,12) raw wires (1536/1920B) —
+  a 288B/256B Pareto win with margins 33/45 bits above target. 512
+  (10,4) 768B confirmed Pareto-optimal ((10,3) fails 2^-137.3). Wire
+  frozen per set, API `comp=1` generalized (per-set du,dv), KATs added
+  (`kat_kem768_comp*.json`, `kat_kem1024_comp*.json`), C byte-exact via
+  `make test768 test1024 test-api`; `spec/03` + `docs/13` updated.
 
 ## Milestones
 
@@ -53,7 +85,8 @@
 - **M2 — KEM at all sets.** Python KATs + C byte-exact harnesses + failure
   analysis per set. Check: `run_all.sh` green incl. new suites. DONE
   2026-10-16 (kem768/kem1024 C cross-checks pass sparse+CBD; wire rule
-  measured: (10,4)/12-bit/12-bit; failures 2^-185/2^-329/2^-260).
+  measured: (10,4)/12-bit/12-bit; failures 2^-185/2^-329/2^-260 — the
+  III/V wires were tightened by the K4 sweep, see K4 note above).
 - **M3 — CT-only + hardened.** Delete speed-path branches, `hardened` flags
   default, CBMC on new code. Check: `make test` == CT build. DONE
   2026-10-16 (dispatch defaults flipped to `_ct` twins in `rmdq.h`/`ntt.h`;

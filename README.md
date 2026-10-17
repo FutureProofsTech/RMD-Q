@@ -206,15 +206,16 @@ Full layouts: [yellowpaper](paper/yellowpaper.pdf) §API.
 | Set | NIST target | k | W (total weight) | t/m | Wire | Failure |
 |-----|-------------|---|------------------|-----|------|---------|
 | RMD-Q-512 | Category I | 2 | 256 | 8/12 | (10,4) | 2⁻¹⁸⁵ |
-| RMD-Q-768 | Category III | 3 | 480 | 10/12 | 12-bit | 2⁻³²⁹ |
-| RMD-Q-1024 | Category V | 4 | 640 | 12/16 | 12-bit | 2⁻²⁶⁰ |
+| RMD-Q-768 | Category III | 3 | 480 | 10/12 | (12,3) | 2⁻¹⁹³ |
+| RMD-Q-1024 | Category V | 4 | 640 | 12/16 | (12,4) | 2⁻²⁰⁶ |
 | TOY-16 / TOY-32 | — (attack calibration, kept permanently) | 1 | 4/6 | 2/4, 3/6 | raw | — |
 
 All share `(n,q) = (256,3329)`, `η = η_e = 2`. The wire rule is measured:
-strongest compression clearing 2⁻¹⁶⁰ — and a full weight sweep proves no
-weight achieves compression with reference-level security at k=3/4, so the
-Category-III/V ciphertext gap is structural and final (not surrendered —
-measured).
+the smallest wire whose exact per-set failure clears 2⁻¹⁶⁰. The K4
+full-grid sweep (`docs/audit/evidence/k4-failure-sweep.log`) tightened
+III/V to `(12,3)`/`(12,4)` (lossless `u`, compressed `v` — no weight
+change needed), so the ML-KEM ciphertext gap is 160 B at III and 96 B at
+V (was 448/352 B), still recorded openly.
 
 ---
 

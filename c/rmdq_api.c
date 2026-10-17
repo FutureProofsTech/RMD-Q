@@ -15,14 +15,30 @@
 
 int rmdq_kem_pklen(int k) { return 2 * RMDQ_SEEDLEN + (k * N * 12) / 8; }
 int rmdq_kem_sklen(int k) { return (k * N * 12) / 8 + 64 + rmdq_kem_pklen(k); }
+
+/* Frozen per-set compressed wires (K4 sweep, docs/audit/evidence/
+ * k4-failure-sweep.log): the smallest exact per-KEM failure >= 2^-160
+ * lattice per (k*N*du + N*dv)/8 bytes. 512 was already Pareto-optimal
+ * (10,4) = ML-KEM-512 tie; 768/1024 move to (12,3)/(12,4), replacing the
+ * (12,12) raw wire: -288B/-256B at 2^-192.7/2^-205.3 exact. */
+static int wire_du_dv(int k, int comp, int *du, int *dv) {
+    if (comp != 1) return -1;
+    if (k == 2) { *du = 10; *dv = 4; return 0; }
+    if (k == 3) { *du = 12; *dv = 3; return 0; }
+    if (k == 4) { *du = 12; *dv = 4; return 0; }
+    return -1;
+}
+
 int rmdq_kem_ctlen_mode(int k, int comp) {
+    int du, dv;
     if (comp) {
-        if (k != 2) return -1;
-        return (k * N * 10 + N * 4) / 8;
+        if (wire_du_dv(k, comp, &du, &dv) != 0) return -1;
+        return (k * N * du + N * dv) / 8;
     }
+    if (k < 1 || k > 4) return -1;
     return ((k + 1) * N * 12) / 8;
 }
-int rmdq_kem_ctlen(int k) { return rmdq_kem_ctlen_mode(k, k == 2 ? 1 : 0); }
+int rmdq_kem_ctlen(int k) { return rmdq_kem_ctlen_mode(k, 1); }
 
 static void expand_A(const unsigned char *seedA, int k, int *A) {
     int i, j, t;
@@ -189,16 +205,16 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
 
 static int wire_of(int k, int comp, const int *u, const int *v,
                    unsigned char *wire, unsigned char *kdf, int *kdflen) {
-    int i, nb;
+    int i, nb, du, dv;
     if (comp) {
-        /* frozen (10,4): KDF binds the packed compressed bytes */
+        /* per-set frozen wire: KDF binds the packed compressed bytes */
         static int cu[KMAX * 256], cv[256];
         int pub, pvb;
-        if (k != 2) return -1;
-        for (i = 0; i < k; i++) rmdq_compress(u + i * N, N, 10, Q, cu + i * N);
-        rmdq_compress(v, N, 4, Q, cv);
-        pub = rmdq_pack(cu, k * N, 10, wire);
-        pvb = rmdq_pack(cv, N, 4, wire + pub);
+        if (wire_du_dv(k, comp, &du, &dv) != 0) return -1;
+        for (i = 0; i < k; i++) rmdq_compress(u + i * N, N, du, Q, cu + i * N);
+        rmdq_compress(v, N, dv, Q, cv);
+        pub = rmdq_pack(cu, k * N, du, wire);
+        pvb = rmdq_pack(cv, N, dv, wire + pub);
         nb = pub + pvb;
         memcpy(kdf, wire, (size_t)nb);
         *kdflen = nb;
@@ -224,7 +240,7 @@ int rmdq_kem_encaps(int k, int cbd, int w, int eta_e, int comp,
     int i, nb, kdflen;
     rmdq_params pp;
     if (k < 1 || k > KMAX) return -1;
-    if (comp && k != 2) return -1;
+    if (comp < 0 || comp > 1) return -1;
     pp.n = N; pp.q = Q; pp.k = k;
     expand_A(pk, k, A);
     rmdq_unpack(pk + 32, k * N, 12, b);
@@ -236,7 +252,7 @@ int rmdq_kem_encaps(int k, int cbd, int w, int eta_e, int comp,
     rmdq_shake256(coins, 32, in, 74);
     encaps_uv(k, cbd, w, eta_e, A, b, coins, m, u, v);
     nb = wire_of(k, comp, u, v, wire, kdf, &kdflen);
-    if (nb != rmdq_kem_ctlen_mode(k, comp)) return -1;
+    if (nb < 0 || nb != rmdq_kem_ctlen_mode(k, comp)) return -1;
     memcpy(kin, "\x01kem-shared", 11);
     memcpy(kin + 11, m, 32);
     memcpy(kin + 43, kdf, (size_t)kdflen);
@@ -260,7 +276,7 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
     rmdq_params pp;
     int i, kk, nb, ok, nb2, kdflen, kdflen2;
     if (k < 1 || k > KMAX) return -1;
-    if (comp && k != 2) return -1;
+    if (comp < 0 || comp > 1) return -1;
     pp.n = N; pp.q = Q; pp.k = k;
     pk = sk + (k * N * 12) / 8 + 64;
     rmdq_unpack(sk, k * N, 12, s);
@@ -274,11 +290,13 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
     /* wire -> (u, v) */
     if (comp) {
         static int cu[KMAX * 256], cv[256];
-        int pub = (k * N * 10) / 8;
-        rmdq_unpack(wire, k * N, 10, cu);
-        rmdq_unpack(wire + pub, N, 4, cv);
-        for (kk = 0; kk < k; kk++) rmdq_decompress(cu + kk * N, N, 10, Q, u + kk * N);
-        rmdq_decompress(cv, N, 4, Q, v);
+        int du, dv, pub;
+        if (wire_du_dv(k, comp, &du, &dv) != 0) return -1;
+        pub = (k * N * du) / 8;
+        rmdq_unpack(wire, k * N, du, cu);
+        rmdq_unpack(wire + pub, N, dv, cv);
+        for (kk = 0; kk < k; kk++) rmdq_decompress(cu + kk * N, N, du, Q, u + kk * N);
+        rmdq_decompress(cv, N, dv, Q, v);
         memcpy(kdf, wire, (size_t)nb);
         kdflen = nb;
     } else {
