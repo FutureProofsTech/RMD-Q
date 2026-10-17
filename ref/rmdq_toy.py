@@ -132,11 +132,10 @@ def unflatten(flat, k, n):
 # ---------------- sampling ----------------
 
 def sample_sparse_poly(n, q, eta, w, rng_bytes):
-    # map bytes to coeffs in [-eta, eta], then keep a uniform weight-w
-    # subset via partial Fisher-Yates over the trailing stream bytes
-    # (1-byte words, exact rejection, cycling mod len -- deterministic and
-    # identical to the C twin; the old stable-sort subsetter was replaced
-    # for speed, same distribution family, see docs).
+    # LEGACY variable-time sampler (partial Fisher-Yates over the trailing
+    # stream, 1-byte words, exact rejection, cycling mod len). Kept for
+    # historical KAT reproduction and offense probes; production callers use
+    # sample_sparse_poly_ct below. C twin: rmdq_sample_sparse_rb.
     vals = []
     for i in range(n):
         b = rng_bytes[i] % (2 * eta + 1)
@@ -161,8 +160,42 @@ def sample_sparse_poly(n, q, eta, w, rng_bytes):
     return vals
 
 def _rb_len(n):
-    # legacy 64B for n<=32 (existing KATs byte-exact); 2*n bytes beyond
+    # legacy stream length: 64B for n<=32, 2*n beyond (historical KATs)
     return 64 if n <= 32 else 2 * n
+
+
+def _rb_len_ct(n):
+    # fixed-schedule sampler stream: n value bytes + 2n key bytes
+    return 3 * n
+
+
+def sample_sparse_poly_ct(n, q, eta, w, rng_bytes):
+    # Fixed-schedule sparse sampler (production path, K2.3). Stream: n value
+    # bytes + 2n key bytes (16-bit LE keys). Selection by rank over the
+    # total order (key, position): keep rank < w. Branch-free rank counting
+    # in C (rmdq_sample_sparse_ct); identical output here. Distribution:
+    # uniform w-subset x i.i.d. values in [-eta,eta], zeros outside kept.
+    n2 = 1
+    while n2 < n:
+        n2 *= 2
+    ck = []
+    for p in range(n):
+        k16 = rng_bytes[n + 2 * p] | (rng_bytes[n + 2 * p + 1] << 8)
+        ck.append((k16 << 8) | p)
+    for p in range(n, n2):
+        ck.append(0x1000000 | p)
+    out = []
+    for p in range(n):
+        cp = ck[p]
+        cnt = 0
+        for i in range(n2):
+            if ck[i] < cp:
+                cnt += 1
+        v = rng_bytes[p] % (2 * eta + 1) - eta
+        if cnt >= w:
+            v = 0
+        out.append(v % q)
+    return out
 
 
 def compress_poly(poly, d, q):
@@ -183,8 +216,8 @@ def decompress_poly(comp, d, q):
 def sample_vec(k, n, q, eta, w, seed, nonce):
     vec = []
     for i in range(k):
-        rb = shake128(seed + bytes([nonce, i]), _rb_len(n))
-        vec.append(sample_sparse_poly(n, q, eta, w, rb))
+        rb = shake128(seed + bytes([nonce, i]), _rb_len_ct(n))
+        vec.append(sample_sparse_poly_ct(n, q, eta, w, rb))
     return vec
 
 
@@ -269,8 +302,8 @@ def encrypt(pk, msg32: bytes, params: Params, seed_r: bytes, cbd=False):
     else:
         r = sample_vec(params.k, params.n, params.q, params.eta, params.w, seed_r, 0)
         e1 = sample_vec(params.k, params.n, params.q, params.eta_e, params.n, seed_r, 1)
-        e2 = sample_sparse_poly(params.n, params.q, params.eta_e, params.n,
-                                shake128(seed_r + b"e2", _rb_len(params.n)))
+        e2 = sample_sparse_poly_ct(params.n, params.q, params.eta_e, params.n,
+                                   shake128(seed_r + b"e2", _rb_len_ct(params.n)))
     # u = A^T r + e1 (toy symmetric, use A directly since k=1; general transpose below)
     AT = [[A[j][i] for j in range(params.k)] for i in range(params.k)]
     u = mat_vec_mul(AT, r, params.q)

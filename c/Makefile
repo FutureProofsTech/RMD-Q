@@ -66,7 +66,7 @@ cbd_test: cbd_test.c rmdq.c rmdq.h
 barrett_test: barrett_test.c ntt_tables.h
 	$(CC) $(CFLAGS) -o barrett_test barrett_test.c
 sample_probe: sample_probe.c rmdq.c rmdq.h
-	$(CC) $(CFLAGS) -o sample_probe sample_probe.c rmdq.c
+	$(CC) $(CFLAGS) -o sample_probe sample_probe.c rmdq.c -lm
 trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c $(AVX2SRC) fips202.c -lm
 compress_test: compress_test.c rmdq.c rmdq.h
@@ -98,15 +98,18 @@ hardened:
 	/tmp/hd_kem256 ../tests/kat_kem256_cbd.json
 trials: trial_kem
 	./trial_kem 1000 sparse
-	./trial_kem 2000 cbdno-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fips202.c fips202.h kem256.c cbd_test.c pack_test.c barrett_test.c
-	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_selftest selftest.c rmdq.c ntt.c
+	./trial_kem 2000 cbd
+no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fips202.c fips202.h kem256.c cbd_test.c pack_test.c barrett_test.c
+	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 	/tmp/nl_selftest
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem_fo kem_fo.c rmdq.c fips202.c
 	/tmp/nl_kem_fo ../tests/kat_fo_cbd16.json
+	/tmp/nl_kem_fo ../tests/kat_fo16.json
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_sig_v1 sig_v1.c rmdq.c fips202.c
 	/tmp/nl_sig_v1 ../tests/kat_sigv1_16.json
-	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem256 kem256.c rmdq.c ntt.c fips202.c
+	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem256 kem256.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 	/tmp/nl_kem256 ../tests/kat_kem256_cbd.json
+	/tmp/nl_kem256 ../tests/kat_kem256.json
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_cbd cbd_test.c rmdq.c
 	/tmp/nl_cbd ../tests/kat_cbd.json
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_pack pack_test.c rmdq.c
@@ -116,13 +119,13 @@ trials: trial_kem
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_compress compress_test.c rmdq.c
 	/tmp/nl_compress ../tests/kat_compress.json
 ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fips202.c fips202.h kem256.c
-	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_selftest selftest.c rmdq.c ntt.c
+	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 	/tmp/ct_selftest
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_kem_fo kem_fo.c rmdq.c fips202.c
 	/tmp/ct_kem_fo ../tests/kat_fo16.json
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_sig_v1 sig_v1.c rmdq.c fips202.c
 	/tmp/ct_sig_v1 ../tests/kat_sigv1_16.json
-	$(CC) $(CFLAGS) -DRMDQ_NTT=rmdq_poly_mul_ntt_ct -DRMDQ_MATVEC_NTT=rmdq_mat_vec_mul_ntt_ct -o /tmp/ct_kem256 kem256.c rmdq.c ntt.c fips202.c
+	$(CC) $(CFLAGS) -DRMDQ_NTT=rmdq_poly_mul_ntt_ct -DRMDQ_MATVEC_NTT=rmdq_mat_vec_mul_ntt_ct -o /tmp/ct_kem256 kem256.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:

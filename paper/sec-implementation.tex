@@ -6,8 +6,9 @@
 Independent C and Python implementations cross-checked byte-for-byte on
 all KATs (matrix expansion, sampling, ciphertexts, shared secrets,
 implicit-reject keys, planted systems, signature vectors, hints). Sparse
-sampling is a partial Fisher-Yates subsetter (byte-exact twin, replaced an
-O($n{\cdot}w$) sorter for +32--46\% trial speed). NTT backend for
+sampling is a fixed-schedule rank-count selector over 16-bit stream keys
+(branch-free, fixed access pattern, byte-exact twin; replaced the
+Fisher-Yates subsetter and, before it, an O($n{\cdot}w$) sorter). NTT backend for
 $(256,3329)$ (verified schedule): 12.1$\times$ multiply (4.2\,$\mu$s),
 $\approx$17\,$\mu$s matrix-vector; full-trial CBD 0.10\,ms host;
 $\approx$1.6M M4 cycles projected. Each decimation-in-time butterfly is

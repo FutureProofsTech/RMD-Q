@@ -1,8 +1,8 @@
 /* C FO-KEM cross-check (toy n=16 q=97 k=1): recompute coins/ct/K from KAT seeds.
- * Replicates Python sampling byte-exactly:
- *   rb = SHAKE128(seed||nonce||i, 64); coeff = rb[j]%(2*eta+1)-eta;
- *   sparsify if weight>w: order by rb[(n+j)%64], keep first w.
- *   e2 = sample_sparse_poly(n,q,eta_e,n, SHAKE128(coins||"e2",64)) (no sparsify, w=n).
+ * Replicates Python sampling byte-exactly (K2.3 fixed-schedule sampler):
+ *   rb = SHAKE128(seed||nonce||i, 3n); coeff = rb[j]%(2*eta+1)-eta;
+ *   keys = rb[n+2p] | rb[n+2p+1]<<8; keep rank<(w) by (key, position) order.
+ *   e2 = sample_sparse_poly_ct(n,q,eta_e,n, SHAKE128(coins||"e2",3n)) (w=n).
  *   coins = SHAKE256("\\x01kem-coins"||m32||pk_hash,32)
  *   K = SHAKE256("\\x01kem-shared"||m32||ct_bytes,32)
  * Usage: ./kem_fo ../tests/kat_fo16.json
@@ -95,12 +95,11 @@ static int extract_int(const char *js, const char *key) {
     return atoi(p + 1);
 }
 
-/* legacy sparse sampler (test-only): shared stable-sort version in rmdq.c */
-#ifndef RMDQ_NO_LEGACY
+/* Fixed-schedule CT sparse sampler (K2.3): wrapper over the shared
+ * rmdq_sample_sparse_ct. Available in all builds (no legacy code). */
 static void sample_poly(const unsigned char *rb, int n, int q, int eta, int w, int *out) {
-    rmdq_sample_sparse_rb(rb, 64, n, q, eta, w, out);
+    rmdq_sample_sparse_ct(rb, n, q, eta, w, out);
 }
-#endif
 
 int main(int argc, char **argv) {
     FILE *f;
@@ -163,7 +162,7 @@ int main(int argc, char **argv) {
     rmdq_shake256(coins, 32, buf, 74);
 
     /* r = sample(coins||0||0), e1 = sample(coins||1||0).
-     * Sparse legacy sampler by default; CBD (fixed-shape) when KAT says so. */
+     * Sparse fixed-schedule sampler by default; CBD when KAT says so. */
     {
         unsigned char in[34];
         if (use_cbd) {
@@ -180,21 +179,16 @@ int main(int argc, char **argv) {
             rmdq_cbd(e2rb, N, ETAE, Q, e2);
             printf("sampling: cbd\n");
         } else {
-#ifdef RMDQ_NO_LEGACY
-            printf("SKIP legacy sparse sampling (retired)\n");
-            return 2;
-#else
             memcpy(in, coins, 32); in[32] = 0; in[33] = 0;
-            rmdq_shake128(rb, 64, in, 34);
+            rmdq_shake128(rb, 3 * N, in, 34);
             sample_poly(rb, N, Q, ETA, W, r);
             in[32] = 1;
-            rmdq_shake128(rb, 64, in, 34);
+            rmdq_shake128(rb, 3 * N, in, 34);
             sample_poly(rb, N, Q, ETAE, N, e1);
-            /* e2 = sample(SHAKE128(coins||"e2",64)) */
+            /* e2 = sample(SHAKE128(coins||"e2", 3*N)) */
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
-            rmdq_shake128(e2rb, 64, in, 34);
+            rmdq_shake128(e2rb, 3 * N, in, 34);
             sample_poly(e2rb, N, Q, ETAE, N, e2);
-#endif
         }
     }
 

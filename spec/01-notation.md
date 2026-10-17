@@ -11,9 +11,14 @@ NTT backend (`c/ntt.c`, valid only for `(n,q) = (256,3329)`) follow
 ## Distributions
 
 - `S(eta, w)`: sparse-short. Each polynomial has at most `w` nonzero
-  coefficients, each uniform over `[-eta, eta] \ {0}`-ish (reference:
-  uniform over `[-eta, eta]` then sparsified to weight `w`;
-  `ref/rmdq_toy.py::sample_sparse_poly`). Secret distribution (load-bearing
+  coefficients, each uniform over `[-eta, eta] \ {0}`-ish. Reference
+  (production): values `v_i = rb[i] mod (2*eta+1) - eta` from an `n`-byte
+  prefix; positions ranked by 16-bit keys `rb[n+2i] | rb[n+2i+1]<<8` with
+  index tiebreak; keep the `w` smallest ranks (fixed-schedule rank count,
+  branch-free; `ref/rmdq_toy.py::sample_sparse_poly_ct`,
+  `c/rmdq.c::rmdq_sample_sparse_ct`, stream `3n` bytes). The legacy
+  Fisher-Yates subsetter (`sample_sparse_poly`) is retained only for
+  historical KATs and offense probes. Secret distribution (load-bearing
   for the assumption).
 - `CBD(eta)`: centered binomial, Kyber-style fixed-shape sampling
   (`ref/rmdq_toy.py::cbd_poly`, `c/rmdq.c::rmdq_cbd`). Error/encryption

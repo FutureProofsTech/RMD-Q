@@ -331,28 +331,24 @@ int main(int argc, char **argv) {
             rmdq_shake128(rb, (unsigned long)le, in, 34);
             rmdq_cbd(rb, N, ETAE, Q, e2);
         } else {
-#ifdef RMDQ_NO_LEGACY
-            printf("SKIP legacy sparse sampling (retired)\n");
-            return 2;
-#else
-            /* legacy sparse, rb mirrors Python _rb_len (2*n per poly) */
+            /* sparse: fixed-schedule CT sampler (K2.3), 3N-byte stream;
+             * available in RMDQ_NO_LEGACY builds too (no legacy code) */
             unsigned char in[34];
-            static unsigned char rb[512];
-            int rblen = 2 * N, kk;
+            static unsigned char rb[3 * N];
+            int kk;
             for (kk = 0; kk < K; kk++) {
                 memcpy(in, coins, 32); in[32] = 0; in[33] = (unsigned char)kk;
-                rmdq_shake128(rb, 512, in, 34);
-                rmdq_sample_sparse_rb(rb, rblen, N, Q, ETA, WGT, r + kk * N);
+                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_sample_sparse_ct(rb, N, Q, ETA, WGT, r + kk * N);
             }
             for (kk = 0; kk < K; kk++) {
                 memcpy(in, coins, 32); in[32] = 1; in[33] = (unsigned char)kk;
-                rmdq_shake128(rb, 512, in, 34);
-                rmdq_sample_sparse_rb(rb, rblen, N, Q, ETAE, N, e1 + kk * N);
+                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_sample_sparse_ct(rb, N, Q, ETAE, N, e1 + kk * N);
             }
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
-            rmdq_shake128(rb, 512, in, 34);
-            rmdq_sample_sparse_rb(rb, rblen, N, Q, ETAE, N, e2);
-#endif
+            rmdq_shake128(rb, 3 * N, in, 34);
+            rmdq_sample_sparse_ct(rb, N, Q, ETAE, N, e2);
         }
         /* transpose A blocks, u = AT*r + e1 (NTT path) */
         for (i = 0; i < K; i++)

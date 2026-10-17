@@ -265,7 +265,7 @@ track (ahead of ML-DSA at every level), flipped the build to constant-time
 by default, and packaged it all as a public API with a blind KAT bundle an
 outsider can run without reading any harness. The optimization round that
 followed (branchless Barrett, NTT unrolling, Keccak unrolling, an AVX2
-backend, a Fisher-Yates sampler worth +32--46\%) moved every lever
+backend, a sparse-sampler rework worth +32--46\%) moved every lever
 measurement allowed --- and measured exactly where the levers stop:
 Category-III/V ciphertext parity and Falcon-class signatures are
 structurally out of reach, and the report says so in print.
@@ -290,7 +290,7 @@ our production ring is $(n,q)=(256,3329)$, the standard lattice ring shared
 with ML-KEM~\cite{FIPS203} (deliberately: novelty is claimed only for the
 joint assumption and constructions, never the arithmetic).
 $S(\eta,w)$: each polynomial has at most $w$ nonzero coefficients, values
-uniform over $[-\eta,\eta]$, subset by partial Fisher-Yates (secrets).
+uniform over $[-\eta,\eta]$, subset by fixed-schedule rank selection (secrets).
 $\mathrm{CBD}(\eta)$: Kyber-style centered binomial, fixed-shape sampling;
 errors and encryption randomness. $U(\mathbb{Z}_q)$: uniform; matrix $A$
 expansion. Symmetric layer is FIPS-202 SHAKE128/256 only~\cite{FIPS202},

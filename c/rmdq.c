@@ -252,8 +252,10 @@ void rmdq_sample_sparse_rb(const unsigned char *rb, int rblen,
 /* Mirrors Python sample_sparse_poly exactly: values from leading bytes,
  * then a partial Fisher-Yates subset over the trailing stream (1-byte
  * words, exact rejection, cycling mod rblen). Deterministic and C/Python
- * byte-identical. TEST-ONLY variable-time shape (branches on stream);
- * the fixed-shape option is CBD. Compiled out under RMDQ_NO_LEGACY. */
+ * byte-identical. VARIABLE-TIME (branches on stream; unbounded on
+ * adversarial streams): retained for historical KATs and offense probes.
+ * Production callers use rmdq_sample_sparse_ct. Compiled out under
+ * RMDQ_NO_LEGACY. */
 #ifndef RMDQ_NO_LEGACY
     int sel[256], keep[256], cnt = 0;
     int i, used;
@@ -288,6 +290,42 @@ void rmdq_sample_sparse_rb(const unsigned char *rb, int rblen,
 #else
     (void)rb; (void)rblen; (void)n; (void)q; (void)eta; (void)w; (void)out;
 #endif
+}
+
+void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
+                           int w, int *out) {
+/* Fixed-schedule sparse sampler (production path, K2.3 replacement for the
+ * variable-time Fisher-Yates twin above). Stream: 3n bytes = n value bytes
+ * (v = b%(2*eta+1)-eta) + 2n key bytes (16-bit little-endian keys).
+ * Selection: rank_p = #{q : (key_q,q) < (key_p,p)} under the total order
+ * (key, position); keep rank < w. Count via unsigned borrow, fixed access
+ * pattern, no branches on the stream, no secret-indexed stores, and no
+ * rejection loop (fixed 3n-byte consumption, always terminates).
+ * Distribution: i.i.d. keys -> uniform random order (exchangeability) ->
+ * uniform w-subset; values i.i.d. in [-eta,eta] (zeros outside kept).
+ * Bit-identical to Python sample_sparse_poly_ct. */
+    unsigned int ck[256];
+    int n2 = 1, p, i;
+    while (n2 < n) n2 *= 2;
+    for (p = 0; p < n; p++) {
+        unsigned int k16 = (unsigned int)rb[n + 2 * p] |
+                           ((unsigned int)rb[n + 2 * p + 1] << 8);
+        ck[p] = (k16 << 8) | (unsigned int)p;
+    }
+    for (p = n; p < n2; p++)
+        ck[p] = 0x1000000u | (unsigned int)p;   /* sentinel: ranked last */
+    for (p = 0; p < n; p++) {
+        unsigned int cp = ck[p];
+        int cnt = 0, v = (int)(rb[p] % (2 * eta + 1)) - eta;
+        for (i = 0; i < n2; i++) {
+            unsigned int d = ck[i] - cp;
+            cnt += (int)(d >> 31);
+        }
+        v &= -(int)((unsigned)(cnt - w) >> 31);
+        v %= q;
+        if (v < 0) v += q;
+        out[p] = v;
+    }
 }
 
 /* Kyber-style compression, exact integer arithmetic (round-half-up via

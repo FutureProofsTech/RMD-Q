@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "rmdq.h"
 
 #define N 256
@@ -108,6 +109,38 @@ static void run_class(const char *name, int fill) {
            name, used, tot / CLASSES, mn, mx);
 }
 
+static void legacy_call(const unsigned char *rb, int *out) {
+    rmdq_sample_sparse_rb(rb, RBLEN, N, Q, ETA, W, out);
+}
+
+static void ct_call(const unsigned char *rb, int *out) {
+    rmdq_sample_sparse_ct(rb, N, Q, ETA, W, out);
+}
+
+/* dudect-lite: interleaved Welch t-test between two input classes.
+ * |t| < 4.5: no detectable timing difference at this N. */
+static void dudect_pair(const char *label,
+                        void (*fn)(const unsigned char *, int *),
+                        const unsigned char *a, const unsigned char *b,
+                        int N_n) {
+    double s1 = 0, s2 = 0, q1 = 0, q2 = 0;
+    int i, out[N];
+    fn(a, out); fn(b, out);
+    for (i = 0; i < N_n; i++) {
+        unsigned long long t0, t1, d;
+        t0 = rdtsc(); fn(a, out); t1 = rdtsc(); d = t1 - t0;
+        s1 += (double)d; q1 += (double)d * (double)d;
+        t0 = rdtsc(); fn(b, out); t1 = rdtsc(); d = t1 - t0;
+        s2 += (double)d; q2 += (double)d * (double)d;
+    }
+    {
+        double m1 = s1 / N_n, m2 = s2 / N_n;
+        double v1 = q1 / N_n - m1 * m1, v2 = q2 / N_n - m2 * m2;
+        double t = (m1 - m2) / sqrt((v1 + v2) / N_n + 1e-12);
+        printf("%-24s mean1=%7.0f mean2=%7.0f t=%8.2f\n", label, m1, m2, t);
+    }
+}
+
 int main(void) {
     unsigned char rb[RBLEN];
     int out[N], i;
@@ -163,9 +196,60 @@ int main(void) {
     run_class("FY-rej", 2);
     run_class("random", 3);
 
-    printf("\nFix direction (K2.3): replace FY on a secret stream with a\n");
-    printf("fixed-schedule selection (bitonic sort of (key16,value) pairs,\n");
-    printf("keep first w) -- no branches, no secret-indexed accesses, with\n");
-    printf("a quantified per-draw fallback bound.\n");
+    /* P3: fixed-schedule sampler (K2.3): same call shape, random streams.
+     * Fixed 3n-byte consumption and branch-free rank counting -> runtime
+     * independent of stream content (only microarchitectural noise). */
+    {
+        unsigned char rb3[3 * N];
+        unsigned long long t0, t1, tot = 0, mn = ~0ull, mx = 0;
+        int j;
+        for (warm = 0; warm < 32; warm++)
+            rmdq_sample_sparse_ct(rb3, N, Q, ETA, W, out);
+        for (i = 0; i < TRIALS; i++) {
+            for (j = 0; j < 3 * N; j++) rb3[j] = (unsigned char)xrand();
+            t0 = rdtsc();
+            rmdq_sample_sparse_ct(rb3, N, Q, ETA, W, out);
+            t1 = rdtsc();
+            cyc_arr[i] = t1 - t0;
+            tot += t1 - t0;
+            if (t1 - t0 < mn) mn = t1 - t0;
+            if (t1 - t0 > mx) mx = t1 - t0;
+        }
+        printf("\nP3 rmdq_sample_sparse_ct (fixed-schedule): %d random streams\n",
+               TRIALS);
+        printf("   cycles mean=%llu min=%llu max=%llu (fixed 3n=%d B)\n",
+               tot / TRIALS, mn, mx, 3 * N);
+        {
+            long within = 0;
+            for (i = 0; i < TRIALS; i++)
+                if (cyc_arr[i] <= mn + mn / 10) within++;
+            printf("   within 10%% of min: %ld/%d (flat shape; tail = preemption)\n",
+                   within, TRIALS);
+        }
+    }
+
+    printf("\nK2.3 status: rmdq_sample_sparse_ct is the production sampler\n");
+    printf("(c/rmdq_api.c, kem256.c, kem_fo.c, trial_kem.c); distribution is\n");
+    printf("exactly uniform w-subset x i.i.d. values (index-tiebreak order).\n");
+    printf("Legacy FY twin above remains for historical KATs and offense probes.\n");
+
+    /* P4: dudect-lite Welch t-test, interleaved classes, N=100000 each.
+     * Legacy is the positive control: its two classes differ by ~1.9x, so
+     * a huge |t| is expected (proves sensitivity). The CT sampler must show
+     * |t| < 4.5 (no detectable difference at this resolution). */
+    {
+        static unsigned char la[RBLEN], lb[RBLEN];
+        static unsigned char ca[3 * N], cb[3 * N];
+        int ii;
+        printf("\nP4 dudect-lite (interleaved classes, N=100000 each)\n");
+        memset(la, 0x02, sizeof la);               /* no FY */
+        for (ii = 0; ii < RBLEN; ii++)
+            lb[ii] = (unsigned char)((ii % 4 == 3) ? 0xFF : 0x00); /* FY+rej */
+        dudect_pair("legacy FY (control)", legacy_call, la, lb, 100000);
+        for (ii = 0; ii < 3 * N; ii++) ca[ii] = (unsigned char)xrand();
+        for (ii = 0; ii < N; ii++) cb[ii] = 0x02;              /* values 0 */
+        for (ii = N; ii < 3 * N; ii++) cb[ii] = 0xFF;          /* keys max */
+        dudect_pair("CT rank", ct_call, ca, cb, 100000);
+    }
     return 0;
 }

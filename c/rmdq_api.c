@@ -71,24 +71,24 @@ int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
      * Stream input is seed_S(16) + nonce + i = 18 bytes exactly (mirrors
      * Python sample_vec; the 34-byte layout is only for encaps coins). */
     for (i = 0; i < k; i++) {
-        unsigned char in[18], rb[512];
+        unsigned char in[18], rb[3 * N];
         memcpy(in, seedS, 16);
         in[16] = 0; in[17] = (unsigned char)i;
-        rmdq_shake128(rb, 512, in, 18);
-        rmdq_sample_sparse_rb(rb, 2 * N, N, Q, ETA, w, s + i * N);
+        rmdq_shake128(rb, 3 * N, in, 18);
+        rmdq_sample_sparse_ct(rb, N, Q, ETA, w, s + i * N);
     }
     /* e: sparse (w=n, nonce=100) or CBD (nonce=100) */
     lr = (N * eta_e * 2 + 7) / 8;
     for (i = 0; i < k; i++) {
-        unsigned char in[18], rb[512];
+        unsigned char in[18], rb[3 * N];
         memcpy(in, seedS, 16);
         in[16] = 100; in[17] = (unsigned char)i;
         if (cbd) {
             rmdq_shake128(rb, (unsigned long)lr, in, 18);
             rmdq_cbd(rb, N, eta_e, Q, e + i * N);
         } else {
-            rmdq_shake128(rb, 512, in, 18);
-            rmdq_sample_sparse_rb(rb, 2 * N, N, Q, eta_e, N, e + i * N);
+            rmdq_shake128(rb, 3 * N, in, 18);
+            rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e + i * N);
         }
     }
     RMDQ_MATVEC_NTT(A, s, b, &pp);
@@ -121,38 +121,38 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
     pp.n = N; pp.q = Q; pp.k = k;
     lr = (N * ETA * 2 + 7) / 8;
     for (kk = 0; kk < k; kk++) {
-        unsigned char in[34], rb[512];
+        unsigned char in[34], rb[3 * N];
         memcpy(in, coins, 32); in[32] = 0; in[33] = (unsigned char)kk;
         if (cbd) {
             rmdq_shake128(rb, (unsigned long)lr, in, 34);
             rmdq_cbd(rb, N, ETA, Q, r + kk * N);
         } else {
-            rmdq_shake128(rb, 512, in, 34);
-            rmdq_sample_sparse_rb(rb, 2 * N, N, Q, ETA, w, r + kk * N);
+            rmdq_shake128(rb, 3 * N, in, 34);
+            rmdq_sample_sparse_ct(rb, N, Q, ETA, w, r + kk * N);
         }
     }
     {
         int le = (N * eta_e * 2 + 7) / 8;
         for (kk = 0; kk < k; kk++) {
-            unsigned char in[34], rb[512];
+            unsigned char in[34], rb[3 * N];
             memcpy(in, coins, 32); in[32] = 1; in[33] = (unsigned char)kk;
             if (cbd) {
                 rmdq_shake128(rb, (unsigned long)le, in, 34);
                 rmdq_cbd(rb, N, eta_e, Q, e1 + kk * N);
             } else {
-                rmdq_shake128(rb, 512, in, 34);
-                rmdq_sample_sparse_rb(rb, 2 * N, N, Q, eta_e, N, e1 + kk * N);
+                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e1 + kk * N);
             }
         }
         {
-            unsigned char in[34], rb[512];
+            unsigned char in[34], rb[3 * N];
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
             if (cbd) {
                 rmdq_shake128(rb, (unsigned long)le, in, 34);
                 rmdq_cbd(rb, N, eta_e, Q, e2);
             } else {
-                rmdq_shake128(rb, 512, in, 34);
-                rmdq_sample_sparse_rb(rb, 2 * N, N, Q, eta_e, N, e2);
+                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e2);
             }
         }
     }
@@ -600,15 +600,15 @@ int rmdq_sig_keygen(int k, int t, int m, int w, int eta_e,
     expand_A(seedA, k, A);
     /* s: first nonce with >= 2 nonzero coords (mirrors Python loop) */
     for (nonce = 0; nonce < 16; nonce++) {
-        unsigned char rb[512];
+        unsigned char rb[3 * N];
         unsigned char si[18];
         int nnz = 0;
         memcpy(si, seedS, 16);
         si[16] = (unsigned char)nonce; si[17] = 0;
         for (i = 0; i < k; i++) {
             si[17] = (unsigned char)i;
-            rmdq_shake128(rb, 512, si, 18);
-            rmdq_sample_sparse_rb(rb, 2 * N, N, Q, ETA, w, s + i * N);
+            rmdq_shake128(rb, 3 * N, si, 18);
+            rmdq_sample_sparse_ct(rb, N, Q, ETA, w, s + i * N);
         }
         for (i = 0; i < kN; i++) if (s[i] % Q != 0) nnz++;
         if (nnz >= 2) break;
@@ -616,11 +616,11 @@ int rmdq_sig_keygen(int k, int t, int m, int w, int eta_e,
     if (nonce >= 16) return -1;
     /* e: sparse weight-n, nonce=1 (mirrors keygen_planted) */
     for (i = 0; i < k; i++) {
-        unsigned char rb[512], si[18];
+        unsigned char rb[3 * N], si[18];
         memcpy(si, seedS, 16);
         si[16] = 1; si[17] = (unsigned char)i;
-        rmdq_shake128(rb, 512, si, 18);
-        rmdq_sample_sparse_rb(rb, 2 * N, N, Q, eta_e, N, e + i * N);
+        rmdq_shake128(rb, 3 * N, si, 18);
+        rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e + i * N);
     }
     /* P: stream-planted around s */
     if (sig_plant(seedP, s, kN, t, m, P) != 0) return -1;

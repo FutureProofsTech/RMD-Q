@@ -18,8 +18,8 @@ Status: **NOT constant-time.** Research code with secret-dependent branches. Do 
 ## Hardening plan (deferred to C v1, tracked)
 
 1. Drop zero-skips: always execute `sum += a*b` with `a*b==0` naturally (cost: ~4x toy slowdown, required for prod). Gate with `RMDQ_CT=1` build flag.
-2. Replace rejection/sort sparsify with verifiedCivil CBD + constant-time weight check (like mlkem-native `cbd.c` + `VALGRIND_MAKE_MEM_DEFINED` barriers against KyberSlash-style compiler folds). Toy sparse sampler stays test-only.
-3. `sample_poly` selection: constant-time conditional moves (`cmov`) instead of `keep` branches.
+2. Replace rejection/sort sparsify with verifiedCivil CBD + constant-time weight check (like mlkem-native `cbd.c` + `VALGRIND_MAKE_MEM_DEFINED` barriers against KyberSlash-style compiler folds). Toy sparse sampler stays test-only. [RESOLVED DIFFERENTLY, K2.3: CBD cannot cover `s` (the load-bearing sparse secret); implemented a fixed-schedule rank-count sparse sampler instead, branch-free, on all production paths -- see Phase-1 finding below.]
+3. `sample_poly` selection: constant-time conditional moves (`cmov`) instead of `keep` branches. [SUPERSEDED, K2.3: rank-count selection needs no scatter/moves at all; mask only.]
 4. Add `ct_test`: build with `-fsanitize` + valgrind `VALGRIND_MAKE_MEM_DEFINED` declassification harness (as mlkem-native does) — deferred until v1 sampler lands.
 5. Python stays non-CT forever; C is the hardened path.
 
@@ -70,11 +70,14 @@ Verified in code, with measured timing evidence (details:
 * The rejection loop is unbounded on adversarial streams (cycles
   `used % rblen`); a constant rejecting stream wedges it (hit during harness
   bring-up; ~2^-512 per call for SHAKE streams, removed entirely by the fix).
-* Fix in progress (K2.3): fixed-schedule bitonic selection of `(key16, value)`
-  pairs, keep first `w`; no branches, no secret indices, no rejection;
-  identical output distribution; C + Python mirror + KAT regen.
-* Doc fix owed in K2.3: c/rmdq.h:59-63 calls the sampler "test-only" and
-  describes insertion sort; the body is Fisher-Yates on a production path.
+* RESOLVED (K2.3): `rmdq_sample_sparse_ct` (fixed-schedule rank count over
+  16-bit keys) + Python twin `sample_sparse_poly_ct`; production callers
+  all switched; KATs regenerated; no branches, no secret-indexed stores,
+  no rejection; identical output distribution. Evidence and gate-hole fix
+  (ct-test/no-legacy were silently skipped by run_all.sh for a missing
+  Makefile newline): docs/results/constant-time.md (Resolution section).
+* Doc fixed: c/rmdq.h now marks the FY sampler legacy/variable-time and
+  documents the production CT sampler; rmdq.c block comments match.
 
 * `rmdq_poly_mul_ct` + `rmdq_mat_vec_mul_ct` landed (56B frames), `RMDQ_MUL`/`RMDQ_MATVEC` dispatch macros, `make ct-test` builds all KATs branch-free — outputs byte-identical (`ct-test` passes same vectors). Cost 1.15-1.17x (`c/bench`).
 * `rmdq_cbd` (Kyber-style, fixed loops, 48B frame) landed with selftest vectors (0x03→2, 0x0C→15 mod 17, all-ones→0). Sparse sort-sparsify stays test-only; prod path = dense CBD.

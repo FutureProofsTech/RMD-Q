@@ -28,11 +28,15 @@
    AUTOMATED (`make timing-smoke`: 0 sign-jumps in 4 CT fns, reference
    still shows its js). Remaining: formal object-level proof (out of scope
    v0); toy-fallback `%` (toy-only).
-3. **Sampling [DONE]**: shared stable-sort sparse sampler (== Python via
-   ctypes n=16+256); CBD wired into FO encaps (sparse+CBD KATs green at
-   n=256); buffers generalized (64B/512B/128B); C Sig masking-y recompute
-   green; legacy retired behind `-DRMDQ_NO_LEGACY` (`make no-legacy-test`
-   green, sparse KATs skip exit-2).
+3. **Sampling [DONE, K2.3]**: production sampler is
+   `rmdq_sample_sparse_ct` / `sample_sparse_poly_ct` -- fixed-schedule
+   rank-count selection over 16-bit stream keys, branch-free, no rejection
+   loop; wired into keygen/encaps/decaps (rmdq_api.c), kem256.c, kem_fo.c,
+   trial_kem.c; all KATs regenerated, C/Python byte-identical; legacy
+   Fisher-Yates retained only for historical KATs/offense probes and is
+   compiled out under `-DRMDQ_NO_LEGACY`; `make no-legacy-test` now covers
+   sparse KATs too (the old exit-2 skip is gone). CBD stays for error
+   randomness.
 4. **Prod params freeze [ESTIMATES DONE, docs/08 + spec/07 — NO CLAIMS]**:
    dual-BKZ validates within 3 bits on Kyber512 (20 bits optimistic on 768,
    stated); fpylll BKZ-constant check agrees 0.3%; ours ~5-7 bits under

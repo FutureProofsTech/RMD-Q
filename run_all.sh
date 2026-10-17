@@ -20,13 +20,20 @@ python3 ref/kat_toy32_gen.py >/dev/null || fail=1
 
 echo "=== C: build + test + ct + no-legacy ==="
 make -C c clean >/dev/null && make -C c >/dev/null 2>&1 || fail=1
-make -C c test 2>&1 | grep -E "FAIL" && fail=1
-make -C c test768 2>&1 | grep -E "FAIL" && fail=1
-make -C c test1024 2>&1 | grep -E "FAIL" && fail=1
-make -C c test-sigprod 2>&1 | grep -E "FAIL" && fail=1
-make -C c test-api 2>&1 | grep -E "FAIL" && fail=1
-make -C c ct-test 2>&1 | grep -E "FAIL" && fail=1
-make -C c no-legacy-test 2>&1 | grep -E "FAIL" && fail=1
+make -C c test >/tmp/rt-test.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-test.log && fail=1
+make -C c test768 >/tmp/rt-test768.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-test768.log && fail=1
+make -C c test1024 >/tmp/rt-test1024.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-test1024.log && fail=1
+make -C c test-sigprod >/tmp/rt-test-sigprod.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-test-sigprod.log && fail=1
+make -C c test-api >/tmp/rt-test-api.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-test-api.log && fail=1
+make -C c ct-test >/tmp/rt-ct-test.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-ct-test.log && fail=1
+make -C c no-legacy-test >/tmp/rt-no-legacy-test.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-no-legacy-test.log && fail=1
 make -C c timing-smoke >/dev/null 2>&1 || fail=1
 make -C c m4-check >/dev/null 2>&1 || fail=1
 make -C c strict >/dev/null 2>&1 || fail=1

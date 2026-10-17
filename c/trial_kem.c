@@ -57,7 +57,7 @@ int main(int argc, char **argv) {
     for (trial = 0; trial < T; trial++) {
         /* random seeds */
         int i, j;
-        unsigned char rb[512];
+        unsigned char rb[3 * N];
         unsigned char in[40];
         for (i = 0; i < 16; i++) seed[i] = (unsigned char)(rand() & 0xFF);
         expand_A(A, seed);
@@ -65,14 +65,14 @@ int main(int argc, char **argv) {
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 16; j++) in[j] = (unsigned char)(rand() & 0xFF);
             in[14] = 0; in[15] = (unsigned char)i;
-            rmdq_shake128(rb, 512, in, 16);
-            rmdq_sample_sparse_rb(rb, 512, N, Q, ETA, WGT, s + i * N);
+            rmdq_shake128(rb, 3 * N, in, 16);
+            rmdq_sample_sparse_ct(rb, N, Q, ETA, WGT, s + i * N);
             if (cbd) {
                 rmdq_shake128(rb, 128, in, 16);
                 rmdq_cbd(rb, N, ETAE, Q, e + i * N);
             } else {
-                rmdq_shake128(rb, 512, in, 16);
-                rmdq_sample_sparse_rb(rb, 512, N, Q, ETAE, N, e + i * N);
+                rmdq_shake128(rb, 3 * N, in, 16);
+                rmdq_sample_sparse_ct(rb, N, Q, ETAE, N, e + i * N);
             }
         }
         RMDQ_MATVEC_NTT(A, s, b, &pp);
@@ -103,9 +103,9 @@ int main(int argc, char **argv) {
                     rmdq_shake128(rrb, 128, rin, 34);
                     rmdq_cbd(rrb, N, ETA, Q, r + i * N);
                 } else {
-                    unsigned char rrb[512];
-                    rmdq_shake128(rrb, 512, rin, 34);
-                    rmdq_sample_sparse_rb(rrb, 512, N, Q, ETA, WGT, r + i * N);
+                    unsigned char rrb[3 * N];
+                    rmdq_shake128(rrb, 3 * N, rin, 34);
+                    rmdq_sample_sparse_ct(rrb, N, Q, ETA, WGT, r + i * N);
                 }
                 memcpy(rin, coins, 32); rin[32] = 1; rin[33] = (unsigned char)i;
                 if (cbd) {
@@ -113,9 +113,9 @@ int main(int argc, char **argv) {
                     rmdq_shake128(rrb, 128, rin, 34);
                     rmdq_cbd(rrb, N, ETAE, Q, e1 + i * N);
                 } else {
-                    unsigned char rrb[512];
-                    rmdq_shake128(rrb, 512, rin, 34);
-                    rmdq_sample_sparse_rb(rrb, 512, N, Q, ETAE, N, e1 + i * N);
+                    unsigned char rrb[3 * N];
+                    rmdq_shake128(rrb, 3 * N, rin, 34);
+                    rmdq_sample_sparse_ct(rrb, N, Q, ETAE, N, e1 + i * N);
                 }
             }
             {
@@ -126,9 +126,9 @@ int main(int argc, char **argv) {
                     rmdq_shake128(rrb, 128, ein, 34);
                     rmdq_cbd(rrb, N, ETAE, Q, e2);
                 } else {
-                    unsigned char rrb[512];
-                    rmdq_shake128(rrb, 512, ein, 34);
-                    rmdq_sample_sparse_rb(rrb, 512, N, Q, ETAE, N, e2);
+                    unsigned char rrb[3 * N];
+                    rmdq_shake128(rrb, 3 * N, ein, 34);
+                    rmdq_sample_sparse_ct(rrb, N, Q, ETAE, N, e2);
                 }
             }
             RMDQ_MATVEC_NTT(AT, r, uu, &pp);

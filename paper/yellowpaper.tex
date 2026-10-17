@@ -37,7 +37,7 @@ whitepaper (engineering) and the research report.
 $R_q = \mathbb{Z}_q[X]/(X^n+1)$, $n$ a power of two, $q$ prime; production
 $(n,q)=(256,3329)$. $N=k\cdot n$. $S(\eta,w)$: at most $w$ nonzero
 coefficients per polynomial, values uniform over $[-\eta,\eta]$ then
-Fisher-Yates subset (secrets). $\mathrm{CBD}(\eta)$: centered binomial,
+fixed-schedule rank selection (secrets). $\mathrm{CBD}(\eta)$: centered binomial,
 fixed-shape (errors, encryption randomness). $\|{\cdot}\|_\infty$ centered
 in $[-(q-1)/2,(q-1)/2]$; $\mathrm{wt}(\cdot)$ Hamming weight.
 \texttt{encode}: 32 message bytes to one polynomial ($q//2$ vs $0$ per
@@ -273,17 +273,19 @@ derives the challenge from recomputed values and cross-checks).
 \section{Sampling (exact algorithms)}
 \label{sec:sampling}
 
-\subsection{Sparse secrets (Fisher-Yates subsetter)}
+\subsection{Sparse secrets (fixed-schedule selection)}
 
-Values: $v_i = rb[i]\bmod(2\eta+1)-\eta$ for $i<n$. If
-$\mathrm{wt}(v)>w$: partial Fisher-Yates over positions with 1-byte stream
-words: for $i$ in $0..w{-}1$, $m=n-i$, $\mathrm{bound}=256-(256\bmod m)$,
-draw bytes cycling mod $\mathrm{rblen}$ until $<\mathrm{bound}$,
-$j=i+(b\bmod m)$, swap. Stream: $rb$ of length $2n$ ($n>32$) or $64$
-($n\le32$); values use $rb[0..n)$, subsetter consumes from $rb[n]$
-cycling. Deterministic and C/Python byte-identical (all KATs regenerated
-on the switch). Variable-time shape (documented); the fixed-shape option
-is CBD.
+Values: $v_i = rb[i]\bmod(2\eta+1)-\eta$ for $i<n$. Keys: $k_p =
+rb[n{+}2p]\,|\,(rb[n{+}2p{+}1]\ll 8)$, $p<n$, over a stream $rb$ of
+length $3n$. Order positions by $(k_p,p)$; $\mathrm{rank}_p =
+\#\{q:(k_q,q)<(k_p,p)\}$; keep $v_p$ iff $\mathrm{rank}_p<w$ (else
+$0$). Rank counting is branch-free with a fixed access pattern
+(unsigned-borrow sum; no rejection loop; fixed $3n$-byte consumption).
+With i.i.d.\ keys the induced order is exchangeable, so the kept set is a
+uniform $w$-subset. Deterministic and C/Python byte-identical (all KATs
+regenerated on the switch). The earlier Fisher-Yates subsetter ($2n$/64-byte
+stream, rejection loop, variable-time) remains only for historical KATs
+and offense probes.
 
 \subsection{CBD}
 

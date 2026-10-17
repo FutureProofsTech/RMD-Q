@@ -11,7 +11,8 @@
 | CBD sampling | Fixed loops, bit ops | Fixed-shape |
 | Pack/unpack, Keccak | Fixed loops | Fixed-shape |
 | Schoolbook mul/matvec (default) | Zero-skips | Variable-time (speed path) |
-| Sparse sampler | Fisher-Yates on secret stream, rejection loop | **Variable-time, on production secret path (see finding below)** |
+| Sparse sampler (production) | Fixed-schedule rank count over 16-bit stream keys | Branch-free, fixed access pattern; no rejection loop |
+| Sparse sampler (legacy FY) | Rejection loop on secret stream | Variable-time; retained for historical KATs / offense probes only |
 | Python reference | Everything | Variable-time by design |
 | Toy fallbacks (`%`, `if`) | Data-dependent | Toy-only, documented |
 
@@ -58,14 +59,45 @@ P2 random     consumed=425 mean=3726 min=3644
 classes; cycle spread within one random distribution ~20%. Host-specific
 numbers; the shape (data-dependent runtime) is the finding.
 
-### Fix direction (K2.3, in progress)
+### Resolution (K2.3, implemented)
 
-Fixed-schedule selection: sort `(key16, value)` pairs with a fixed bitonic
-comparator network (mask-based swaps, no branches, no secret indices), keep
-the first `w` positions. Uniform w-subset exactly (index tiebreak), fixed
-`3n` bytes consumed per poly, no rejection loop — output distribution
-unchanged (security analysis unaffected), non-termination corner removed.
-Requires C + Python mirror + KAT regeneration.
+Fixed-schedule selection implemented as rank counting (simpler to audit
+than a sorting network): positions are ranked by the total order on
+`(key16, position)`; `rank_p` counts keys smaller via an unsigned-borrow
+sum over all `n2` padded positions; keep `rank < w`. Fixed `3n`-byte
+consumption, no rejection loop, no secret-indexed stores. Uniform w-subset
+exactly (exchangeability of i.i.d. keys, index tiebreak); output
+distribution unchanged (security analysis unaffected); non-termination
+corner removed.
+
+- `c/rmdq.c::rmdq_sample_sparse_ct` + `ref/rmdq_toy.py::sample_sparse_poly_ct`
+  are the production pair; all callers switched (rmdq_api.c keygen/encaps/
+  decaps/sig, kem256.c sparse, kem_fo.c, trial_kem.c); all KATs regenerated,
+  C/Python byte-identical (full gate).
+- Stream contract: `3n` bytes = `n` value bytes + `2n` little-endian 16-bit
+  key bytes; padding for non-power-of-two `n` uses sentinel keys ranked
+  last.
+- Legacy FY twin retained only for historical KATs/offense probes; compiled
+  out under `RMDQ_NO_LEGACY`; `make no-legacy-test` now also verifies the
+  sparse KATs (the old `SKIP ... exit 2` is gone).
+- Branch-freedom: objdump shows 8 signed jumps in the function, all
+  loop-control on public counters (`n2`, `p`, vector remainder); the rank
+  accumulation is auto-vectorized (`vpaddd`/`vpcmpeqd`), no data-dependent
+  branch or secret-indexed store.
+- Measured (`c/sample_probe` P3, same host): 20000 random streams, cycles
+  mean=6616 min=6469, 19605/20000 within 10% of min (tail = preemption),
+  vs the legacy sampler's ~1.9x class spread and ~13 cycles/byte trend.
+- dudect-lite (`c/sample_probe` P4, interleaved Welch t, N=100000/class):
+  legacy FY control (no-FY vs FY-with-rejections classes) t = -247.34
+  (1.88x mean shift -- proves test sensitivity), CT rank sampler
+  t = -0.16 (|t| < 4.5: no detectable difference).
+- Gate hole found while wiring this: `c/Makefile` had a missing newline
+  that made `no-legacy-test` a nonexistent target, and `run_all.sh` piped
+  `make` through `grep FAIL`, so build failures of `ct-test`/
+  `no-legacy-test` were silently swallowed (both had been broken since the
+  AVX2 source split). Fixed: Makefile newline + `$(AVX2SRC)` in those
+  targets; `run_all.sh` now fails on the make exit status too. Both targets
+  run green now.
 
 ## Automated checks
 

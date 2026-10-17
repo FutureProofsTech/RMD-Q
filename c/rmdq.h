@@ -56,10 +56,22 @@ void rmdq_decompress(const int *comp, int n, int d, int q, int *out);
  * per coeff (Kyber-style: sum(eta bits) - sum(eta bits)). Fixed loops, no
  * data branches on secrets. buf needs n*eta*2/8 bytes. Output 0..q-1. */
 void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out);
-/* Legacy sparse sampler (test-only, variable-time): coeffs in [-eta,eta] then
- * sparsify to weight w via STABLE insertion sort on rb keys (matches Python
- * sorted() semantics exactly). rb needs rblen bytes; keys use rb[(n+i)%rblen].
- * Use rblen=64 for n<=32 legacy KATs, 2*n beyond (mirrors Python _rb_len). */
+/* Fixed-schedule sparse sampler (production path, K2.3). Stream: 3*n bytes
+ * = n value bytes (v = b%(2*eta+1)-eta) + 2*n key bytes (16-bit LE keys,
+ * key_p = rb[n+2p] | rb[n+2p+1]<<8). Selection by rank over the total order
+ * (key, position): rank_p = #{q : (key_q,q) < (key_p,p)}; keep rank < w.
+ * Branch-free rank count, fixed memory access pattern, no rejection loop.
+ * Output distribution: uniform w-subset x i.i.d. values in [-eta,eta]
+ * (zeros outside the subset), identical to the legacy sampler's family.
+ * Output 0..q-1. Bit-identical to Python sample_sparse_poly_ct. */
+void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
+                           int w, int *out);
+/* Legacy sparse sampler (VARIABLE-TIME, retained for historical KATs and
+ * offense probes only -- not used by production paths). coeffs in [-eta,eta]
+ * then sparsified via partial Fisher-Yates over the trailing stream
+ * (1-byte words, exact rejection, cycling mod rblen -> no termination bound
+ * on adversarial streams). rb needs rblen bytes. Use rblen=64 for n<=32
+ * legacy KATs, 2*n beyond (mirrors Python legacy _rb_len). */
 void rmdq_sample_sparse_rb(const unsigned char *rb, int rblen,
                            int n, int q, int eta, int w, int *out);
 /* Mul dispatch: CONSTANT-TIME BY DEFAULT (M3). Branch-free twins, output

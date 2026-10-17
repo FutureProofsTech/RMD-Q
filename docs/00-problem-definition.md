@@ -4,7 +4,9 @@
 
 * `R_q = Z_q[X]/(X^n+1)`, prod `n=256`, toy `n=16,32`. `q` prime NTT-friendly: prod candidates `3329, 7681`; toy `17, 97, 3329`.
 * Module rank `k`: prod `2/3/4`, toy `1/2`.
-* Secret distribution `S(eta,w)`: each coefficient of `s in R_q^k` sampled from centered binomial / uniform `[-eta,eta]`, then sparsified to Hamming weight `<= w` per polynomial (rejection). Sparse => light encode + fast mult (skip zeros) + integer-only.
+* Secret distribution `S(eta,w)`: each coefficient of `s in R_q^k` sampled from centered binomial / uniform `[-eta,eta]`, then sparsified to Hamming weight `<= w` per polynomial (rejection; later restated: production sampler is a fixed-schedule
+w-subset rank selection, branch-free -- spec/01). Sparse => light encode +
+fast mult (skip zeros) + integer-only.
 * Error distribution `E(eta_e)`: coefficients in `[-eta_e, eta_e]`.
 * Matrix `A in R_q^{k x k}` derived deterministically via `SHAKE128(seed_A || i || j)` interpreted as uniform polys (FIPS 202 only).
 * MQ system `P: R_q^k -> R_q^t`: `t` sparse quadratic equations over `Z_q` in the `N = k*n` variables of `s`. Each equation uses `<= m` monomials (`m ~ 8-16` for light), coefficients uniform via `SHAKE128(seed_P)`. `P` is public, system is random-looking but sparse for speed. Toy: `t=2-4, m=4-6`.
