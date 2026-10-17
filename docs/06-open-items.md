@@ -23,11 +23,18 @@
    in-model. msolve scaling: 0.5s/180s/OOM/OOM across n=16/24/28/32.
    NEXT: hints-variant/BKW analysis + larger-scale regularity study
    (the remaining cryptanalytic unknowns).
-2. **CT-NTT [DONE]**: branch-free twins + ZINVW table + masked accumulation;
-   equivalence-tested + `ct-test` KEM256 green (docs/05). Timing smoke
-   AUTOMATED (`make timing-smoke`: 0 sign-jumps in 4 CT fns, reference
-   still shows its js). Remaining: formal object-level proof (out of scope
-   v0); toy-fallback `%` (toy-only).
+2. **CT-NTT [DONE; K3 proving IN PROGRESS]**: branch-free twins + ZINVW
+   table + masked accumulation; equivalence-tested + `ct-test` KEM256 green
+   (docs/05). Timing smoke AUTOMATED (`make timing-smoke`: 0 sign-jumps in
+   4 CT fns, reference still shows its js). K3 (docs/results/formal-core.md):
+   WP toolchain operational (frama-c 33 + alt-ergo 2.4.3 via /usr/local/bin
+   wrapper; why3 driver note); WP 114/120 on the annotated core, all
+   residuals discharged by CBMC all-inputs (barrett 0/1182 failed, incl.
+   x <= Q^2; sub/add_q_masked); EVA campaign baseline (92 alarms, triaged
+   classes: table-counter widening + init-tracking imprecision; EVA caught
+   a real driver buffer bug at cbd eta=3). Still open: object-level NTT
+   functional proof (WP loop invariants or CRT-level argument) and EVA
+   noise reduction; toy-fallback `%` (toy-only).
 3. **Sampling [DONE, K2.3]**: production sampler is
    `rmdq_sample_sparse_ct` / `sample_sparse_poly_ct` -- fixed-schedule
    rank-count selection over 16-bit stream keys, branch-free, no rejection

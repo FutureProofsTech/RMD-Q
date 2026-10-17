@@ -19,6 +19,11 @@ static int ntt_ws[16 * 256 + 4 * 256 + 4 * 256];
  * (exhaustively verified in selftest). BRANCHLESS corrections (setcc, no
  * data-dependent jumps): required for the _ct paths, faster everywhere. */
 #define NTT_MU 20158
+/*@ requires x <= 11082241;              // (Q-1)^2
+    assigns \nothing;
+    ensures 0 <= \result < Q;
+    ensures \result == x % Q;
+*/
 static int barrett_u32(unsigned long x) {
     unsigned long t = (x * NTT_MU) >> 26;
     unsigned long r = x - t * Q;
@@ -127,6 +132,11 @@ void rmdq_poly_mul_ntt(const int *a, const int *b, int *out, int n, int q) {
  * universal on gcc/x86_64+ARM; equivalence vs branching twins is proven in
  * selftest on LCG vectors, plus objdump smoke check (see docs/05). */
 
+/*@ requires 0 <= x < 2 * Q;
+    assigns \nothing;
+    ensures 0 <= \result < Q;
+    ensures \result == x % Q;
+*/
 static int sub_q_masked(int x) {
     /* x in [0,2Q) -> [0,Q) */
     x -= Q;
@@ -134,6 +144,11 @@ static int sub_q_masked(int x) {
     return x;
 }
 
+/*@ requires -Q < x < Q;
+    assigns \nothing;
+    ensures 0 <= \result < Q;
+    ensures \result == (x % Q + Q) % Q;
+*/
 static int add_q_masked(int x) {
     /* x in (-Q,Q) -> [0,Q) */
     x += Q & (x >> 31);

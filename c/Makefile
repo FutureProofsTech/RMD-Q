@@ -162,3 +162,18 @@ m4-check:
 	arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c fips202.c -o /tmp/m4_fips.o
 	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c ntt.c -o /tmp/m4_ntt.o
 	arm-none-eabi-size /tmp/m4_rmdq.o /tmp/m4_fips.o /tmp/m4_ntt.o
+
+# K3 formal core evidence (manual; not part of the gate). Requires frama-c
+# (WP/EVA), cbmc, and alt-ergo; see docs/results/formal-core.md for the
+# environment note (alt-ergo 2.4.3-free needs /usr/local/bin on PATH).
+formal-core:
+	mkdir -p ../docs/audit/evidence
+	cbmc --unwind 80 --bounds-check --pointer-check ../docs/audit/cbmc_sampler.c rmdq.c > ../docs/audit/evidence/formal-core-cbmc-sampler-a.log 2>&1
+	cbmc --unwind 80 --bounds-check --pointer-check ../docs/audit/cbmc_sampler_weight.c rmdq.c > ../docs/audit/evidence/formal-core-cbmc-sampler-b.log 2>&1
+	cbmc --unwind 80 --bounds-check --pointer-check ../docs/audit/cbmc_harness_bits.c rmdq.c > ../docs/audit/evidence/formal-core-cbmc-bits.log 2>&1
+	cbmc --bounds-check --pointer-check ../docs/audit/cbmc_barrett.c > ../docs/audit/evidence/formal-core-cbmc-barrett.log 2>&1
+	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo -wp-cache none -wp-timeout 30 -wp-fct barrett_u32,sub_q_masked,add_q_masked,rmdq_poly_add,rmdq_poly_sub,rmdq_norm_inf,rmdq_weight rmdq.c ntt.c > ../docs/audit/evidence/formal-core-wp.log 2>&1
+	frama-c -eva -eva-precision 2 -eva-use-spec barrett_u32,sub_q_masked,add_q_masked -cpp-extra-args="-I ." ../docs/audit/eva_driver.c rmdq.c ntt.c fips202.c > ../docs/audit/evidence/formal-core-eva.log 2>&1
+	@grep -h "VERIFICATION" ../docs/audit/evidence/formal-core-cbmc-*.log
+	@grep -h "Proved goals" ../docs/audit/evidence/formal-core-wp.log
+	@echo "EVA alarms: $$(grep -c 'eva:alarm' ../docs/audit/evidence/formal-core-eva.log)"

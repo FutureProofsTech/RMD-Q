@@ -3,8 +3,22 @@
 
 void rmdq_mat_vec_mul_stream(const int *A, const int *s, int *out, const rmdq_params *p);
 
+/*@ requires n >= 0 && 0 < q <= 1000000000;
+    requires \valid_read(a + (0..n-1)) && \valid_read(b + (0..n-1));
+    requires \valid(out + (0..n-1));
+    requires \forall integer i; 0 <= i < n ==> 0 <= a[i] < q && 0 <= b[i] < q;
+    requires \separated(a + (0..n-1), b + (0..n-1), out + (0..n-1));
+    assigns out[0..n-1];
+    ensures \forall integer i; 0 <= i < n ==> out[i] == (a[i] + b[i]) % q;
+*/
 void rmdq_poly_add(const int *a, const int *b, int *out, int n, int q) {
     int i;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant \forall integer j; 0 <= j < i ==>
+          out[j] == (a[j] + b[j]) % q;
+        loop assigns i, out[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) {
         int v = a[i] + b[i];
         v %= q;
@@ -13,8 +27,25 @@ void rmdq_poly_add(const int *a, const int *b, int *out, int n, int q) {
     }
 }
 
+/*@ requires n >= 0 && 0 < q <= 1000000000;
+    requires \valid_read(a + (0..n-1)) && \valid_read(b + (0..n-1));
+    requires \valid(out + (0..n-1));
+    requires \forall integer i; 0 <= i < n ==> 0 <= a[i] < q && 0 <= b[i] < q;
+    requires \separated(a + (0..n-1), b + (0..n-1), out + (0..n-1));
+    assigns out[0..n-1];
+    ensures \forall integer i; 0 <= i < n ==>
+              out[i] == ((a[i] - b[i]) % q < 0 ? (a[i] - b[i]) % q + q
+                                                : (a[i] - b[i]) % q);
+*/
 void rmdq_poly_sub(const int *a, const int *b, int *out, int n, int q) {
     int i;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant \forall integer j; 0 <= j < i ==>
+          out[j] == ((a[j] - b[j]) % q < 0 ? (a[j] - b[j]) % q + q
+                                            : (a[j] - b[j]) % q);
+        loop assigns i, out[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) {
         int v = a[i] - b[i];
         v %= q;
@@ -68,8 +99,18 @@ void rmdq_poly_mul_stream(const int *a, const int *b, int *out, int n, int q) {
     }
 }
 
+/*@ requires n >= 0 && q > 0;
+    requires \valid_read(a + (0..n-1));
+    assigns \nothing;
+    ensures 0 <= \result <= q / 2;
+*/
 int rmdq_norm_inf(const int *a, int n, int q) {
     int m = 0, i;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant 0 <= m <= q / 2;
+        loop assigns i, m;
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) {
         int c = a[i] % q;
         if (c < 0) c += q;
@@ -80,8 +121,18 @@ int rmdq_norm_inf(const int *a, int n, int q) {
     return m;
 }
 
+/*@ requires n >= 0;
+    requires \valid_read(a + (0..n-1));
+    assigns \nothing;
+    ensures 0 <= \result <= n;
+*/
 int rmdq_weight(const int *a, int n) {
     int w = 0, i;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant 0 <= w <= i;
+        loop assigns i, w;
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) if (a[i] != 0) w++;
     return w;
 }
