@@ -48,3 +48,4 @@ c/sigprod1024
 c/chal_test
 c/kat_verify
 attack/forge_sig_c
+.challenge-salt

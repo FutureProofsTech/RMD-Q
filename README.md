@@ -134,6 +134,7 @@ implemented.
 | `tests/` | Known-answer vectors (`kat_*.json`) + test suites |
 | `spec/` | v0.1 frozen spec + v0.2-draft NIST-target sets |
 | `docs/` | Design notes `00`–`15` (plan, proofs, joint-hardness, submission guide), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
+| `challenges/` | Public break-me instances L1–L4 (lattice + MQ tracks) with hashes and [`verify.py`](challenges/verify.py) |
 | `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
 | `run_all.sh` | One-command full verification (ends `ALL_OK`) |
 
@@ -307,7 +308,8 @@ No comparative speed claim is made (no same-box baseline on site).
 
 ## Attack this project (M6)
 
-The challenge instances, reference code, attack scripts, estimator
+The challenge instances ([`challenges/`](challenges/), L1–L4), reference
+code, attack scripts, estimator
 models, KAT vectors, audit harnesses, and open-problem list are all in
 this repository. If the assumption falls, we want to know first — the
 kill-phase log shows breaks reported as prominently as wins, including

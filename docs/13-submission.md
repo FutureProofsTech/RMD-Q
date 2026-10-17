@@ -65,7 +65,9 @@ field-by-field to the bundle, plus tamper rejection).
 
 - Sets: RMD-Q-512/768/1024, `(n,q) = (256,3329)`, `k = 2/3/4`; see
   `spec/03-parameters.md` for the frozen table and per-column rationale.
-- Sizes: pk 800/1184/1568 B; ct 768/1536/1920 B; sig 1727/2573/3429 B.
+- Sizes: pk 800/1184/1568 B; ct 768/1536/1920 B; sig 1727/2573/3429 B
+  estimates for the (suspended) v3 wire -- the C implementation packs
+  w1/c byte-per-coefficient (2143 B at k=2); see docs/audit/P0.
 - Lattice-leg estimates in-model: 2^115 / 2^207 / 2^304 classical
   (explicitly models, not claims; tolerances published).
 - Failure rates (exact): 2^-185 / 2^-329 / 2^-260 per KEM.
@@ -79,3 +81,30 @@ Formal proof sketches exist with gap tables (`docs/14-proof-sketches.md`;
 closing G-A2/G-A3/G-B1/G-B3 is genuine research, the M6 program).
 Independent cryptanalysis and implementation review (M6 -- the only
 milestone that confers trust).
+
+## Public challenges (L1-L4)
+
+`challenges/` ships two tracks per level (lattice secret recovery; MQ
+vanishing point) at N = 32/48/64/96, with per-instance solution hashes
+and `verify.py`. Solutions are not in the repo; regeneration needs a
+maintainer salt. Bounty terms are the maintainers' call (PENDING).
+
+## Explicit questions for reviewers
+
+1. **Signature P0.** Confirm or refute `attack/forge_sig.py` (forgery
+   accepted by both implementations). Is any part of the v3 construction
+   salvageable, or is the track dead?
+2. **Planted-MQ side information.** With `P` public and planted (P0 made
+   it non-load-bearing), can any attack exploit `P` beyond
+   fixed-weight-secret MLWE attacks? (G-A3; we found none at n=16-24 and
+   no non-genericity signal, but n<=16 has little power.)
+3. **Sparse-secret MLWE.** At `(n,q,eta,w) = (256,3329,2,128)`: any
+   reduction or attack gap vs MLWE with CBD secrets? Our hybrid guessing
+   has optimum g=0 and the dual-characteristic check shows no lift at
+   N=64 (`ref/dual_full_check.py`); is that defensible at production
+   scale?
+4. **Corrected absolutes.** Are 2^187/2^262 classical (model minus the
+   measured +20/+42-bit optimism vs published Core-SVP) the right way to
+   restate absolute security for RMD-Q-768/1024?
+5. **Direction.** KEM-only retraction vs large-q (ML-DSA-like)
+   signature redesign: which would you advise, and why?
