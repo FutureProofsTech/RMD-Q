@@ -179,7 +179,8 @@ formal-core:
 	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 30 -wp-fct butterfly_hi,butterfly_lo,ibutterfly_sum,ibutterfly_dif ../docs/audit/wp_butterfly.c ntt.c > ../docs/audit/evidence/formal-core-wp-butterfly.log 2>&1
 	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 60 -wp-fct ntt_fwd_ct4,ntt_inv_ct4,rmdq_ntt_fwd,rmdq_ntt_inv,rmdq_ntt_fwd_ct,rmdq_ntt_inv_ct ntt.c > ../docs/audit/evidence/formal-core-wp-ntt.log 2>&1
 	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 30 -wp-fct basemul_pair_scalar,basemul_pair_ct,accumulate_step ../docs/audit/wp_basemul.c ntt.c > ../docs/audit/evidence/formal-core-wp-basemul.log 2>&1
+	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 30 -wp-fct ct_c0,ct_c1 ../docs/audit/wp_basemul_chain.c > ../docs/audit/evidence/formal-core-wp-basemul-chain.log 2>&1
 	frama-c -eva -eva-precision 2 -eva-use-spec barrett_u32,sub_q_masked,add_q_masked -cpp-extra-args="-I ." ../docs/audit/eva_driver.c rmdq.c ntt.c fips202.c > ../docs/audit/evidence/formal-core-eva.log 2>&1
 	@grep -h "VERIFICATION" ../docs/audit/evidence/formal-core-cbmc-*.log
-	@grep -h "Proved goals" ../docs/audit/evidence/formal-core-wp.log ../docs/audit/evidence/formal-core-wp-codec.log ../docs/audit/evidence/formal-core-wp-butterfly.log ../docs/audit/evidence/formal-core-wp-ntt.log ../docs/audit/evidence/formal-core-wp-basemul.log
+	@grep -h "Proved goals" ../docs/audit/evidence/formal-core-wp.log ../docs/audit/evidence/formal-core-wp-codec.log ../docs/audit/evidence/formal-core-wp-butterfly.log ../docs/audit/evidence/formal-core-wp-ntt.log ../docs/audit/evidence/formal-core-wp-basemul.log ../docs/audit/evidence/formal-core-wp-basemul-chain.log
 	@echo "EVA alarms: $$(grep -c 'eva:alarm' ../docs/audit/evidence/formal-core-eva.log)"

@@ -29,7 +29,7 @@
   `docs/audit/wp_basemul.c`. They are comments to the C compiler;
   `make strict` / all KATs unaffected.
 
-## 2. WP: contracts proved (five runs, all in the target)
+## 2. WP: contracts proved (six runs, all in the target)
 
 | Run | Functions | Result |
 |-----|-----------|--------|
@@ -38,6 +38,7 @@
 | butterfly | `butterfly_hi/lo`, `ibutterfly_sum/dif` (single NTT butterfly, mirror of ntt.c): canonical outputs + exact congruence witnesses | **58 / 58** |
 | ntt | `rmdq_ntt_fwd`, `rmdq_ntt_inv`, `rmdq_ntt_fwd_ct`, `rmdq_ntt_inv_ct` + extracted blocks: canonicality contract (in and out), twiddle schedule invariants, per-layer bounds; see §5 | **714 / 714** |
 | basemul | `basemul_pair_scalar` (full spec: canonical + exact product congruences), `basemul_pair_ct` (canonical), `accumulate_step` (canonical + congruence) | **76 / 76** |
+| basemul-chain | `ct_c0`, `ct_c1` (`docs/audit/wp_basemul_chain.c`): canonical p1..p5 as abstract inputs with exact congruences to the products; proves `(p1+p3) % Q == (a0*b0 + a1*b1*z) % Q` and the c1 analogue, clean context | **23 / 23** |
 
 Zero timeouts, zero failures, zero `Unknown` in all five runs (every
 residual the Alt-Ergo-only runs of K3.1 showed -- bitwise/shift in the
@@ -62,8 +63,8 @@ A CBMC harness proving CT-basemul == scalar-basemul for all inputs was
 attempted in K3.2 and abandoned: the 64-bit `%`/Barrett division circuits
 over five symbolic inputs exceed a 15-minute budget in every
 configuration tried (default solver, cadical, `--slice-formula`, SMT2
-dump). The claim is carried by WP contracts + the probe (see §5), and the
-residual is listed there.
+dump). The claim ended up not needing it: the value congruences are
+proved in WP via the clean-context chain lemma (see §5).
 
 ## 4. Frama-C EVA: safety campaign (baseline)
 
@@ -144,18 +145,32 @@ per-step semantics and schedule mechanics; the probe layer proves the
 global linear-algebra identity; together they cover every input, not just
 trials.
 
-**Stated residual (one equation).** For the constant-time basemul pair,
-WP proves canonicality for all inputs; the exact congruence
-`c0 == (a0*b0 + a1*b1*z) mod q` composes barrett/`sub_q_masked`
-(contracts proved) with a mod-mult chain
-`(a1*b1*z) % q == ((a1*b1) % q * z) % q` (and the sum form) that both WP
-provers fail to discharge in every formulation tried (witness
-existentials, proved-lemma axiomatics, single-step cuts; the same
-single-step goal is provable when the product factor is an opaque
-variable, but not when it is the term `a1*b1`). The scalar twin's full
-congruence IS proved (`docs/audit/wp_basemul.c`), the probe verifies
-CT == scalar == schoolbook on trials, and the helpers are CBMC-all-inputs.
-The residual is tracked in `docs/06-open-items.md`.
+**CT basemul congruence (was the residual, now closed).** For the
+constant-time basemul pair the value congruence
+`c0 == (a0*b0 + a1*b1*z) mod q` (and `c1`) is proved for all canonical
+inputs by composing three all-inputs pieces, no gap:
+
+1. `barrett_u32 == x % Q` for ALL x (CBMC, §3), so the intermediate
+   values `p1..p5` satisfy the exact product congruences;
+2. the mod-mult chain lemma over abstract canonical `p1..p5` in a clean
+   context (`docs/audit/wp_basemul_chain.c`, WP **23/23**): the step
+   `(a1*b1*z) % Q == ((a1*b1) % Q * z) % Q` is beyond the provers as a
+   bare congruence, but closes when the euclidean decomposition
+   `a1*b1*z == Q*((a1*b1)/Q)*z + p2*z` is materialized first (prop
+   `base`; found in K3.2 while minimizing the goal). Assert-only device;
+   the C code is the plain reduction;
+3. `sub_q_masked == x % Q` for ALL x (CBMC, §3), giving
+   `c0 == (p1+p3) % Q`; transitivity with (2) yields the congruence.
+
+WP also proves canonicality of the CT pair directly in the
+contract-matching context (`basemul_pair_ct`, 76/76), the scalar twin's
+full congruence in-context (`basemul_pair_scalar`), and the probe
+verifies CT == scalar == schoolbook on trials. Attempting to prove the
+chain in-context (asserts inside `basemul_pair_ct`) makes the provers
+flake on trivially-instantiated side goals (e.g. `p4 == (a0*b1) % Q`
+times out there and proves in the clean file) -- hence the split. With
+this, every value claim of the pair is all-inputs; only the workspace-
+plumbing lift (§6) and the EVA noise remain open in K3.
 
 ## 6. What is deliberately still open (K3)
 

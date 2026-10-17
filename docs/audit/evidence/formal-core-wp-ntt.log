@@ -17,9 +17,9 @@
 [wp] Computing [700 goals...]
 [wp] 714 goals scheduled
 [wp] Proved goals:  714 / 714
-  Qed:             369 (4ms-47ms-674ms)
-  Alt-Ergo 2.4.3:  293 (6ms-386ms-57.7s)
-  Z3 5.1.0:         52 (11ms-715ms-29.5s)
+  Qed:             369 (4ms-47ms-686ms)
+  Alt-Ergo 2.4.3:  297 (7ms-377ms-57s)
+  Z3 5.1.0:         48 (15ms-746ms-29s)
 [wp] ntt.c:51: Warning: 
   Memory model hypotheses for function 'rmdq_ntt_fwd':
   /*@

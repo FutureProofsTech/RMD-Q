@@ -1,0 +1,13 @@
+[kernel] Parsing /home/workstation/Documents/try/docs/audit/wp_basemul_chain.c (with preprocessing)
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function ct_c0
+[rte:annot] annotating function ct_c1
+[wp] 19 goals scheduled
+[wp] Proved goals:   23 / 23
+  Terminating:       2
+  Unreachable:       2
+  Qed:               7 (3ms-3ms-9ms)
+  Alt-Ergo 2.4.3:    8 (9ms-53ms-259ms)
+  Z3 5.1.0:          4 (12ms-54ms-178ms)

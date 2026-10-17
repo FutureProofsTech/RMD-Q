@@ -15,8 +15,8 @@
 [wp] Proved goals:  120 / 120
   Terminating:       7
   Unreachable:       7
-  Qed:              63 (0.50ms-6ms-78ms)
-  Alt-Ergo 2.4.3:   43 (9ms-55ms-702ms)
+  Qed:              63 (0.96ms-6ms-72ms)
+  Alt-Ergo 2.4.3:   43 (9ms-53ms-696ms)
 [wp] rmdq.c:14: Warning: 
   Memory model hypotheses for function 'rmdq_poly_add':
   /*@

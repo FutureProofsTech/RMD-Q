@@ -8,18 +8,27 @@
  *     inputs;
  *   - basemul_pair_ct (verbatim shape of the CT twin in
  *     c/ntt.c rmdq_poly_mul_ntt_ct / rmdq_mat_vec_mul_ntt_ct): WP proves
- *     canonical outputs for all canonical inputs; equality with the
- *     scalar twin (hence the same congruences) is proven by CBMC for ALL
- *     inputs in docs/audit/cbmc_basemul.c (SAT over the division/Barrett
- *     circuits; the mod-mult chain itself is out of reach of the WP
- *     provers, see docs/results/formal-core.md);
+ *     canonical outputs for all canonical inputs. The value congruences
+ *     compose from three all-inputs pieces (no gap):
+ *       (i)   barrett_u32 == x % Q for ALL x (CBMC, docs/audit/cbmc_barrett.c),
+ *             so p1..p5 carry the exact product congruences;
+ *       (ii)  the mod-mult chain lemma over canonical p1..p5, PROVED in a
+ *             clean context (WP, docs/audit/wp_basemul_chain.c; closes via
+ *             the euclidean decomposition a*b*z == Q*((a*b)/Q)*z + p2*z);
+ *       (iii) sub_q_masked == x % Q for ALL x (CBMC), so
+ *             c0 == (p1+p3)%Q == (a0*b0 + a1*b1*z)%Q, same for c1.
+ *     Writing (ii) directly inside this file's contract-matching context
+ *     makes the provers flake on trivially-instantiated side goals (e.g.
+ *     p4 == (a0*b1)%Q times out here, proves in the clean file), hence
+ *     the clean-context split; see docs/results/formal-core.md §5;
  *   - barrett_u32's contract is discharged by CBMC for ALL inputs
  *     (docs/audit/cbmc_barrett.c, 0 of 1182 failed); the masked helpers'
  *     contracts are proven from their bodies in c/ntt.c;
  *   - accumulate_step mirrors the masked accumulation of
  *     rmdq_mat_vec_mul_ntt_ct (acc stays canonical congruent mod Q).
  * The remaining open piece of NTT functional correctness is the
- * loop-schedule induction (documented in docs/results/formal-core.md).
+ * loop-schedule lift over the workspace-global plumbing (documented in
+ * docs/results/formal-core.md).
  *
  * Build/run:
  *   PATH=/usr/local/bin:$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 \
@@ -55,9 +64,7 @@ void basemul_pair_scalar(int a0, int a1, int b0, int b1, int z, int *r0, int *r1
 }
 
 /* constant-time basemul pair; mirror of the pointwise block in c/ntt.c
- * rmdq_poly_mul_ntt_ct / rmdq_mat_vec_mul_ntt_ct (Barrett + masked).
- * Canonicality is proven here; equality with the scalar twin (hence the
- * product congruences) is proven by CBMC in docs/audit/cbmc_basemul.c. */
+ * rmdq_poly_mul_ntt_ct / rmdq_mat_vec_mul_ntt_ct (Barrett + masked). */
 /*@ requires 0 <= a0 < Q && 0 <= a1 < Q && 0 <= b0 < Q && 0 <= b1 < Q;
     requires 0 <= z < Q;
     requires \valid(r0) && \valid(r1);

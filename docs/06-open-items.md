@@ -42,12 +42,12 @@
    EVA campaign baseline now 121 alarms (NTT annotations added 61
    status-unknown/invalid of WP-proved properties; init imprecision down
    57->39, oob 25->17; EVA caught two real driver defects: cbd eta=3
-   buffer size and pack domain violations). Still open: the ONE basemul
-   CT congruence residual (WP proves canonicality; the mod-mult chain
-   `(a1*b1*z)%q == ((a1*b1)%q*z)%q` defeats both provers in every
-   formulation, scalar twin's full congruence IS proved, CT==scalar
-   trials via probe are green), matvec/pipeline WP lifts over the
-   workspace globals, EVA noise reduction; toy-fallback `%` (toy-only).
+   buffer size and pack domain violations). Basemul CT congruence CLOSED
+   (all-inputs composition: CBMC barrett/sub_q_masked + WP chain lemma
+   in clean context via euclidean decomposition
+   `a1*b1*z == Q*((a1*b1)/Q)*z + p2*z`, docs/audit/wp_basemul_chain.c
+   23/23). Still open: matvec/pipeline WP lifts over the workspace
+   globals, EVA noise reduction; toy-fallback `%` (toy-only).
 3. **Sampling [DONE, K2.3]**: production sampler is
    `rmdq_sample_sparse_ct` / `sample_sparse_poly_ct` -- fixed-schedule
    rank-count selection over 16-bit stream keys, branch-free, no rejection

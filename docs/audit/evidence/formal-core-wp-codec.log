@@ -12,9 +12,9 @@
 [wp] Proved goals:  147 / 147
   Terminating:       4
   Unreachable:       4
-  Qed:              75 (4ms-8ms-41ms)
-  Alt-Ergo 2.4.3:   45 (9ms-41ms-188ms)
-  Z3 5.1.0:         19 (20ms-765ms-10.9s)
+  Qed:              75 (4ms-8ms-42ms)
+  Alt-Ergo 2.4.3:   45 (8ms-42ms-181ms)
+  Z3 5.1.0:         19 (20ms-763ms-10.9s)
 [wp] rmdq.c:277: Warning: 
   Memory model hypotheses for function 'rmdq_pack':
   /*@
