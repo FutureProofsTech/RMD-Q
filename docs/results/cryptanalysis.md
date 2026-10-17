@@ -36,3 +36,26 @@ scaling. Reproduce: scripts in `ref/break_*.py`, `ref/grobner_*.py`,
    vs 2–4 observed) — empirical scaling is the evidence.
 5. Lattice-only candidates correctly rejected by MQ filter in every run
    (jointness works as designed at toy scale).
+
+## Dual-attack cross-check at production q (P3, ref/dual_full_check.py)
+
+Closes the queued fpylll full-attack item at the production modulus.
+Dual lattice {(v,w): v = A^T w mod q}, q=3329, N=64, sparse s
+(fixed weight W=32, values {-2..2}, RMS 1.0), e uniform {-2..2}^N.
+
+| Quantity | Model (GSA + Gaussian) | Measured/exact |
+|----------|------------------------|----------------|
+| Shortest dual vector L | 284 (delta_40^128 * q^0.5) | **299 (1.05x)** after BKZ-40, max_loops=8, 120s, dim 128 |
+| Advantage eps | 2^-0.2 | **2^-0.3** exact characteristic (|Phi_s|=0.923, |Phi_e|=0.854) |
+
+Findings: (1) BKZ at beta=40 on dim 128 reaches the GSA prediction within
+5% at production q (2 loops under-converged at 1.9x; 8 loops converge —
+loop count, not beta, was the gap); (2) the estimator's Gaussian
+advantage matches the exact sparse/uniform characteristic-function
+advantage within 0.1 bit. G-A2 first-cut evidence: the sparse secret
+enters the dual only through |Phi_s|, computed exactly from the true
+sampler (0.923 here); it holds up the model's RMS-matched Gaussian
+assumption at this scale, i.e. no attacker lift from sparsity visible.
+Dim-192/256 runs
+are bounded attempts (tens of minutes+); G6K is not installed in this
+environment (documented, not run).

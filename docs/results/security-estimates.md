@@ -22,7 +22,10 @@ at N=512 and optimistic at N=768/1024, so the corrected absolutes
 subtract the measured deviation (residual uncertainty ~few bits). The
 sparse secret costs +14/+19 model bits at k=3/4, already inside the raw
 numbers. fpylll BKZ-constant check agrees within 0.3% (conservative
-direction); full BKZ attack cross-check queued.
+direction); full dual-attack cross-check at production q done at dim 128
+(`ref/dual_full_check.py`): L_meas/L_pred=1.05, exact characteristic
+advantage within 0.1 bit of the model; dim 192/256 bounded attempts,
+G6K not installed. See [cryptanalysis](cryptanalysis.md).
 
 ## Hybrid guessing + hints
 
