@@ -34,8 +34,8 @@ Hop outline (standard HHK/FO modularization, adapted to sparse secrets):
 | Gap | Statement needed | Status |
 |-----|------------------|--------|
 | G-A1 | Ciphertext spreadness (gamma) bound for sparse/CBD sampling | Open (analysis only) |
-| G-A2 | Sparse-secret decisional MLWE with (eta=2, W) distributions | Open (modeled, not reduced) |
-| G-A3 | Planted-MQ indistinguishability at (t, m, N) | Open (participation bias quantified, not bounded) |
+| G-A2 | Sparse-secret decisional MLWE with (eta=2, W) distributions | Open (modeled, not reduced); attack-level evidence: hybrid g=0 everywhere, dual cross-check at production q shows sparse s indistinguishable from RMS-matched Gaussian at dim 128 (ref/dual_full_check.py) |
+| G-A3 | Planted-MQ indistinguishability at (t, m, N) | Open (participation bias quantified, not bounded); reduction note: a sparse vanishing point is measure-zero for degree-bounded algebraic invariants, so the only efficient distinguisher is solving the challenge (public L1-L4) |
 | G-A4 | ROM programming composability for the exact domain separations | Routine (domains fixed, reviewable) |
 
 ## B. Fiat-Shamir signatures (v3 hints, dual opening)

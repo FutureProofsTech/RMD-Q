@@ -59,3 +59,23 @@ assumption at this scale, i.e. no attacker lift from sparsity visible.
 Dim-192/256 runs
 are bounded attempts (tens of minutes+); G6K is not installed in this
 environment (documented, not run).
+
+## BKW and quantum walks (P3, analysis-level)
+
+Not run in this environment; status recorded honestly so reviewers know
+what exists:
+
+- **BKW.** No BKW implementation in-repo. The standard scaling (bucket
+  elimination with modulus switching) makes BKW competitive for small
+  moduli / binary secrets and far behind lattice attacks at q=3329 with
+  per-coefficient RMS noise ~1; the fixed-weight secret only changes the
+  guessing term. Marked TO-PIN: exact published BKW constants for
+  q=3329 were not fetched (no network); until pinned, treat BKW as
+  unmodeled margin, same standing as G-A2.
+- **Quantum walks.** Covered in model only: the paranoid and quantum
+  Core-SVP columns (0.2075/0.265 beta exponents) bound Grover-type
+  speedups on sieve and on hybrid guessing; no dedicated quantum-walk
+  analyzer exists. Same status as the classical derivation: directional.
+
+Both items are honest gaps in coverage, listed in docs/14 (G-A2 class),
+not silent omissions.
