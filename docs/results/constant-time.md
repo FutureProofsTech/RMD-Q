@@ -91,6 +91,15 @@ corner removed.
   legacy FY control (no-FY vs FY-with-rejections classes) t = -247.34
   (1.88x mean shift -- proves test sensitivity), CT rank sampler
   t = -0.16 (|t| < 4.5: no detectable difference).
+- CBMC 6.8.0 functional harnesses (`--unwind 80 --bounds-check
+  --pointer-check`, rmdq.c linked): `docs/audit/cbmc_sampler.c` -- 0 of 779
+  failed (n=16: output range, `w>=n` identity/mask-never-fires);
+  `docs/audit/cbmc_sampler_weight.c` -- 0 of 794 failed (n in {4,5},
+  incl. the non-power-of-two padding sentinel at n=5: range, weight <= w,
+  determinism). Split into two files because combining the properties
+  makes the propositional reduction explode (documented in the headers).
+- valgrind `--error-exitcode=1`: kem256 sparse KAT, kem256 cbd KAT, kem_fo
+  sparse KAT -- 0 errors. `make sanitize` (ASan+UBSan suite) -- clean.
 - Gate hole found while wiring this: `c/Makefile` had a missing newline
   that made `no-legacy-test` a nonexistent target, and `run_all.sh` piped
   `make` through `grep FAIL`, so build failures of `ct-test`/
