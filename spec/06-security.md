@@ -12,8 +12,10 @@
   (ASan/UBSan/valgrind clean), KAT determinism, cross-implementation
   byte-equivalence (C vs Python on all vectors), strict warnings + analyzer
   silence, timing-smoke (no sign-jumps in CT paths).
-- C5. Relative lattice estimates (dual-BKZ model validated within 3 bits
-  on ML-KEM-512; ours ~5-7 bits under same-N reference in-model).
+- C5. Relative lattice estimates (dual-BKZ model; deviations vs published
+  Core-SVP measured on same-N references: -3/+20/+42 bits at
+  N=512/768/1024; corrected RMD-Q absolutes 2^118/2^187/2^262 classical,
+  2^107/2^169/2^235 quantum).
 
 ## Explicitly NOT claimed
 
@@ -29,4 +31,11 @@
   reference is variable-time by design).
 - N7. Numbers from simplified models (BKZ asymptotics, XL counting,
   Hoeffding bounds) are DIRECTIONAL, not guarantees; tolerances stated
-  where validated (3-bit at 512, 20-bit optimism at 768).
+  where validated (see docs/results/security-estimates.md: -3/+20/+42-bit
+  deviations at N=512/768/1024 vs published references, corrections
+  applied to RMD-Q rows).
+- N8. NO joint-hardness multiplier. The KEM contains no MQ system
+  (t=0); the planted quadratic constraint exists only in the suspended
+  signature construction and is not claimed to add hardness. The
+  shipped assumption is fixed-weight-secret MLWE plus an auxiliary
+  planted structure (docs/15-joint-hardness.md, ref/joint_hardness.py).

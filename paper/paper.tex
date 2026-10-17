@@ -17,7 +17,7 @@
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
 
-\title{RMD-Q: Restricted Module Decoding with Quadratic Constraint\\--- A New Post-Quantum Assumption with Lightweight KEM\\and Signature Constructions, Analysis, and Verified Prototype}
+\title{RMD-Q: Restricted Module Decoding with Quadratic Constraint\\--- A New Post-Quantum Assumption with Lightweight KEM\\and Signature Constructions, Analysis, and Cross-Checked Prototype}
 \date{October 2026 \\ (Research report v0.3 --- not a standard, not a submission)}
 
 \begin{document}
@@ -55,7 +55,7 @@ described in Section~\ref{sec:repro}.
 
 \noindent\textbf{Keywords:} post-quantum cryptography, module-LWE,
 multivariate cryptography, planted problems, key encapsulation, digital
-signatures, cryptanalysis, verified implementation
+signatures, cryptanalysis, cross-checked implementation
 
 \tableofcontents
 \newpage
@@ -167,7 +167,7 @@ Breaking either primitive requires solving \emph{both} legs jointly.}
   degree $\le 14$; a full weight-sweep proving Category-III/V compression
   unwinnable (structural, final); Gr\"obner/msolve scaling with the
   114\,GB OOM data point; C-speed failure trials with zero failures.
-\item \textbf{Verified prototype plus public API (Section~\ref{sec:impl}).}
+\item \textbf{Cross-checked prototype plus public API (Section~\ref{sec:impl}).}
   Independent C and Python implementations cross-checked byte-for-byte;
   NTT backend (scalar CT + AVX2, exhaustively proven Barrett, branchless
   form jump-free by objdump); public KEM and signature API proven blind
@@ -220,10 +220,11 @@ open invitation to break it.}
 
 The project began with a deliberately unambitious goal: build a working
 module-LWE KEM and signature from standard parts (the ML-KEM ring, SHAKE,
-FO, Fiat-Shamir), proving the team could ship verified implementations
+FO, Fiat-Shamir), proving the team could ship production-grade
+implementations
 before inventing anything. This phase produced the portable C core, the
 NTT backend, the Python reference, and the KAT discipline that everything
-since has inherited. Its lesson: boring mechanisms, verified byte-for-byte,
+since has inherited. Its lesson: boring mechanisms, correct byte-for-byte,
 are the foundation novelty must stand on.
 
 \subsection[Phase 2: assumption and kill phase]{Phase 2: the joint assumption and the kill phase}

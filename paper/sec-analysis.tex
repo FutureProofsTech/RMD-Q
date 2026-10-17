@@ -15,12 +15,16 @@ T_{\mathrm{qu}} = 2^{0.265\beta},\;\;
 T_{\mathrm{par}} = 2^{0.2075\beta},
 \label{eq:dual}
 \end{equation}
-validated within 3 bits on ML-KEM-512 ($2^{115}$/$2^{104}$ vs.\ published
-$2^{118}$/$2^{107}$; 20-bit optimism at 768, stated). At frozen weights:
-RMD-Q-512 $2^{115}$/$2^{104}$ (equal), RMD-Q-768 $2^{207}$/$2^{188}$
-(+4 bits), RMD-Q-1024 $2^{304}$/$2^{276}$ (+5--6 bits) --- all
-regression-pinned. fpylll cross-check of the BKZ constant agrees within
-0.3\% (conservative direction).
+validated on same-$N$ ML-KEM references against published Core-SVP
+($2^{115}$/$2^{104}$ vs.\ $2^{118}$/$2^{107}$ at $N{=}512$: $-3$ bits;
+$+20$/$+19$ bits at $768$; $+42$/$+41$ bits at $1024$ --- deviations
+stated, corrected absolutes in the companion results). At frozen weights:
+RMD-Q-512 $2^{115}$/$2^{104}$ (equal to reference), RMD-Q-768
+$2^{207}$/$2^{188}$ (+4 bits), RMD-Q-1024 $2^{304}$/$2^{276}$
+(+5--6 bits); after subtracting the per-$N$ deviations the corrected
+absolutes are $2^{118}$/$2^{107}$, $2^{187}$/$2^{169}$, $2^{262}$/$2^{235}$
+--- all regression-pinned. fpylll cross-check of the BKZ constant agrees
+within 0.3\% (conservative direction).
 
 \paragraph{Hybrid guessing.} Position+value guessing + BKZ remainder.
 For $g$ guessed coordinates at total weight $W$ over dimension $N$:
@@ -37,7 +41,13 @@ Unhandled: hints-variants, BKW, quantum walks.
 
 \paragraph{Joint lattice+MQ.} XL with field equations counted
 attacker-favorably is infeasible at prod scale (never closes at any degree
-$\le 14$); lattice path binds in-model. A full weight sweep proves no
+$\le 14$); lattice path binds in-model. No joint-hardness multiplier is
+claimed: the KEM generates no MQ system at all ($t{=}0$), and for the
+frozen signature sets exact counting (companion doc 15,
+\texttt{ref/joint\_hardness.py}) shows $(A,b)$ admits a single in-class
+solution with $\ge 3700$ bits of slack, so the planted constraint removes
+no attack surface --- RMD-Q KEM security is fixed-weight-secret MLWE
+security. A full weight sweep proves no
 weight achieves compression with reference-level security at $k=3/4$ (even
 $W=320$ at $k=3$ fails failures at $2^{-117.9}$ while already below the
 reference in-model) --- the Category-III/V ciphertext trail is structural

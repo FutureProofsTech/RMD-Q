@@ -89,9 +89,16 @@ and conference [paper](paper/paper.pdf).
 |---|---|---|---|---|---|---|
 | Public key | 800 B | **800 B** | 1184 B | **1184 B** | 1568 B | **1568 B** |
 | Ciphertext | 768 B | **768 B** | 1088 B | 1536 B | 1568 B | 1920 B |
-| Secret key | 1632 B | **~250 B** | 1632 B | **~430 B** | 3168 B | **~670 B** |
+| Secret key | 1632 B | **1632 B** | 1632 B | **2400 B** | 3168 B | **3168 B** |
 | Lattice leg (classical) | 2^115 | **2^115** | 2^203 | **2^207** | 2^298 | **2^304** |
 | Failure rate | < 2⁻¹³⁸ | **2⁻¹⁸⁵** | < 2⁻¹³⁸ | **2⁻³²⁹** | < 2⁻¹³⁸ | **2⁻²⁶⁰** |
+
+Model outputs, not claims: lattice numbers are dual-BKZ proxies; per-N
+deviations vs published references (−3/+20/+42 bits at N=512/768/1024) and
+corrected absolutes are stated in `docs/results/security-estimates.md`.
+RMD-Q secret keys embed the full public key by design (decaps re-expands);
+a seed-only re-derivation variant would reach ~250/430/670 B but is not
+implemented.
 
 ### Signatures vs ML-DSA / Falcon / SLH-DSA
 
@@ -126,7 +133,7 @@ and conference [paper](paper/paper.pdf).
 | `ref/` | Independent Python reference, deterministic KAT generators, attack + analysis scripts |
 | `tests/` | Known-answer vectors (`kat_*.json`) + test suites |
 | `spec/` | v0.1 frozen spec + v0.2-draft NIST-target sets |
-| `docs/` | Design notes `00`–`14` (plan, proofs, submission guide), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
+| `docs/` | Design notes `00`–`15` (plan, proofs, joint-hardness, submission guide), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
 | `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
 | `run_all.sh` | One-command full verification (ends `ALL_OK`) |
 
