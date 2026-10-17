@@ -28,13 +28,21 @@
    (docs/05). Timing smoke AUTOMATED (`make timing-smoke`: 0 sign-jumps in
    4 CT fns, reference still shows its js). K3 (docs/results/formal-core.md):
    WP toolchain operational (frama-c 33 + alt-ergo 2.4.3 via /usr/local/bin
-   wrapper; why3 driver note); WP 114/120 on the annotated core, all
+   wrapper; why3 driver note). WP three runs: core 114/120, codec (pack/
+   unpack/compress/decompress) 128/147, butterfly lemma 58/58 (single
+   Cooley-Tukey / inverse butterfly end-to-end, canonical outputs +
+   congruence witnesses, using barrett's contract at call sites); all
    residuals discharged by CBMC all-inputs (barrett 0/1182 failed, incl.
-   x <= Q^2; sub/add_q_masked); EVA campaign baseline (92 alarms, triaged
-   classes: table-counter widening + init-tracking imprecision; EVA caught
-   a real driver buffer bug at cbd eta=3). Still open: object-level NTT
-   functional proof (WP loop invariants or CRT-level argument) and EVA
-   noise reduction; toy-fallback `%` (toy-only).
+   x <= Q^2; sub/add_q_masked; bits harness 0/871 failed, incl. symbolic
+   pack widths 1..16 and toy q=97 symbolic-d error bound; CBMC's default
+   overflow/shift/div instrumentation on). EVA campaign baseline (93
+   alarms, four triaged families: init-tracking imprecision 57, table-
+   counter widening 21, matvec struct-param widening 10, ACSL status-
+   unknown 5; EVA caught two real driver defects: cbd eta=3 buffer size
+   and pack domain violations). Still open: object-level NTT loop-schedule
+   induction (butterfly step itself now proven; WP invariants over the
+   Cooley-Tukey layer structure or CRT-level argument), matvec/basemul WP
+   contracts, and EVA noise reduction; toy-fallback `%` (toy-only).
 3. **Sampling [DONE, K2.3]**: production sampler is
    `rmdq_sample_sparse_ct` / `sample_sparse_poly_ct` -- fixed-schedule
    rank-count selection over 16-bit stream keys, branch-free, no rejection

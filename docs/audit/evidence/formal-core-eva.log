@@ -1159,31 +1159,40 @@
   more than 40(120) locations to update in array. Approximating.
 [eva:alarm] ntt.c:332: Warning: 
   out of bounds write. assert \valid(out + (int)((int)(i_0 * 256) + t_0));
-[eva:loop-unroll:auto] rmdq.c:273: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:276: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:289: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:290: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:386: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:398: Automatic loop unrolling.
-[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:86: 
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:71: 
+  Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:286: Automatic loop unrolling.
+[eva:acsl:unsupported] rmdq.c:290: 
+  cannot evaluate ACSL term, no environment to evaluate \at(_,LoopEntry)
+[eva:alarm] rmdq.c:290: Warning: loop invariant got status unknown.
+[eva:loop-unroll:auto] rmdq.c:295: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:320: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:326: Automatic loop unrolling.
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:74: 
+  Automatic loop unrolling.
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:77: 
+  Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:433: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:457: Automatic loop unrolling.
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:89: 
   Automatic loop unrolling.
 [eva:loop-unroll:auto] rmdq.c:255: Automatic loop unrolling.
 [eva:loop-unroll:auto] rmdq.c:257: Automatic loop unrolling.
-[eva:partition] /home/workstation/Documents/try/docs/audit/eva_driver.c:89: 
+[eva:partition] /home/workstation/Documents/try/docs/audit/eva_driver.c:92: 
   starting to merge loop iterations
-[eva:loop-unroll:auto] rmdq.c:361: Automatic loop unrolling.
-[eva:alarm] rmdq.c:362: Warning: 
+[eva:loop-unroll:auto] rmdq.c:397: Automatic loop unrolling.
+[eva:alarm] rmdq.c:398: Warning: 
   accessing uninitialized left-value.
   assert \initialized(rb + (int)(n + (int)(2 * p)));
-[eva:alarm] rmdq.c:362: Warning: 
+[eva:alarm] rmdq.c:398: Warning: 
   accessing uninitialized left-value.
   assert \initialized(rb + (int)((int)(n + (int)(2 * p)) + 1));
-[eva:loop-unroll:auto] rmdq.c:366: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:368: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:371: Automatic loop unrolling.
-[eva:partition] rmdq.c:371: Trace partitioning superposing up to 100 states
-[eva:partition] rmdq.c:371: Trace partitioning superposing up to 200 states
-[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:96: 
+[eva:loop-unroll:auto] rmdq.c:402: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:404: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:407: Automatic loop unrolling.
+[eva:partition] rmdq.c:407: Trace partitioning superposing up to 100 states
+[eva:partition] rmdq.c:407: Trace partitioning superposing up to 200 states
+[eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:99: 
   Automatic loop unrolling.
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:26: 
   Automatic loop unrolling.
@@ -1536,7 +1545,7 @@
 [eva:summary] ====== ANALYSIS SUMMARY ======
   ----------------------------------------------------------------------------
   38 functions analyzed (out of 45): 84% coverage.
-  In these functions, 1172 statements reached (out of 1286): 91% coverage.
+  In these functions, 1190 statements reached (out of 1304): 91% coverage.
   ----------------------------------------------------------------------------
   Some errors and warnings have been raised during the analysis:
     by the Eva analyzer:      0 errors    3 warnings
@@ -1549,7 +1558,7 @@
        2 accesses out of bounds index
   ----------------------------------------------------------------------------
   Evaluation of the logical properties reached by the analysis:
-    Assertions        6 valid     2 unknown     0 invalid      8 total
-    Preconditions    68 valid     0 unknown     0 invalid     68 total
+    Assertions       19 valid     3 unknown     0 invalid     22 total
+    Preconditions   103 valid     0 unknown     0 invalid    103 total
   97% of the logical properties reached have been proven.
   ----------------------------------------------------------------------------

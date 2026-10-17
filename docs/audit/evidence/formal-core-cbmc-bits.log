@@ -44,37 +44,83 @@ SAT checker: instance is UNSATISFIABLE
 [main.array_bounds.10] line 52 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
 [main.assertion.2] line 52 roundtrip: SUCCESS
 [main.overflow.5] line 52 arithmetic overflow on signed + in i + 1: SUCCESS
-[main.array_bounds.11] line 56 array 'raw' lower bound in raw[(signed long int)i]: SUCCESS
-[main.array_bounds.12] line 56 array 'raw' upper bound in raw[(signed long int)i]: SUCCESS
-[main.overflow.7] line 56 arithmetic overflow on signed + in i + 1: SUCCESS
-[main.assertion.3] line 59 norm_inf lower: SUCCESS
-[main.assertion.4] line 60 norm_inf <= q/2: SUCCESS
-[main.assertion.5] line 61 norm_inf <= 1664: SUCCESS
-[main.assertion.6] line 62 weight lower: SUCCESS
-[main.assertion.7] line 63 weight <= n: SUCCESS
-[main.overflow.10] line 67 arithmetic overflow on signed + in i + 1: SUCCESS
-[main.array_bounds.13] line 68 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
-[main.array_bounds.14] line 68 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
-[main.division-by-zero.1] line 68 division by zero in return_value_nondet_int$1 % q: SUCCESS
-[main.overflow.8] line 68 result of signed mod is not representable in return_value_nondet_int$1 % q: SUCCESS
-[main.overflow.9] line 69 arithmetic overflow on signed + in coeffs[(signed long int)i] + q: SUCCESS
-[main.overflow.14] line 71 arithmetic overflow on signed + in b + 1: SUCCESS
-[main.overflow.12] line 76 arithmetic overflow on signed + in i + 1: SUCCESS
-[main.array_bounds.15] line 77 array 'comp' lower bound in comp[(signed long int)i]: SUCCESS
-[main.array_bounds.16] line 77 array 'comp' upper bound in comp[(signed long int)i]: SUCCESS
-[main.assertion.8] line 77 compress lower: SUCCESS
-[main.assertion.9] line 78 compress < 2^d: SUCCESS
-[main.overflow.11] line 78 arithmetic overflow on signed shl in 1 << d: SUCCESS
-[main.undefined-shift.3] line 78 shift distance is negative in 1 << d: SUCCESS
-[main.undefined-shift.4] line 78 shift distance too large in 1 << d: SUCCESS
-[main.overflow.13] line 81 arithmetic overflow on signed + in i + 1: SUCCESS
-[main.array_bounds.17] line 82 array 'rt' lower bound in rt[(signed long int)i]: SUCCESS
-[main.array_bounds.18] line 82 array 'rt' upper bound in rt[(signed long int)i]: SUCCESS
-[main.assertion.10] line 82 decompress lower: SUCCESS
-[main.assertion.11] line 83 decompress < q: SUCCESS
-[main.array_bounds.19] line 84 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
-[main.array_bounds.20] line 84 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
-[main.assertion.12] line 84 roundtrip error bound: SUCCESS
+[main.overflow.8] line 59 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.11] line 60 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.12] line 60 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.13] line 61 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.14] line 61 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.15] line 61 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.16] line 61 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.overflow.7] line 61 arithmetic overflow on signed shl in 1 << bits: SUCCESS
+[main.undefined-shift.3] line 61 shift distance is negative in 1 << bits: SUCCESS
+[main.undefined-shift.4] line 61 shift distance too large in 1 << bits: SUCCESS
+[main.assertion.3] line 64 pack length (symbolic bits): SUCCESS
+[main.overflow.9] line 64 arithmetic overflow on signed * in 8 * bits: SUCCESS
+[main.overflow.10] line 64 arithmetic overflow on signed + in 8 * bits + 7: SUCCESS
+[main.array_bounds.17] line 66 array 'back' lower bound in back[(signed long int)i]: SUCCESS
+[main.array_bounds.18] line 66 array 'back' upper bound in back[(signed long int)i]: SUCCESS
+[main.array_bounds.19] line 66 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.20] line 66 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.assertion.4] line 66 roundtrip (symbolic bits): SUCCESS
+[main.overflow.11] line 66 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.overflow.12] line 73 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.21] line 74 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.22] line 74 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.23] line 75 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.24] line 75 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.25] line 75 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.26] line 75 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.overflow.14] line 78 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.27] line 79 array 'comp2' lower bound in comp2[(signed long int)i]: SUCCESS
+[main.array_bounds.28] line 79 array 'comp2' upper bound in comp2[(signed long int)i]: SUCCESS
+[main.assertion.5] line 79 compress toy lower: SUCCESS
+[main.assertion.6] line 80 compress toy < 2^d: SUCCESS
+[main.overflow.13] line 80 arithmetic overflow on signed shl in 1 << d: SUCCESS
+[main.undefined-shift.5] line 80 shift distance is negative in 1 << d: SUCCESS
+[main.undefined-shift.6] line 80 shift distance too large in 1 << d: SUCCESS
+[main.overflow.17] line 83 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.29] line 84 array 'rt2' lower bound in rt2[(signed long int)i]: SUCCESS
+[main.array_bounds.30] line 84 array 'rt2' upper bound in rt2[(signed long int)i]: SUCCESS
+[main.assertion.7] line 84 decompress toy lower: SUCCESS
+[main.assertion.8] line 85 decompress toy < q: SUCCESS
+[main.array_bounds.31] line 86 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.32] line 86 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.assertion.9] line 86 toy error bound: SUCCESS
+[main.overflow.15] line 86 arithmetic overflow on signed + in d + 1: SUCCESS
+[main.overflow.16] line 86 arithmetic overflow on signed + in (97 >> d + 1) + 1: SUCCESS
+[main.undefined-shift.7] line 86 shift distance is negative in 97 >> d + 1: SUCCESS
+[main.undefined-shift.8] line 86 shift distance too large in 97 >> d + 1: SUCCESS
+[main.array_bounds.33] line 91 array 'raw' lower bound in raw[(signed long int)i]: SUCCESS
+[main.array_bounds.34] line 91 array 'raw' upper bound in raw[(signed long int)i]: SUCCESS
+[main.overflow.18] line 91 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.assertion.10] line 94 norm_inf lower: SUCCESS
+[main.assertion.11] line 95 norm_inf <= q/2: SUCCESS
+[main.assertion.12] line 96 norm_inf <= 1664: SUCCESS
+[main.assertion.13] line 97 weight lower: SUCCESS
+[main.assertion.14] line 98 weight <= n: SUCCESS
+[main.overflow.21] line 102 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.35] line 103 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.36] line 103 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.division-by-zero.1] line 103 division by zero in return_value_nondet_int$5 % q: SUCCESS
+[main.overflow.19] line 103 result of signed mod is not representable in return_value_nondet_int$5 % q: SUCCESS
+[main.overflow.20] line 104 arithmetic overflow on signed + in coeffs[(signed long int)i] + q: SUCCESS
+[main.overflow.25] line 106 arithmetic overflow on signed + in b + 1: SUCCESS
+[main.overflow.23] line 111 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.37] line 112 array 'comp' lower bound in comp[(signed long int)i]: SUCCESS
+[main.array_bounds.38] line 112 array 'comp' upper bound in comp[(signed long int)i]: SUCCESS
+[main.assertion.15] line 112 compress lower: SUCCESS
+[main.assertion.16] line 113 compress < 2^d: SUCCESS
+[main.overflow.22] line 113 arithmetic overflow on signed shl in 1 << d: SUCCESS
+[main.undefined-shift.9] line 113 shift distance is negative in 1 << d: SUCCESS
+[main.undefined-shift.10] line 113 shift distance too large in 1 << d: SUCCESS
+[main.overflow.24] line 116 arithmetic overflow on signed + in i + 1: SUCCESS
+[main.array_bounds.39] line 117 array 'rt' lower bound in rt[(signed long int)i]: SUCCESS
+[main.array_bounds.40] line 117 array 'rt' upper bound in rt[(signed long int)i]: SUCCESS
+[main.assertion.17] line 117 decompress lower: SUCCESS
+[main.assertion.18] line 118 decompress < q: SUCCESS
+[main.array_bounds.41] line 119 array 'coeffs' lower bound in coeffs[(signed long int)i]: SUCCESS
+[main.array_bounds.42] line 119 array 'coeffs' upper bound in coeffs[(signed long int)i]: SUCCESS
+[main.assertion.19] line 119 roundtrip error bound: SUCCESS
 
 rmdq.c function rmdq_cbd
 [rmdq_cbd.overflow.12] line 255 arithmetic overflow on signed + in i + 1: SUCCESS
@@ -114,62 +160,62 @@ rmdq.c function rmdq_cbd
 [rmdq_cbd.pointer_dereference.18] line 266 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
 
 rmdq.c function rmdq_compress
-[rmdq_compress.overflow.8] line 386 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_compress.division-by-zero.1] line 387 division by zero in poly[(signed long int)i] % q: SUCCESS
-[rmdq_compress.overflow.1] line 387 result of signed mod is not representable in poly[(signed long int)i] % q: SUCCESS
-[rmdq_compress.pointer_dereference.1] line 387 dereference failure: pointer NULL in poly[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.2] line 387 dereference failure: pointer invalid in poly[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.3] line 387 dereference failure: deallocated dynamic object in poly[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.4] line 387 dereference failure: dead object in poly[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.5] line 387 dereference failure: pointer outside object bounds in poly[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.6] line 387 dereference failure: invalid integer address in poly[(signed long int)i]: SUCCESS
-[rmdq_compress.overflow.2] line 389 arithmetic overflow on signed + in x + q: SUCCESS
-[rmdq_compress.overflow.3] line 390 arithmetic overflow on signed shl in (signed long int)x << d: SUCCESS
-[rmdq_compress.overflow.4] line 390 arithmetic overflow on signed + in ((signed long int)x << d) + (signed long int)(q / 2): SUCCESS
-[rmdq_compress.undefined-shift.1] line 390 shift distance is negative in (signed long int)x << d: SUCCESS
-[rmdq_compress.undefined-shift.2] line 390 shift distance too large in (signed long int)x << d: SUCCESS
-[rmdq_compress.undefined-shift.3] line 390 shift operand is negative in (signed long int)x << d: SUCCESS
-[rmdq_compress.division-by-zero.2] line 391 division by zero in c / (signed long int)q: SUCCESS
-[rmdq_compress.overflow.5] line 391 arithmetic overflow on signed division in c / (signed long int)q: SUCCESS
-[rmdq_compress.division-by-zero.3] line 392 division by zero in c % (1l << d): SUCCESS
-[rmdq_compress.overflow.6] line 392 arithmetic overflow on signed shl in 1l << d: SUCCESS
-[rmdq_compress.overflow.7] line 392 result of signed mod is not representable in c % (1l << d): SUCCESS
-[rmdq_compress.pointer_dereference.7] line 392 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.8] line 392 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.9] line 392 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.10] line 392 dereference failure: dead object in out[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.11] line 392 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
-[rmdq_compress.pointer_dereference.12] line 392 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
-[rmdq_compress.undefined-shift.4] line 392 shift distance is negative in 1l << d: SUCCESS
-[rmdq_compress.undefined-shift.5] line 392 shift distance too large in 1l << d: SUCCESS
+[rmdq_compress.overflow.8] line 433 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_compress.division-by-zero.1] line 434 division by zero in poly[(signed long int)i] % q: SUCCESS
+[rmdq_compress.overflow.1] line 434 result of signed mod is not representable in poly[(signed long int)i] % q: SUCCESS
+[rmdq_compress.pointer_dereference.1] line 434 dereference failure: pointer NULL in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.2] line 434 dereference failure: pointer invalid in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.3] line 434 dereference failure: deallocated dynamic object in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.4] line 434 dereference failure: dead object in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.5] line 434 dereference failure: pointer outside object bounds in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.6] line 434 dereference failure: invalid integer address in poly[(signed long int)i]: SUCCESS
+[rmdq_compress.overflow.2] line 436 arithmetic overflow on signed + in x + q: SUCCESS
+[rmdq_compress.overflow.3] line 437 arithmetic overflow on signed shl in (signed long int)x << d: SUCCESS
+[rmdq_compress.overflow.4] line 437 arithmetic overflow on signed + in ((signed long int)x << d) + (signed long int)(q / 2): SUCCESS
+[rmdq_compress.undefined-shift.1] line 437 shift distance is negative in (signed long int)x << d: SUCCESS
+[rmdq_compress.undefined-shift.2] line 437 shift distance too large in (signed long int)x << d: SUCCESS
+[rmdq_compress.undefined-shift.3] line 437 shift operand is negative in (signed long int)x << d: SUCCESS
+[rmdq_compress.division-by-zero.2] line 438 division by zero in c / (signed long int)q: SUCCESS
+[rmdq_compress.overflow.5] line 438 arithmetic overflow on signed division in c / (signed long int)q: SUCCESS
+[rmdq_compress.division-by-zero.3] line 439 division by zero in c % (1l << d): SUCCESS
+[rmdq_compress.overflow.6] line 439 arithmetic overflow on signed shl in 1l << d: SUCCESS
+[rmdq_compress.overflow.7] line 439 result of signed mod is not representable in c % (1l << d): SUCCESS
+[rmdq_compress.pointer_dereference.7] line 439 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.8] line 439 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.9] line 439 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.10] line 439 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.11] line 439 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_compress.pointer_dereference.12] line 439 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_compress.undefined-shift.4] line 439 shift distance is negative in 1l << d: SUCCESS
+[rmdq_compress.undefined-shift.5] line 439 shift distance too large in 1l << d: SUCCESS
 
 rmdq.c function rmdq_decompress
-[rmdq_decompress.overflow.8] line 398 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_decompress.division-by-zero.1] line 399 division by zero in ((signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1)) / (1l << d): SUCCESS
-[rmdq_decompress.overflow.1] line 399 arithmetic overflow on signed * in (signed long int)comp[(signed long int)i] * (signed long int)q: SUCCESS
-[rmdq_decompress.overflow.2] line 399 arithmetic overflow on signed - in d - 1: SUCCESS
-[rmdq_decompress.overflow.3] line 399 arithmetic overflow on signed shl in 1l << d - 1: SUCCESS
-[rmdq_decompress.overflow.4] line 399 arithmetic overflow on signed + in (signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1): SUCCESS
-[rmdq_decompress.overflow.5] line 399 arithmetic overflow on signed shl in 1l << d: SUCCESS
-[rmdq_decompress.overflow.6] line 399 arithmetic overflow on signed division in ((signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1)) / (1l << d): SUCCESS
-[rmdq_decompress.pointer_dereference.1] line 399 dereference failure: pointer NULL in comp[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.2] line 399 dereference failure: pointer invalid in comp[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.3] line 399 dereference failure: deallocated dynamic object in comp[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.4] line 399 dereference failure: dead object in comp[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.5] line 399 dereference failure: pointer outside object bounds in comp[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.6] line 399 dereference failure: invalid integer address in comp[(signed long int)i]: SUCCESS
-[rmdq_decompress.undefined-shift.1] line 399 shift distance is negative in 1l << d - 1: SUCCESS
-[rmdq_decompress.undefined-shift.2] line 399 shift distance too large in 1l << d - 1: SUCCESS
-[rmdq_decompress.undefined-shift.3] line 399 shift distance is negative in 1l << d: SUCCESS
-[rmdq_decompress.undefined-shift.4] line 399 shift distance too large in 1l << d: SUCCESS
-[rmdq_decompress.division-by-zero.2] line 400 division by zero in y % (signed long int)q: SUCCESS
-[rmdq_decompress.overflow.7] line 400 result of signed mod is not representable in y % (signed long int)q: SUCCESS
-[rmdq_decompress.pointer_dereference.7] line 400 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.8] line 400 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.9] line 400 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.10] line 400 dereference failure: dead object in out[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.11] line 400 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
-[rmdq_decompress.pointer_dereference.12] line 400 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.overflow.8] line 457 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_decompress.division-by-zero.1] line 458 division by zero in ((signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1)) / (1l << d): SUCCESS
+[rmdq_decompress.overflow.1] line 458 arithmetic overflow on signed * in (signed long int)comp[(signed long int)i] * (signed long int)q: SUCCESS
+[rmdq_decompress.overflow.2] line 458 arithmetic overflow on signed - in d - 1: SUCCESS
+[rmdq_decompress.overflow.3] line 458 arithmetic overflow on signed shl in 1l << d - 1: SUCCESS
+[rmdq_decompress.overflow.4] line 458 arithmetic overflow on signed + in (signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1): SUCCESS
+[rmdq_decompress.overflow.5] line 458 arithmetic overflow on signed shl in 1l << d: SUCCESS
+[rmdq_decompress.overflow.6] line 458 arithmetic overflow on signed division in ((signed long int)comp[(signed long int)i] * (signed long int)q + (1l << d - 1)) / (1l << d): SUCCESS
+[rmdq_decompress.pointer_dereference.1] line 458 dereference failure: pointer NULL in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.2] line 458 dereference failure: pointer invalid in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.3] line 458 dereference failure: deallocated dynamic object in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.4] line 458 dereference failure: dead object in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.5] line 458 dereference failure: pointer outside object bounds in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.6] line 458 dereference failure: invalid integer address in comp[(signed long int)i]: SUCCESS
+[rmdq_decompress.undefined-shift.1] line 458 shift distance is negative in 1l << d - 1: SUCCESS
+[rmdq_decompress.undefined-shift.2] line 458 shift distance too large in 1l << d - 1: SUCCESS
+[rmdq_decompress.undefined-shift.3] line 458 shift distance is negative in 1l << d: SUCCESS
+[rmdq_decompress.undefined-shift.4] line 458 shift distance too large in 1l << d: SUCCESS
+[rmdq_decompress.division-by-zero.2] line 459 division by zero in y % (signed long int)q: SUCCESS
+[rmdq_decompress.overflow.7] line 459 result of signed mod is not representable in y % (signed long int)q: SUCCESS
+[rmdq_decompress.pointer_dereference.7] line 459 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.8] line 459 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.9] line 459 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.10] line 459 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.11] line 459 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_decompress.pointer_dereference.12] line 459 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
 
 rmdq.c function rmdq_mat_vec_mul_ct
 [rmdq_mat_vec_mul_ct.overflow.17] line 182 arithmetic overflow on signed + in i + 1: SUCCESS
@@ -444,37 +490,38 @@ rmdq.c function rmdq_norm_inf
 [rmdq_norm_inf.overflow.4] line 118 arithmetic overflow on signed unary minus in -c: SUCCESS
 
 rmdq.c function rmdq_pack
-[rmdq_pack.overflow.7] line 273 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_pack.overflow.1] line 274 arithmetic overflow on signed shl in 1 << bits: SUCCESS
-[rmdq_pack.overflow.2] line 274 arithmetic overflow on signed - in (1 << bits) - 1: SUCCESS
-[rmdq_pack.overflow.3] line 274 arithmetic overflow on signed shl in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
-[rmdq_pack.pointer_dereference.1] line 274 dereference failure: pointer NULL in coeffs[(signed long int)i]: SUCCESS
-[rmdq_pack.pointer_dereference.2] line 274 dereference failure: pointer invalid in coeffs[(signed long int)i]: SUCCESS
-[rmdq_pack.pointer_dereference.3] line 274 dereference failure: deallocated dynamic object in coeffs[(signed long int)i]: SUCCESS
-[rmdq_pack.pointer_dereference.4] line 274 dereference failure: dead object in coeffs[(signed long int)i]: SUCCESS
-[rmdq_pack.pointer_dereference.5] line 274 dereference failure: pointer outside object bounds in coeffs[(signed long int)i]: SUCCESS
-[rmdq_pack.pointer_dereference.6] line 274 dereference failure: invalid integer address in coeffs[(signed long int)i]: SUCCESS
-[rmdq_pack.undefined-shift.1] line 274 shift distance is negative in 1 << bits: SUCCESS
-[rmdq_pack.undefined-shift.2] line 274 shift distance too large in 1 << bits: SUCCESS
-[rmdq_pack.undefined-shift.3] line 274 shift distance is negative in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
-[rmdq_pack.undefined-shift.4] line 274 shift distance too large in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
-[rmdq_pack.undefined-shift.5] line 274 shift operand is negative in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
-[rmdq_pack.overflow.4] line 275 arithmetic overflow on signed + in accbits + bits: SUCCESS
-[rmdq_pack.overflow.5] line 277 arithmetic overflow on signed + in oi + 1: SUCCESS
-[rmdq_pack.pointer_dereference.7] line 277 dereference failure: pointer NULL in out[(signed long int)tmp_post_oi]: SUCCESS
-[rmdq_pack.pointer_dereference.8] line 277 dereference failure: pointer invalid in out[(signed long int)tmp_post_oi]: SUCCESS
-[rmdq_pack.pointer_dereference.9] line 277 dereference failure: deallocated dynamic object in out[(signed long int)tmp_post_oi]: SUCCESS
-[rmdq_pack.pointer_dereference.10] line 277 dereference failure: dead object in out[(signed long int)tmp_post_oi]: SUCCESS
-[rmdq_pack.pointer_dereference.11] line 277 dereference failure: pointer outside object bounds in out[(signed long int)tmp_post_oi]: SUCCESS
-[rmdq_pack.pointer_dereference.12] line 277 dereference failure: invalid integer address in out[(signed long int)tmp_post_oi]: SUCCESS
-[rmdq_pack.overflow.6] line 279 arithmetic overflow on signed - in accbits - 8: SUCCESS
-[rmdq_pack.overflow.8] line 282 arithmetic overflow on signed + in oi + 1: SUCCESS
-[rmdq_pack.pointer_dereference.13] line 282 dereference failure: pointer NULL in out[(signed long int)tmp_post_oi$0]: SUCCESS
-[rmdq_pack.pointer_dereference.14] line 282 dereference failure: pointer invalid in out[(signed long int)tmp_post_oi$0]: SUCCESS
-[rmdq_pack.pointer_dereference.15] line 282 dereference failure: deallocated dynamic object in out[(signed long int)tmp_post_oi$0]: SUCCESS
-[rmdq_pack.pointer_dereference.16] line 282 dereference failure: dead object in out[(signed long int)tmp_post_oi$0]: SUCCESS
-[rmdq_pack.pointer_dereference.17] line 282 dereference failure: pointer outside object bounds in out[(signed long int)tmp_post_oi$0]: SUCCESS
-[rmdq_pack.pointer_dereference.18] line 282 dereference failure: invalid integer address in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.overflow.7] line 286 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_pack.overflow.1] line 287 arithmetic overflow on signed shl in 1 << bits: SUCCESS
+[rmdq_pack.overflow.2] line 287 arithmetic overflow on signed - in (1 << bits) - 1: SUCCESS
+[rmdq_pack.overflow.3] line 287 arithmetic overflow on signed shl in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.pointer_dereference.1] line 287 dereference failure: pointer NULL in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.2] line 287 dereference failure: pointer invalid in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.3] line 287 dereference failure: deallocated dynamic object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.4] line 287 dereference failure: dead object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.5] line 287 dereference failure: pointer outside object bounds in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.pointer_dereference.6] line 287 dereference failure: invalid integer address in coeffs[(signed long int)i]: SUCCESS
+[rmdq_pack.undefined-shift.1] line 287 shift distance is negative in 1 << bits: SUCCESS
+[rmdq_pack.undefined-shift.2] line 287 shift distance too large in 1 << bits: SUCCESS
+[rmdq_pack.undefined-shift.3] line 287 shift distance is negative in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.undefined-shift.4] line 287 shift distance too large in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.undefined-shift.5] line 287 shift operand is negative in (signed long int)(coeffs[(signed long int)i] & (1 << bits) - 1) << accbits: SUCCESS
+[rmdq_pack.overflow.4] line 288 arithmetic overflow on signed + in accbits + bits: SUCCESS
+[rmdq_pack.unwind.0] line 295 unwinding assertion loop 0: SUCCESS
+[rmdq_pack.overflow.5] line 296 arithmetic overflow on signed + in oi + 1: SUCCESS
+[rmdq_pack.pointer_dereference.7] line 296 dereference failure: pointer NULL in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.8] line 296 dereference failure: pointer invalid in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.9] line 296 dereference failure: deallocated dynamic object in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.10] line 296 dereference failure: dead object in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.11] line 296 dereference failure: pointer outside object bounds in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.pointer_dereference.12] line 296 dereference failure: invalid integer address in out[(signed long int)tmp_post_oi]: SUCCESS
+[rmdq_pack.overflow.6] line 298 arithmetic overflow on signed - in accbits - 8: SUCCESS
+[rmdq_pack.overflow.8] line 301 arithmetic overflow on signed + in oi + 1: SUCCESS
+[rmdq_pack.pointer_dereference.13] line 301 dereference failure: pointer NULL in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.14] line 301 dereference failure: pointer invalid in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.15] line 301 dereference failure: deallocated dynamic object in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.16] line 301 dereference failure: dead object in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.17] line 301 dereference failure: pointer outside object bounds in out[(signed long int)tmp_post_oi$0]: SUCCESS
+[rmdq_pack.pointer_dereference.18] line 301 dereference failure: invalid integer address in out[(signed long int)tmp_post_oi$0]: SUCCESS
 
 rmdq.c function rmdq_poly_add
 [rmdq_poly_add.overflow.4] line 22 arithmetic overflow on signed + in i + 1: SUCCESS
@@ -709,161 +756,162 @@ rmdq.c function rmdq_poly_sub
 [rmdq_poly_sub.pointer_dereference.18] line 53 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
 
 rmdq.c function rmdq_sample_sparse_ct
-[rmdq_sample_sparse_ct.overflow.1] line 360 arithmetic overflow on signed * in n2 * 2: SUCCESS
-[rmdq_sample_sparse_ct.overflow.5] line 361 arithmetic overflow on signed + in p + 1: SUCCESS
-[rmdq_sample_sparse_ct.overflow.2] line 362 arithmetic overflow on signed * in 2 * p: SUCCESS
-[rmdq_sample_sparse_ct.overflow.3] line 362 arithmetic overflow on signed + in n + 2 * p: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.1] line 362 dereference failure: pointer NULL in rb[(signed long int)(n + 2 * p)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.2] line 362 dereference failure: pointer invalid in rb[(signed long int)(n + 2 * p)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.3] line 362 dereference failure: deallocated dynamic object in rb[(signed long int)(n + 2 * p)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.4] line 362 dereference failure: dead object in rb[(signed long int)(n + 2 * p)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.5] line 362 dereference failure: pointer outside object bounds in rb[(signed long int)(n + 2 * p)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.6] line 362 dereference failure: invalid integer address in rb[(signed long int)(n + 2 * p)]: SUCCESS
-[rmdq_sample_sparse_ct.overflow.4] line 363 arithmetic overflow on signed + in n + 2 * p + 1: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.7] line 363 dereference failure: pointer NULL in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.8] line 363 dereference failure: pointer invalid in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.9] line 363 dereference failure: deallocated dynamic object in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.10] line 363 dereference failure: dead object in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.11] line 363 dereference failure: pointer outside object bounds in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.12] line 363 dereference failure: invalid integer address in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.1] line 364 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.2] line 364 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.overflow.6] line 366 arithmetic overflow on signed + in p + 1: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.3] line 367 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.4] line 367 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.overflow.17] line 368 arithmetic overflow on signed + in p + 1: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.5] line 369 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.6] line 369 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.division-by-zero.1] line 370 division by zero in (signed int)rb[(signed long int)p] % (2 * eta + 1): SUCCESS
-[rmdq_sample_sparse_ct.overflow.7] line 370 arithmetic overflow on signed * in 2 * eta: SUCCESS
-[rmdq_sample_sparse_ct.overflow.8] line 370 arithmetic overflow on signed + in 2 * eta + 1: SUCCESS
-[rmdq_sample_sparse_ct.overflow.9] line 370 result of signed mod is not representable in (signed int)rb[(signed long int)p] % (2 * eta + 1): SUCCESS
-[rmdq_sample_sparse_ct.overflow.10] line 370 arithmetic overflow on signed - in (signed int)((signed int)rb[(signed long int)p] % (2 * eta + 1)) - eta: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.13] line 370 dereference failure: pointer NULL in rb[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.14] line 370 dereference failure: pointer invalid in rb[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.15] line 370 dereference failure: deallocated dynamic object in rb[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.16] line 370 dereference failure: dead object in rb[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.17] line 370 dereference failure: pointer outside object bounds in rb[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.18] line 370 dereference failure: invalid integer address in rb[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.overflow.12] line 371 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.7] line 372 array 'ck' lower bound in ck[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_ct.array_bounds.8] line 372 array 'ck' upper bound in ck[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_ct.overflow.11] line 373 arithmetic overflow on signed + in cnt + (signed int)(d >> 31): SUCCESS
-[rmdq_sample_sparse_ct.overflow.13] line 375 arithmetic overflow on signed - in cnt - w: SUCCESS
-[rmdq_sample_sparse_ct.overflow.14] line 375 arithmetic overflow on signed unary minus in -((signed int)((unsigned int)(cnt - w) >> 31)): SUCCESS
-[rmdq_sample_sparse_ct.division-by-zero.2] line 376 division by zero in v % q: SUCCESS
-[rmdq_sample_sparse_ct.overflow.15] line 376 result of signed mod is not representable in v % q: SUCCESS
-[rmdq_sample_sparse_ct.overflow.16] line 377 arithmetic overflow on signed + in v + q: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.19] line 378 dereference failure: pointer NULL in out[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.20] line 378 dereference failure: pointer invalid in out[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.21] line 378 dereference failure: deallocated dynamic object in out[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.22] line 378 dereference failure: dead object in out[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.23] line 378 dereference failure: pointer outside object bounds in out[(signed long int)p]: SUCCESS
-[rmdq_sample_sparse_ct.pointer_dereference.24] line 378 dereference failure: invalid integer address in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.1] line 396 arithmetic overflow on signed * in n2 * 2: SUCCESS
+[rmdq_sample_sparse_ct.overflow.5] line 397 arithmetic overflow on signed + in p + 1: SUCCESS
+[rmdq_sample_sparse_ct.overflow.2] line 398 arithmetic overflow on signed * in 2 * p: SUCCESS
+[rmdq_sample_sparse_ct.overflow.3] line 398 arithmetic overflow on signed + in n + 2 * p: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.1] line 398 dereference failure: pointer NULL in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.2] line 398 dereference failure: pointer invalid in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.3] line 398 dereference failure: deallocated dynamic object in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.4] line 398 dereference failure: dead object in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.5] line 398 dereference failure: pointer outside object bounds in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.6] line 398 dereference failure: invalid integer address in rb[(signed long int)(n + 2 * p)]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.4] line 399 arithmetic overflow on signed + in n + 2 * p + 1: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.7] line 399 dereference failure: pointer NULL in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.8] line 399 dereference failure: pointer invalid in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.9] line 399 dereference failure: deallocated dynamic object in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.10] line 399 dereference failure: dead object in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.11] line 399 dereference failure: pointer outside object bounds in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.12] line 399 dereference failure: invalid integer address in rb[(signed long int)(n + 2 * p + 1)]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.1] line 400 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.2] line 400 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.6] line 402 arithmetic overflow on signed + in p + 1: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.3] line 403 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.4] line 403 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.17] line 404 arithmetic overflow on signed + in p + 1: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.5] line 405 array 'ck' lower bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.6] line 405 array 'ck' upper bound in ck[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.division-by-zero.1] line 406 division by zero in (signed int)rb[(signed long int)p] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_ct.overflow.7] line 406 arithmetic overflow on signed * in 2 * eta: SUCCESS
+[rmdq_sample_sparse_ct.overflow.8] line 406 arithmetic overflow on signed + in 2 * eta + 1: SUCCESS
+[rmdq_sample_sparse_ct.overflow.9] line 406 result of signed mod is not representable in (signed int)rb[(signed long int)p] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_ct.overflow.10] line 406 arithmetic overflow on signed - in (signed int)((signed int)rb[(signed long int)p] % (2 * eta + 1)) - eta: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.13] line 406 dereference failure: pointer NULL in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.14] line 406 dereference failure: pointer invalid in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.15] line 406 dereference failure: deallocated dynamic object in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.16] line 406 dereference failure: dead object in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.17] line 406 dereference failure: pointer outside object bounds in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.18] line 406 dereference failure: invalid integer address in rb[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.12] line 407 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.7] line 408 array 'ck' lower bound in ck[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_ct.array_bounds.8] line 408 array 'ck' upper bound in ck[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_ct.overflow.11] line 409 arithmetic overflow on signed + in cnt + (signed int)(d >> 31): SUCCESS
+[rmdq_sample_sparse_ct.overflow.13] line 411 arithmetic overflow on signed - in cnt - w: SUCCESS
+[rmdq_sample_sparse_ct.overflow.14] line 411 arithmetic overflow on signed unary minus in -((signed int)((unsigned int)(cnt - w) >> 31)): SUCCESS
+[rmdq_sample_sparse_ct.division-by-zero.2] line 412 division by zero in v % q: SUCCESS
+[rmdq_sample_sparse_ct.overflow.15] line 412 result of signed mod is not representable in v % q: SUCCESS
+[rmdq_sample_sparse_ct.overflow.16] line 413 arithmetic overflow on signed + in v + q: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.19] line 414 dereference failure: pointer NULL in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.20] line 414 dereference failure: pointer invalid in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.21] line 414 dereference failure: deallocated dynamic object in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.22] line 414 dereference failure: dead object in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.23] line 414 dereference failure: pointer outside object bounds in out[(signed long int)p]: SUCCESS
+[rmdq_sample_sparse_ct.pointer_dereference.24] line 414 dereference failure: invalid integer address in out[(signed long int)p]: SUCCESS
 
 rmdq.c function rmdq_sample_sparse_rb
-[rmdq_sample_sparse_rb.overflow.6] line 313 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_sample_sparse_rb.division-by-zero.1] line 314 division by zero in (signed int)rb[(signed long int)i] % (2 * eta + 1): SUCCESS
-[rmdq_sample_sparse_rb.overflow.1] line 314 arithmetic overflow on signed * in 2 * eta: SUCCESS
-[rmdq_sample_sparse_rb.overflow.2] line 314 arithmetic overflow on signed + in 2 * eta + 1: SUCCESS
-[rmdq_sample_sparse_rb.overflow.3] line 314 result of signed mod is not representable in (signed int)rb[(signed long int)i] % (2 * eta + 1): SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.1] line 314 dereference failure: pointer NULL in rb[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.2] line 314 dereference failure: pointer invalid in rb[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.3] line 314 dereference failure: deallocated dynamic object in rb[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.4] line 314 dereference failure: dead object in rb[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.5] line 314 dereference failure: pointer outside object bounds in rb[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.6] line 314 dereference failure: invalid integer address in rb[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.4] line 315 arithmetic overflow on signed - in b - eta: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.7] line 316 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.8] line 316 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.9] line 316 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.10] line 316 dereference failure: dead object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.11] line 316 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.12] line 316 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.5] line 317 arithmetic overflow on signed + in cnt + 1: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.1] line 318 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.2] line 318 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.13] line 322 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_sample_sparse_rb.division-by-zero.2] line 323 division by zero in 256 % m: SUCCESS
-[rmdq_sample_sparse_rb.overflow.7] line 323 arithmetic overflow on signed - in n - i: SUCCESS
-[rmdq_sample_sparse_rb.overflow.8] line 323 arithmetic overflow on signed - in 256 - 256 % m: SUCCESS
-[rmdq_sample_sparse_rb.division-by-zero.3] line 325 division by zero in used % rblen: SUCCESS
-[rmdq_sample_sparse_rb.overflow.9] line 325 result of signed mod is not representable in used % rblen: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.13] line 325 dereference failure: pointer NULL in rb[(signed long int)(used % rblen)]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.14] line 325 dereference failure: pointer invalid in rb[(signed long int)(used % rblen)]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.15] line 325 dereference failure: deallocated dynamic object in rb[(signed long int)(used % rblen)]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.16] line 325 dereference failure: dead object in rb[(signed long int)(used % rblen)]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.17] line 325 dereference failure: pointer outside object bounds in rb[(signed long int)(used % rblen)]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.18] line 325 dereference failure: invalid integer address in rb[(signed long int)(used % rblen)]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.10] line 326 arithmetic overflow on signed + in used + 1: SUCCESS
-[rmdq_sample_sparse_rb.division-by-zero.4] line 328 division by zero in b % m: SUCCESS
-[rmdq_sample_sparse_rb.overflow.11] line 328 result of signed mod is not representable in b % m: SUCCESS
-[rmdq_sample_sparse_rb.overflow.12] line 328 arithmetic overflow on signed + in i + b % m: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.3] line 329 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.4] line 329 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.5] line 330 array 'sel' lower bound in sel[(signed long int)j]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.6] line 330 array 'sel' upper bound in sel[(signed long int)j]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.7] line 333 array 'keep' lower bound in keep[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.8] line 333 array 'keep' upper bound in keep[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.14] line 333 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.9] line 334 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.10] line 334 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.11] line 334 array 'keep' lower bound in keep[(signed long int)sel[(signed long int)i]]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.12] line 334 array 'keep' upper bound in keep[(signed long int)sel[(signed long int)i]]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.15] line 334 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.13] line 335 array 'keep' lower bound in keep[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.array_bounds.14] line 335 array 'keep' upper bound in keep[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.16] line 335 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.19] line 335 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.20] line 335 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.21] line 335 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.22] line 335 dereference failure: dead object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.23] line 335 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.24] line 335 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.19] line 337 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_sample_sparse_rb.division-by-zero.5] line 338 division by zero in out[(signed long int)i] % q: SUCCESS
-[rmdq_sample_sparse_rb.overflow.17] line 338 result of signed mod is not representable in out[(signed long int)i] % q: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.25] line 338 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.26] line 338 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.27] line 338 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.28] line 338 dereference failure: dead object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.29] line 338 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.30] line 338 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.overflow.18] line 339 arithmetic overflow on signed + in out[(signed long int)i] + q: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.31] line 339 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.32] line 339 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.33] line 339 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.34] line 339 dereference failure: dead object in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.35] line 339 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
-[rmdq_sample_sparse_rb.pointer_dereference.36] line 339 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.6] line 349 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.1] line 350 division by zero in (signed int)rb[(signed long int)i] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_rb.overflow.1] line 350 arithmetic overflow on signed * in 2 * eta: SUCCESS
+[rmdq_sample_sparse_rb.overflow.2] line 350 arithmetic overflow on signed + in 2 * eta + 1: SUCCESS
+[rmdq_sample_sparse_rb.overflow.3] line 350 result of signed mod is not representable in (signed int)rb[(signed long int)i] % (2 * eta + 1): SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.1] line 350 dereference failure: pointer NULL in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.2] line 350 dereference failure: pointer invalid in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.3] line 350 dereference failure: deallocated dynamic object in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.4] line 350 dereference failure: dead object in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.5] line 350 dereference failure: pointer outside object bounds in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.6] line 350 dereference failure: invalid integer address in rb[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.4] line 351 arithmetic overflow on signed - in b - eta: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.7] line 352 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.8] line 352 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.9] line 352 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.10] line 352 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.11] line 352 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.12] line 352 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.5] line 353 arithmetic overflow on signed + in cnt + 1: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.1] line 354 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.2] line 354 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.13] line 358 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.2] line 359 division by zero in 256 % m: SUCCESS
+[rmdq_sample_sparse_rb.overflow.7] line 359 arithmetic overflow on signed - in n - i: SUCCESS
+[rmdq_sample_sparse_rb.overflow.8] line 359 arithmetic overflow on signed - in 256 - 256 % m: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.3] line 361 division by zero in used % rblen: SUCCESS
+[rmdq_sample_sparse_rb.overflow.9] line 361 result of signed mod is not representable in used % rblen: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.13] line 361 dereference failure: pointer NULL in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.14] line 361 dereference failure: pointer invalid in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.15] line 361 dereference failure: deallocated dynamic object in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.16] line 361 dereference failure: dead object in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.17] line 361 dereference failure: pointer outside object bounds in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.18] line 361 dereference failure: invalid integer address in rb[(signed long int)(used % rblen)]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.10] line 362 arithmetic overflow on signed + in used + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.4] line 364 division by zero in b % m: SUCCESS
+[rmdq_sample_sparse_rb.overflow.11] line 364 result of signed mod is not representable in b % m: SUCCESS
+[rmdq_sample_sparse_rb.overflow.12] line 364 arithmetic overflow on signed + in i + b % m: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.3] line 365 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.4] line 365 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.5] line 366 array 'sel' lower bound in sel[(signed long int)j]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.6] line 366 array 'sel' upper bound in sel[(signed long int)j]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.7] line 369 array 'keep' lower bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.8] line 369 array 'keep' upper bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.14] line 369 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.9] line 370 array 'sel' lower bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.10] line 370 array 'sel' upper bound in sel[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.11] line 370 array 'keep' lower bound in keep[(signed long int)sel[(signed long int)i]]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.12] line 370 array 'keep' upper bound in keep[(signed long int)sel[(signed long int)i]]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.15] line 370 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.13] line 371 array 'keep' lower bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.array_bounds.14] line 371 array 'keep' upper bound in keep[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.16] line 371 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.19] line 371 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.20] line 371 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.21] line 371 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.22] line 371 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.23] line 371 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.24] line 371 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.19] line 373 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_sample_sparse_rb.division-by-zero.5] line 374 division by zero in out[(signed long int)i] % q: SUCCESS
+[rmdq_sample_sparse_rb.overflow.17] line 374 result of signed mod is not representable in out[(signed long int)i] % q: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.25] line 374 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.26] line 374 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.27] line 374 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.28] line 374 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.29] line 374 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.30] line 374 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.overflow.18] line 375 arithmetic overflow on signed + in out[(signed long int)i] + q: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.31] line 375 dereference failure: pointer NULL in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.32] line 375 dereference failure: pointer invalid in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.33] line 375 dereference failure: deallocated dynamic object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.34] line 375 dereference failure: dead object in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.35] line 375 dereference failure: pointer outside object bounds in out[(signed long int)i]: SUCCESS
+[rmdq_sample_sparse_rb.pointer_dereference.36] line 375 dereference failure: invalid integer address in out[(signed long int)i]: SUCCESS
 
 rmdq.c function rmdq_unpack
-[rmdq_unpack.overflow.1] line 288 arithmetic overflow on signed shl in 1 << bits: SUCCESS
-[rmdq_unpack.overflow.2] line 288 arithmetic overflow on signed - in (1 << bits) - 1: SUCCESS
-[rmdq_unpack.undefined-shift.1] line 288 shift distance is negative in 1 << bits: SUCCESS
-[rmdq_unpack.undefined-shift.2] line 288 shift distance too large in 1 << bits: SUCCESS
-[rmdq_unpack.overflow.7] line 289 arithmetic overflow on signed + in i + 1: SUCCESS
-[rmdq_unpack.overflow.3] line 291 arithmetic overflow on signed + in ii + 1: SUCCESS
-[rmdq_unpack.overflow.4] line 291 arithmetic overflow on signed shl in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
-[rmdq_unpack.pointer_dereference.1] line 291 dereference failure: pointer NULL in in[(signed long int)tmp_post_ii]: SUCCESS
-[rmdq_unpack.pointer_dereference.2] line 291 dereference failure: pointer invalid in in[(signed long int)tmp_post_ii]: SUCCESS
-[rmdq_unpack.pointer_dereference.3] line 291 dereference failure: deallocated dynamic object in in[(signed long int)tmp_post_ii]: SUCCESS
-[rmdq_unpack.pointer_dereference.4] line 291 dereference failure: dead object in in[(signed long int)tmp_post_ii]: SUCCESS
-[rmdq_unpack.pointer_dereference.5] line 291 dereference failure: pointer outside object bounds in in[(signed long int)tmp_post_ii]: SUCCESS
-[rmdq_unpack.pointer_dereference.6] line 291 dereference failure: invalid integer address in in[(signed long int)tmp_post_ii]: SUCCESS
-[rmdq_unpack.undefined-shift.3] line 291 shift distance is negative in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
-[rmdq_unpack.undefined-shift.4] line 291 shift distance too large in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
-[rmdq_unpack.undefined-shift.5] line 291 shift operand is negative in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
-[rmdq_unpack.overflow.5] line 292 arithmetic overflow on signed + in accbits + 8: SUCCESS
-[rmdq_unpack.pointer_dereference.7] line 294 dereference failure: pointer NULL in coeffs[(signed long int)i]: SUCCESS
-[rmdq_unpack.pointer_dereference.8] line 294 dereference failure: pointer invalid in coeffs[(signed long int)i]: SUCCESS
-[rmdq_unpack.pointer_dereference.9] line 294 dereference failure: deallocated dynamic object in coeffs[(signed long int)i]: SUCCESS
-[rmdq_unpack.pointer_dereference.10] line 294 dereference failure: dead object in coeffs[(signed long int)i]: SUCCESS
-[rmdq_unpack.pointer_dereference.11] line 294 dereference failure: pointer outside object bounds in coeffs[(signed long int)i]: SUCCESS
-[rmdq_unpack.pointer_dereference.12] line 294 dereference failure: invalid integer address in coeffs[(signed long int)i]: SUCCESS
-[rmdq_unpack.undefined-shift.6] line 295 shift distance is negative in acc >> bits: SUCCESS
-[rmdq_unpack.undefined-shift.7] line 295 shift distance too large in acc >> bits: SUCCESS
-[rmdq_unpack.overflow.6] line 296 arithmetic overflow on signed - in accbits - bits: SUCCESS
+[rmdq_unpack.overflow.1] line 313 arithmetic overflow on signed shl in 1 << bits: SUCCESS
+[rmdq_unpack.overflow.2] line 313 arithmetic overflow on signed - in (1 << bits) - 1: SUCCESS
+[rmdq_unpack.undefined-shift.1] line 313 shift distance is negative in 1 << bits: SUCCESS
+[rmdq_unpack.undefined-shift.2] line 313 shift distance too large in 1 << bits: SUCCESS
+[rmdq_unpack.overflow.7] line 320 arithmetic overflow on signed + in i + 1: SUCCESS
+[rmdq_unpack.unwind.0] line 326 unwinding assertion loop 0: SUCCESS
+[rmdq_unpack.overflow.3] line 327 arithmetic overflow on signed + in ii + 1: SUCCESS
+[rmdq_unpack.overflow.4] line 327 arithmetic overflow on signed shl in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.pointer_dereference.1] line 327 dereference failure: pointer NULL in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.2] line 327 dereference failure: pointer invalid in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.3] line 327 dereference failure: deallocated dynamic object in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.4] line 327 dereference failure: dead object in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.5] line 327 dereference failure: pointer outside object bounds in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.pointer_dereference.6] line 327 dereference failure: invalid integer address in in[(signed long int)tmp_post_ii]: SUCCESS
+[rmdq_unpack.undefined-shift.3] line 327 shift distance is negative in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.undefined-shift.4] line 327 shift distance too large in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.undefined-shift.5] line 327 shift operand is negative in (signed long int)in[(signed long int)tmp_post_ii] << accbits: SUCCESS
+[rmdq_unpack.overflow.5] line 328 arithmetic overflow on signed + in accbits + 8: SUCCESS
+[rmdq_unpack.pointer_dereference.7] line 330 dereference failure: pointer NULL in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.8] line 330 dereference failure: pointer invalid in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.9] line 330 dereference failure: deallocated dynamic object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.10] line 330 dereference failure: dead object in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.11] line 330 dereference failure: pointer outside object bounds in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.pointer_dereference.12] line 330 dereference failure: invalid integer address in coeffs[(signed long int)i]: SUCCESS
+[rmdq_unpack.undefined-shift.6] line 331 shift distance is negative in acc >> bits: SUCCESS
+[rmdq_unpack.undefined-shift.7] line 331 shift distance too large in acc >> bits: SUCCESS
+[rmdq_unpack.overflow.6] line 332 arithmetic overflow on signed - in accbits - bits: SUCCESS
 
 rmdq.c function rmdq_weight
 [rmdq_weight.overflow.1] line 136 arithmetic overflow on signed + in w + 1: SUCCESS
@@ -875,5 +923,5 @@ rmdq.c function rmdq_weight
 [rmdq_weight.pointer_dereference.5] line 136 dereference failure: pointer outside object bounds in a[(signed long int)i]: SUCCESS
 [rmdq_weight.pointer_dereference.6] line 136 dereference failure: invalid integer address in a[(signed long int)i]: SUCCESS
 
-** 0 of 823 failed (1 iterations)
+** 0 of 871 failed (1 iterations)
 VERIFICATION SUCCESSFUL

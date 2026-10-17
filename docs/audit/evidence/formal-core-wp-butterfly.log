@@ -1,0 +1,35 @@
+[kernel] Parsing /home/workstation/Documents/try/docs/audit/wp_butterfly.c (with preprocessing)
+[kernel] Parsing ntt.c (with preprocessing)
+[kernel] ntt.c:38: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_fwd at ntt.c:38-56 in favor of that at ntt.c:38-56
+[kernel] ntt.c:58: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_inv at ntt.c:58-88 in favor of that at ntt.c:58-88
+[kernel] ntt.c:90: Warning: 
+  dropping duplicate def'n of func rmdq_poly_mul_ntt at ntt.c:90-127 in favor of that at ntt.c:90-127
+[kernel] ntt.c:158: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_fwd_ct at ntt.c:158-186 in favor of that at ntt.c:158-186
+[kernel] ntt.c:188: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_inv_ct at ntt.c:188-232 in favor of that at ntt.c:188-232
+[kernel] ntt.c:234: Warning: 
+  dropping duplicate def'n of func rmdq_poly_mul_ntt_ct at ntt.c:234-259 in favor of that at ntt.c:234-259
+[kernel] ntt.c:263: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt_ct at ntt.c:263-335 in favor of that at ntt.c:263-335
+[kernel] ntt.c:339: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt at ntt.c:339-391 in favor of that at ntt.c:339-391
+[kernel] ntt.c:393: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_batch_fwd at ntt.c:393-397 in favor of that at ntt.c:393-397
+[kernel] ntt.c:401: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ahat at ntt.c:401-440 in favor of that at ntt.c:401-440
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function butterfly_lo
+[rte:annot] annotating function butterfly_hi
+[rte:annot] annotating function ibutterfly_sum
+[rte:annot] annotating function ibutterfly_dif
+[wp] 56 goals scheduled
+[wp] Proved goals:   58 / 58
+  Terminating:       1
+  Unreachable:       1
+  Qed:              37 (0.71ms-2ms-29ms)
+  Alt-Ergo 2.4.3:   19 (6ms-13ms-38ms)

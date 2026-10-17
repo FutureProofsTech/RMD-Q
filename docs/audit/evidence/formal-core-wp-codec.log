@@ -1,0 +1,36 @@
+[kernel] Parsing rmdq.c (with preprocessing)
+[kernel] Parsing ntt.c (with preprocessing)
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function rmdq_pack
+[rte:annot] annotating function rmdq_unpack
+[rte:annot] annotating function rmdq_compress
+[rte:annot] annotating function rmdq_decompress
+[wp] Computing [100 goals...]
+[wp] 139 goals scheduled
+[wp] [Timeout] typed_rmdq_pack_assert_rte_mem_access_2 (Qed 27ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow_6 (Qed 26ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow_3 (Qed 13ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow (Qed 13ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_unpack_assert_rte_signed_overflow (Qed 4ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_pack_loop_assigns_2_part4 (Qed 31ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow_9 (Qed 14ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_unpack_assert_rte_signed_overflow_4 (Qed 26ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_unpack_assert_rte_mem_access (Qed 21ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_unpack_assert_rte_signed_overflow_3 (Qed 22ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_compress_loop_invariant_2_preserved (Qed 71ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_compress_assert_rte_division_by_zero_3 (Qed 67ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_compress_assert_rte_signed_overflow_6 (Qed 59ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_compress_assert_rte_signed_overflow_4 (Qed 49ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_compress_assert_rte_signed_overflow_8 (Qed 64ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_decompress_loop_invariant_2_preserved (Qed 36ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_decompress_assert_rte_signed_overflow_4 (Qed 18ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_decompress_assert_rte_signed_overflow_6 (Qed 21ms) (Alt-Ergo)
+[wp] [Timeout] typed_rmdq_decompress_assert_rte_signed_overflow_7 (Qed 22ms) (Alt-Ergo)
+[wp] Proved goals:  128 / 147
+  Terminating:       4
+  Unreachable:       4
+  Qed:              75 (4ms-13ms-102ms)
+  Alt-Ergo 2.4.3:   45 (13ms-143ms-2.6s)
+  Timeout:          19

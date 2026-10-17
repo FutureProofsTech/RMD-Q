@@ -267,12 +267,31 @@ void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /*
     }
 }
 
+/*@ requires n >= 0 && 1 <= bits <= 16;
+    requires \valid_read(coeffs + (0..n-1));
+    requires \valid(out + (0..(n * bits + 7) / 8 - 1));
+    requires \forall integer i; 0 <= i < n ==> 0 <= coeffs[i] < (1 << bits);
+    assigns out[0..(n * bits + 7) / 8 - 1];
+    ensures \result == (n * bits + 7) / 8;
+*/
 int rmdq_pack(const int *coeffs, int n, int bits, unsigned char *out) {
     long acc = 0;
     int accbits = 0, oi = 0, i;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant 0 <= accbits < 8;
+        loop invariant 8 * oi + accbits == i * bits;
+        loop assigns i, oi, acc, accbits, out[0..(n * bits + 7) / 8 - 1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) {
         acc |= (long)(coeffs[i] & ((1 << bits) - 1)) << accbits;
         accbits += bits;
+        /*@ loop invariant accbits >= 0;
+            loop invariant 8 * oi + accbits ==
+              \at(8 * oi + accbits, LoopEntry);
+            loop assigns oi, acc, accbits, out[0..(n * bits + 7) / 8 - 1];
+            loop variant accbits;
+        */
         while (accbits >= 8) {
             out[oi++] = (unsigned char)(acc & 0xFF);
             acc >>= 8;
@@ -283,10 +302,27 @@ int rmdq_pack(const int *coeffs, int n, int bits, unsigned char *out) {
     return oi;
 }
 
+/*@ requires n >= 0 && 1 <= bits <= 16;
+    requires \valid_read(in + (0..(n * bits + 7) / 8 - 1));
+    requires \valid(coeffs + (0..n-1));
+    assigns coeffs[0..n-1];
+    ensures \result == (n * bits + 7) / 8;
+*/
 int rmdq_unpack(const unsigned char *in, int n, int bits, int *coeffs) {    long acc = 0;
     int accbits = 0, ii = 0, i;
     int mask = (1 << bits) - 1;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant 0 <= accbits < 8;
+        loop invariant 8 * ii == i * bits + accbits;
+        loop assigns i, ii, acc, accbits, coeffs[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) {
+        /*@ loop invariant 0 <= accbits < bits + 8;
+            loop invariant 8 * ii == i * bits + accbits;
+            loop assigns ii, acc, accbits;
+            loop variant bits - accbits;
+        */
         while (accbits < bits) {
             acc |= (long)in[ii++] << accbits;
             accbits += 8;
@@ -381,8 +417,19 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
 
 /* Kyber-style compression, exact integer arithmetic (round-half-up via
  * +q//2 / +2^{d-1}); bit-identical to Python compress/decompress_poly. */
+/*@ requires n >= 0 && 1 <= d <= 12 && 0 < q <= 1000000000;
+    requires \valid_read(poly + (0..n-1));
+    requires \valid(out + (0..n-1));
+    assigns out[0..n-1];
+    ensures \forall integer i; 0 <= i < n ==> 0 <= out[i] < (1 << d);
+*/
 void rmdq_compress(const int *poly, int n, int d, int q, int *out) {
     int i;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant \forall integer j; 0 <= j < i ==> 0 <= out[j] < (1 << d);
+        loop assigns i, out[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) {
         int x = poly[i] % q;
         long c;
@@ -393,8 +440,20 @@ void rmdq_compress(const int *poly, int n, int d, int q, int *out) {
     }
 }
 
+/*@ requires n >= 0 && 1 <= d <= 12 && 0 < q <= 1000000000;
+    requires \valid_read(comp + (0..n-1));
+    requires \valid(out + (0..n-1));
+    requires \forall integer i; 0 <= i < n ==> 0 <= comp[i] < (1 << d);
+    assigns out[0..n-1];
+    ensures \forall integer i; 0 <= i < n ==> 0 <= out[i] < q;
+*/
 void rmdq_decompress(const int *comp, int n, int d, int q, int *out) {
     int i;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant \forall integer j; 0 <= j < i ==> 0 <= out[j] < q;
+        loop assigns i, out[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i++) {
         long y = ((long)comp[i] * q + (1L << (d - 1))) / (1L << d);
         out[i] = (int)(y % q);

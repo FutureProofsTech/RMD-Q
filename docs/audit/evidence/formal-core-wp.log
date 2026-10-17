@@ -12,15 +12,15 @@
 [rte:annot] annotating function add_q_masked
 [wp] Computing [100 goals...]
 [wp] 106 goals scheduled
-[wp] [Timeout] typed_barrett_u32_ensures_2 (Qed 36ms) (Alt-Ergo)
-[wp] [Timeout] typed_barrett_u32_ensures (Qed 35ms) (Alt-Ergo)
+[wp] [Timeout] typed_barrett_u32_ensures_2 (Qed 27ms) (Alt-Ergo)
+[wp] [Timeout] typed_barrett_u32_ensures (Qed 28ms) (Alt-Ergo)
 [wp] [Timeout] typed_sub_q_masked_ensures_2 (Qed 2ms) (Alt-Ergo)
-[wp] [Timeout] typed_sub_q_masked_ensures (Qed 3ms) (Alt-Ergo)
-[wp] [Timeout] typed_add_q_masked_ensures_2 (Qed 3ms) (Alt-Ergo)
+[wp] [Timeout] typed_sub_q_masked_ensures (Qed 2ms) (Alt-Ergo)
+[wp] [Timeout] typed_add_q_masked_ensures_2 (Qed 1ms) (Alt-Ergo)
 [wp] [Timeout] typed_add_q_masked_ensures (Qed 2ms) (Alt-Ergo)
 [wp] Proved goals:  114 / 120
   Terminating:       7
   Unreachable:       7
-  Qed:              63 (0.69ms-7ms-94ms)
-  Alt-Ergo 2.4.3:   37 (7ms-160ms-4s)
+  Qed:              63 (0.70ms-6ms-76ms)
+  Alt-Ergo 2.4.3:   37 (9ms-162ms-4.1s)
   Timeout:           6

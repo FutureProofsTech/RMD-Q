@@ -52,6 +52,41 @@ int main(void) {
         for (i = 0; i < n; i++) __CPROVER_assert(back[i] == coeffs[i], "roundtrip");
     }
 
+    /* pack/unpack at ALL widths 1..16, n=8 (symbolic bits) */
+    {
+        int bits = nondet_int(), nb;
+        __CPROVER_assume(bits >= 1 && bits <= 16);
+        for (i = 0; i < 8; i++) {
+            coeffs[i] = nondet_int();
+            __CPROVER_assume(coeffs[i] >= 0 && coeffs[i] < (1 << bits));
+        }
+        nb = rmdq_pack(coeffs, 8, bits, packed);
+        __CPROVER_assert(nb == (8 * bits + 7) / 8, "pack length (symbolic bits)");
+        rmdq_unpack(packed, 8, bits, back);
+        for (i = 0; i < 8; i++) __CPROVER_assert(back[i] == coeffs[i], "roundtrip (symbolic bits)");
+    }
+
+    /* compress/decompress at toy q=97, symbolic d */
+    {
+        int d = nondet_int(), comp2[16], rt2[16];
+        __CPROVER_assume(d >= 1 && d <= 6);
+        for (i = 0; i < n; i++) {
+            coeffs[i] = nondet_int();
+            __CPROVER_assume(coeffs[i] >= 0 && coeffs[i] < 97);
+        }
+        rmdq_compress(coeffs, n, d, 97, comp2);
+        for (i = 0; i < n; i++) {
+            __CPROVER_assert(comp2[i] >= 0, "compress toy lower");
+            __CPROVER_assert(comp2[i] < (1 << d), "compress toy < 2^d");
+        }
+        rmdq_decompress(comp2, n, d, 97, rt2);
+        for (i = 0; i < n; i++) {
+            __CPROVER_assert(rt2[i] >= 0, "decompress toy lower");
+            __CPROVER_assert(rt2[i] < 97, "decompress toy < q");
+            __CPROVER_assert(cdist(coeffs[i], rt2[i], 97) <= (97 >> (d + 1)) + 1, "toy error bound");
+        }
+    }
+
     /* norm_inf / weight invariants for arbitrary inputs */
     for (i = 0; i < n; i++) raw[i] = nondet_int();
     {

@@ -66,12 +66,15 @@ int main(void) {
     rmdq_mat_vec_mul_ahat(Ahat, sh, out, &p);
     rmdq_mat_vec_mul_ntt_ct(Ahat, sh, out, &p);
 
-    /* pack/unpack at production widths */
+    /* pack/unpack at production widths (pack domain: coeffs < 2^bits) */
     fill(a, 16);
+    for (i = 0; i < 16; i++) a[i] &= (1 << 12) - 1;
     r = rmdq_pack(a, 16, 12, packed);
     r = rmdq_unpack(packed, 16, 12, out);
+    for (i = 0; i < 16; i++) a[i] &= (1 << 10) - 1;
     r = rmdq_pack(a, 16, 10, packed);
     r = rmdq_unpack(packed, 16, 10, out);
+    for (i = 0; i < 16; i++) a[i] &= (1 << 4) - 1;
     r = rmdq_pack(a, 16, 4, packed);
     r = rmdq_unpack(packed, 16, 4, out);
 
