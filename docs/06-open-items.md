@@ -28,21 +28,26 @@
    (docs/05). Timing smoke AUTOMATED (`make timing-smoke`: 0 sign-jumps in
    4 CT fns, reference still shows its js). K3 (docs/results/formal-core.md):
    WP toolchain operational (frama-c 33 + alt-ergo 2.4.3 via /usr/local/bin
-   wrapper; why3 driver note). WP three runs: core 114/120, codec (pack/
-   unpack/compress/decompress) 128/147, butterfly lemma 58/58 (single
-   Cooley-Tukey / inverse butterfly end-to-end, canonical outputs +
-   congruence witnesses, using barrett's contract at call sites); all
-   residuals discharged by CBMC all-inputs (barrett 0/1182 failed, incl.
-   x <= Q^2; sub/add_q_masked; bits harness 0/871 failed, incl. symbolic
-   pack widths 1..16 and toy q=97 symbolic-d error bound; CBMC's default
-   overflow/shift/div instrumentation on). EVA campaign baseline (93
-   alarms, four triaged families: init-tracking imprecision 57, table-
-   counter widening 21, matvec struct-param widening 10, ACSL status-
-   unknown 5; EVA caught two real driver defects: cbd eta=3 buffer size
-   and pack domain violations). Still open: object-level NTT loop-schedule
-   induction (butterfly step itself now proven; WP invariants over the
-   Cooley-Tukey layer structure or CRT-level argument), matvec/basemul WP
-   contracts, and EVA noise reduction; toy-fallback `%` (toy-only).
+   wrapper; why3 driver note; z3 5.1.0 usable after all -- `-wp-prover
+   alt-ergo,z3` closes every former residual). WP five runs, all green:
+   core 120/120, codec 147/147, butterfly 58/58, NTT (fwd/inv, scalar+CT,
+   + extracted 4x blocks) 714/714 -- object-level NTT closed with zero
+   schedule axioms via finite-set enumeration invariants and proof-code
+   extraction (see formal-core.md §5; probe/matrix completeness argument),
+   basemul 76/76. CBMC all-inputs stands as the independent layer
+   (barrett 0/1182 failed incl. x <= Q^2; sub/add_q_masked; bits harness
+   0/871 failed incl. symbolic widths 1..16 and toy-q symbolic-d bounds;
+   a CT==scalar basemul CBMC harness was attempted and abandoned:
+   division circuits exceed a 15-minute budget in all solver configs).
+   EVA campaign baseline now 121 alarms (NTT annotations added 61
+   status-unknown/invalid of WP-proved properties; init imprecision down
+   57->39, oob 25->17; EVA caught two real driver defects: cbd eta=3
+   buffer size and pack domain violations). Still open: the ONE basemul
+   CT congruence residual (WP proves canonicality; the mod-mult chain
+   `(a1*b1*z)%q == ((a1*b1)%q*z)%q` defeats both provers in every
+   formulation, scalar twin's full congruence IS proved, CT==scalar
+   trials via probe are green), matvec/pipeline WP lifts over the
+   workspace globals, EVA noise reduction; toy-fallback `%` (toy-only).
 3. **Sampling [DONE, K2.3]**: production sampler is
    `rmdq_sample_sparse_ct` / `sample_sparse_poly_ct` -- fixed-schedule
    rank-count selection over 16-bit stream keys, branch-free, no rejection

@@ -12,15 +12,72 @@
 [rte:annot] annotating function add_q_masked
 [wp] Computing [100 goals...]
 [wp] 106 goals scheduled
-[wp] [Timeout] typed_barrett_u32_ensures_2 (Qed 27ms) (Alt-Ergo)
-[wp] [Timeout] typed_barrett_u32_ensures (Qed 28ms) (Alt-Ergo)
-[wp] [Timeout] typed_sub_q_masked_ensures_2 (Qed 2ms) (Alt-Ergo)
-[wp] [Timeout] typed_sub_q_masked_ensures (Qed 2ms) (Alt-Ergo)
-[wp] [Timeout] typed_add_q_masked_ensures_2 (Qed 1ms) (Alt-Ergo)
-[wp] [Timeout] typed_add_q_masked_ensures (Qed 2ms) (Alt-Ergo)
-[wp] Proved goals:  114 / 120
+[wp] Proved goals:  120 / 120
   Terminating:       7
   Unreachable:       7
-  Qed:              63 (0.70ms-6ms-76ms)
-  Alt-Ergo 2.4.3:   37 (9ms-162ms-4.1s)
-  Timeout:           6
+  Qed:              63 (0.50ms-6ms-78ms)
+  Alt-Ergo 2.4.3:   43 (9ms-55ms-702ms)
+[wp] rmdq.c:14: Warning: 
+  Memory model hypotheses for function 'rmdq_poly_add':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..), {a + (..), b + (..)}
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_poly_add(int const *a, int const *b, int *out, int n, int q);
+[wp] rmdq.c:40: Warning: 
+  Memory model hypotheses for function 'rmdq_poly_sub':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..), {a + (..), b + (..)}
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_poly_sub(int const *a, int const *b, int *out, int n, int q);
+[wp] rmdq.c:107: Warning: 
+  Memory model hypotheses for function 'rmdq_norm_inf':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  int rmdq_norm_inf(int const *a, int n, int q);
+[wp] rmdq.c:129: Warning: 
+  Memory model hypotheses for function 'rmdq_weight':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  int rmdq_weight(int const *a, int n);

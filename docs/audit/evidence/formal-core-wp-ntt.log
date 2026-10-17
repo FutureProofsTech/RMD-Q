@@ -1,0 +1,188 @@
+[kernel] Parsing ntt.c (with preprocessing)
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function rmdq_ntt_fwd
+[rte:annot] annotating function rmdq_ntt_inv
+[rte:annot] annotating function rmdq_ntt_fwd_ct
+[rte:annot] annotating function rmdq_ntt_inv_ct
+[rte:annot] annotating function ntt_fwd_ct4
+[rte:annot] annotating function ntt_inv_ct4
+[wp] Computing [100 goals...]
+[wp] Computing [200 goals...]
+[wp] Computing [300 goals...]
+[wp] Computing [400 goals...]
+[wp] Computing [500 goals...]
+[wp] Computing [600 goals...]
+[wp] Computing [700 goals...]
+[wp] 714 goals scheduled
+[wp] Proved goals:  714 / 714
+  Qed:             369 (4ms-47ms-674ms)
+  Alt-Ergo 2.4.3:  293 (6ms-386ms-57.7s)
+  Z3 5.1.0:         52 (11ms-715ms-29.5s)
+[wp] ntt.c:51: Warning: 
+  Memory model hypotheses for function 'rmdq_ntt_fwd':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (0 .. 255), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_ntt_fwd(int *a);
+[wp] ntt.c:100: Warning: 
+  Memory model hypotheses for function 'rmdq_ntt_inv':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (0 .. 255), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_ntt_inv(int *a);
+[wp] ntt.c:322: Warning: 
+  Memory model hypotheses for function 'rmdq_ntt_fwd_ct':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (0 .. 255), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_ntt_fwd_ct(int *a);
+[wp] ntt.c:419: Warning: 
+  Memory model hypotheses for function 'rmdq_ntt_inv_ct':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (0 .. 255), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_ntt_inv_ct(int *a);
+[wp] ntt.c:299: Warning: 
+  Memory model hypotheses for function 'ntt_fwd_ct4':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + j, &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + len), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + 2), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + 3), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + ((j + len) + 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + ((j + len) + 2), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + ((j + len) + 3), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static void ntt_fwd_ct4(int *a, int j, int len, int zeta);
+[wp] ntt.c:384: Warning: 
+  Memory model hypotheses for function 'ntt_inv_ct4':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           a + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + j, &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + len), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + 2), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + (j + 3), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + ((j + len) + 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + ((j + len) + 2), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           a + ((j + len) + 3), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static void ntt_inv_ct4(int *a, int j, int len, int zi);

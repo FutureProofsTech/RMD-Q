@@ -67,6 +67,8 @@ barrett_test: barrett_test.c ntt_tables.h
 	$(CC) $(CFLAGS) -o barrett_test barrett_test.c
 sample_probe: sample_probe.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o sample_probe sample_probe.c rmdq.c -lm
+ntt_probe: ntt_probe.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
+	$(CC) $(CFLAGS) -o ntt_probe ntt_probe.c rmdq.c ntt.c $(AVX2SRC)
 trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c $(AVX2SRC) fips202.c -lm
 compress_test: compress_test.c rmdq.c rmdq.h
@@ -129,7 +131,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fip
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32
+	rm -f selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest
@@ -164,7 +166,7 @@ m4-check:
 	arm-none-eabi-size /tmp/m4_rmdq.o /tmp/m4_fips.o /tmp/m4_ntt.o
 
 # K3 formal core evidence (manual; not part of the gate). Requires frama-c
-# (WP/EVA), cbmc, and alt-ergo; see docs/results/formal-core.md for the
+# (WP/EVA), cbmc, alt-ergo and z3; see docs/results/formal-core.md for the
 # environment note (alt-ergo 2.4.3-free needs /usr/local/bin on PATH).
 formal-core:
 	mkdir -p ../docs/audit/evidence
@@ -172,10 +174,12 @@ formal-core:
 	cbmc --unwind 80 --bounds-check --pointer-check ../docs/audit/cbmc_sampler_weight.c rmdq.c > ../docs/audit/evidence/formal-core-cbmc-sampler-b.log 2>&1
 	cbmc --unwind 80 --bounds-check --pointer-check --signed-overflow-check --div-by-zero-check --undefined-shift-check ../docs/audit/cbmc_harness_bits.c rmdq.c > ../docs/audit/evidence/formal-core-cbmc-bits.log 2>&1
 	cbmc --bounds-check --pointer-check --signed-overflow-check --div-by-zero-check --undefined-shift-check ../docs/audit/cbmc_barrett.c > ../docs/audit/evidence/formal-core-cbmc-barrett.log 2>&1
-	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo -wp-cache none -wp-timeout 30 -wp-fct barrett_u32,sub_q_masked,add_q_masked,rmdq_poly_add,rmdq_poly_sub,rmdq_norm_inf,rmdq_weight rmdq.c ntt.c > ../docs/audit/evidence/formal-core-wp.log 2>&1
-	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo -wp-cache none -wp-timeout 60 -wp-fct rmdq_pack,rmdq_unpack,rmdq_compress,rmdq_decompress rmdq.c ntt.c > ../docs/audit/evidence/formal-core-wp-codec.log 2>&1
-	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo -wp-cache none -wp-timeout 30 -wp-fct butterfly_hi,butterfly_lo,ibutterfly_sum,ibutterfly_dif ../docs/audit/wp_butterfly.c ntt.c > ../docs/audit/evidence/formal-core-wp-butterfly.log 2>&1
+	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 30 -wp-fct barrett_u32,sub_q_masked,add_q_masked,rmdq_poly_add,rmdq_poly_sub,rmdq_norm_inf,rmdq_weight rmdq.c ntt.c > ../docs/audit/evidence/formal-core-wp.log 2>&1
+	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 60 -wp-fct rmdq_pack,rmdq_unpack,rmdq_compress,rmdq_decompress rmdq.c ntt.c > ../docs/audit/evidence/formal-core-wp-codec.log 2>&1
+	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 30 -wp-fct butterfly_hi,butterfly_lo,ibutterfly_sum,ibutterfly_dif ../docs/audit/wp_butterfly.c ntt.c > ../docs/audit/evidence/formal-core-wp-butterfly.log 2>&1
+	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 60 -wp-fct ntt_fwd_ct4,ntt_inv_ct4,rmdq_ntt_fwd,rmdq_ntt_inv,rmdq_ntt_fwd_ct,rmdq_ntt_inv_ct ntt.c > ../docs/audit/evidence/formal-core-wp-ntt.log 2>&1
+	PATH=/usr/local/bin:$$PATH frama-c -wp -wp-rte -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 30 -wp-fct basemul_pair_scalar,basemul_pair_ct,accumulate_step ../docs/audit/wp_basemul.c ntt.c > ../docs/audit/evidence/formal-core-wp-basemul.log 2>&1
 	frama-c -eva -eva-precision 2 -eva-use-spec barrett_u32,sub_q_masked,add_q_masked -cpp-extra-args="-I ." ../docs/audit/eva_driver.c rmdq.c ntt.c fips202.c > ../docs/audit/evidence/formal-core-eva.log 2>&1
 	@grep -h "VERIFICATION" ../docs/audit/evidence/formal-core-cbmc-*.log
-	@grep -h "Proved goals" ../docs/audit/evidence/formal-core-wp.log ../docs/audit/evidence/formal-core-wp-codec.log ../docs/audit/evidence/formal-core-wp-butterfly.log
+	@grep -h "Proved goals" ../docs/audit/evidence/formal-core-wp.log ../docs/audit/evidence/formal-core-wp-codec.log ../docs/audit/evidence/formal-core-wp-butterfly.log ../docs/audit/evidence/formal-core-wp-ntt.log ../docs/audit/evidence/formal-core-wp-basemul.log
 	@echo "EVA alarms: $$(grep -c 'eva:alarm' ../docs/audit/evidence/formal-core-eva.log)"

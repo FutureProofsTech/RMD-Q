@@ -35,11 +35,45 @@ static int barrett_u32(unsigned long x) {
     return (int)r;
 }
 
+/*@ axiomatic NttTableBounds {
+      // Machine-checked in ref/ntt_matrix_check.py (closed forms + ranges).
+      axiom fwt_bounds: \forall integer k; 0 <= k < 128 ==> 0 <= RMDQ_FWT[k] < 3329;
+      axiom zinvw_bounds: \forall integer k; 0 <= k < 128 ==> 0 <= RMDQ_ZINVW[k] < 3329;
+      axiom zp_bounds: \forall integer k; 0 <= k < 128 ==> 0 <= RMDQ_ZP[k] < 3329;
+      axiom ninv128_bounds: 0 <= RMDQ_NINV128 < 3329;
+    } */
+
+/*@ requires \valid(a + (0 .. 255));
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    assigns a[0..255];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+*/
 void rmdq_ntt_fwd(int *a) {
     int len, start, j, k = 1;
+    /*@ loop invariant 1 == len || 2 == len || 4 == len || 8 == len
+                     || 16 == len || 32 == len || 64 == len || 128 == len;
+        loop invariant k == 128 / len;
+        loop invariant \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns len, start, j, k, a[0..255];
+        loop variant len;
+    */
     for (len = 128; len >= 2; len >>= 1) {
+        /*@ loop invariant 0 <= start <= 255 + 2 * len;
+            loop invariant start % (2 * len) == 0;
+            loop invariant k == 128 / len + start / (2 * len);
+            loop invariant \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+            loop assigns start, j, k, a[0..255];
+            loop variant 256 - start;
+        */
         for (start = 0; start < 256; start += 2 * len) {
+            /*@ assert start + 2 * len <= 256; */
+            /*@ assert k <= 127; */
             int zeta = RMDQ_FWT[k++];
+            /*@ loop invariant start <= j <= start + len;
+                loop invariant \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+                loop assigns j, a[0..255];
+                loop variant start + len - j;
+            */
             for (j = start; j < start + len; j++) {
                 int t = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len]);
                 int x = a[j] - t;
@@ -51,28 +85,119 @@ void rmdq_ntt_fwd(int *a) {
                 a[j + len] = x;
                 a[j] = y;
             }
+            /*@ assert k == 128 / len + (start + 2 * len) / (2 * len); */
         }
+        /*@ assert start == 256; */
+        /*@ assert k == 128 / len + 256 / (2 * len); */
     }
 }
 
+/*@ requires \valid(a + (0 .. 255));
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    assigns a[0..255];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+*/
 void rmdq_ntt_inv(int *a) {
     /* mirror layers len=2..128; twiddle index map rebuilt identically, reversed */
     int lens[7], starts[7], li = 0;
     int len, L = 128;
     int k = 1;
+    /* The loop states are enumerated exactly (7 deterministic iterations),
+       so every obligation is a concrete-arithmetic case split. */
+    /*@ loop invariant state: (li == 0 && L == 128 && k == 1)
+                     || (li == 1 && L == 64 && k == 2
+                         && lens[0] == 128 && starts[0] == 1)
+                     || (li == 2 && L == 32 && k == 4
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2)
+                     || (li == 3 && L == 16 && k == 8
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4)
+                     || (li == 4 && L == 8 && k == 16
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8)
+                     || (li == 5 && L == 4 && k == 32
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8
+                         && lens[4] == 8 && starts[4] == 16)
+                     || (li == 6 && L == 2 && k == 64
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8
+                         && lens[4] == 8 && starts[4] == 16
+                         && lens[5] == 4 && starts[5] == 32)
+                     || (li == 7 && L == 1 && k == 128
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8
+                         && lens[4] == 8 && starts[4] == 16
+                         && lens[5] == 4 && starts[5] == 32
+                         && lens[6] == 2 && starts[6] == 64);
+        loop invariant canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns li, L, k, lens[0..6], starts[0..6];
+        loop variant 8 - li;
+    */
     while (L >= 2) { lens[li] = L; starts[li] = k; k += 128 / L; L >>= 1; li++; }
     /* lens[] = {128,64,...,2}, starts[] = k-offset per layer */
+    /*@ assert map0: lens[0] == 128 && starts[0] == 1; */
+    /*@ assert map1: lens[1] == 64 && starts[1] == 2; */
+    /*@ assert map2: lens[2] == 32 && starts[2] == 4; */
+    /*@ assert map3: lens[3] == 16 && starts[3] == 8; */
+    /*@ assert map4: lens[4] == 8 && starts[4] == 16; */
+    /*@ assert map5: lens[5] == 4 && starts[5] == 32; */
+    /*@ assert map6: lens[6] == 2 && starts[6] == 64; */
+    /*@ loop invariant main_li: li == -1 || (0 <= li && li <= 6);
+        loop invariant main_canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns li, len, a[0..255];
+        loop variant li + 1;
+    */
     for (li = 6; li >= 0; li--) {
         int B, bb, j;
         len = lens[li];
         B = 128 / len;
+        /*@ assert pb3: B * (2 * len) == 256; */
+        /*@ loop invariant bb_range: 0 <= bb <= B;
+            loop invariant bb_prod: bb == B || (bb + 1) * (2 * len) <= 256;
+            loop invariant bb_sum: bb == B || 2 * (bb * len) + 2 * len <= 256;
+            loop invariant bb_case: (li == 6 && len == 2 && B == 64 && starts[6] == 64)
+                     || (li == 5 && len == 4 && B == 32 && starts[5] == 32)
+                     || (li == 4 && len == 8 && B == 16 && starts[4] == 16)
+                     || (li == 3 && len == 16 && B == 8 && starts[3] == 8)
+                     || (li == 2 && len == 32 && B == 4 && starts[2] == 4)
+                     || (li == 1 && len == 64 && B == 2 && starts[1] == 2)
+                     || (li == 0 && len == 128 && B == 1 && starts[0] == 1);
+            loop invariant bb_canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+            loop assigns bb, j, a[0..255];
+            loop variant B - bb;
+        */
         for (bb = 0; bb < B; bb++) {
             int zi = RMDQ_ZINVW[starts[li] + bb];
             int jj;
+            /*@ loop invariant jj_range: 0 <= jj <= len;
+                loop invariant jj_j: jj == 0 || (bb * 2 * len <= j && j <= bb * 2 * len + len);
+                loop invariant jj_canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+                loop assigns jj, j, a[0..255];
+                loop variant len - jj;
+            */
             for (jj = 0; jj < len; jj++) {
                 j = bb * 2 * len + jj;
+                /*@ assert jb1: 0 <= j; */
+                /*@ assert jb2: j + len <= 256; */
+                /*@ assert jb3a: 2 * (bb * len) + 2 * len <= 256; */
+                /*@ assert jb3: j + len <= 255; */
+                /*@ assert jb4: \valid(a + j); */
+                /*@ assert jb5: \valid(a + (j + len)); */
                 {
                     int u = a[j], v = a[j + len];
+                    /*@ assert ub: 0 <= u && u <= 3328; */
+                    /*@ assert vb: 0 <= v && v <= 3328; */
                     int s = u + v;
                     int d = u - v;
                     if (s >= Q) s -= Q;
@@ -81,8 +206,14 @@ void rmdq_ntt_inv(int *a) {
                     a[j + len] = barrett_u32((unsigned long)d * (unsigned long)zi);
                 }
             }
+            /*@ assert bce: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q; */
         }
     }
+    /*@ loop invariant burn_range: 0 <= k <= 256;
+        loop invariant burn_canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns k, a[0..255];
+        loop variant 256 - k;
+    */
     for (k = 0; k < 256; k++)
         a[k] = barrett_u32((unsigned long)a[k] * (unsigned long)RMDQ_NINV128);
 }
@@ -155,78 +286,256 @@ static int add_q_masked(int x) {
     return x;
 }
 
+/* 4x butterfly block: schedule-identical to the unrolled loop it replaces;
+ * extracted so the canonicality-preservation proof closes in a small context. */
+/*@ requires \valid(a + (0 .. 255));
+    requires 0 <= j && j + len + 3 <= 255;
+    requires 0 <= zeta < Q;
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    assigns a[j], a[j + 1], a[j + 2], a[j + 3],
+            a[j + len], a[j + len + 1], a[j + len + 2], a[j + len + 3];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+*/
+static void ntt_fwd_ct4(int *a, int j, int len, int zeta) {
+    int t0 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len]);
+    int t1 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 1]);
+    int t2 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 2]);
+    int t3 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 3]);
+    a[j + len] = add_q_masked(a[j] - t0);
+    a[j] = sub_q_masked(a[j] + t0);
+    /*@ assert q1: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q; */
+    a[j + len + 1] = add_q_masked(a[j + 1] - t1);
+    a[j + 1] = sub_q_masked(a[j + 1] + t1);
+    /*@ assert q2: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q; */
+    a[j + len + 2] = add_q_masked(a[j + 2] - t2);
+    a[j + 2] = sub_q_masked(a[j + 2] + t2);
+    /*@ assert q3: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q; */
+    a[j + len + 3] = add_q_masked(a[j + 3] - t3);
+    a[j + 3] = sub_q_masked(a[j + 3] + t3);
+}
+
+/*@ requires \valid(a + (0 .. 255));
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    assigns a[0..255];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+*/
 void rmdq_ntt_fwd_ct(int *a) {
     int len, start, j, k = 1;
+    /*@ loop invariant 1 == len || 2 == len || 4 == len || 8 == len
+                     || 16 == len || 32 == len || 64 == len || 128 == len;
+        loop invariant k == 128 / len;
+        loop invariant \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns len, start, j, k, a[0..255];
+        loop variant len;
+    */
     for (len = 128; len >= 2; len >>= 1) {
+        /*@ loop invariant 0 <= start <= 255 + 2 * len;
+            loop invariant start % (2 * len) == 0;
+            loop invariant k == 128 / len + start / (2 * len);
+            loop invariant \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+            loop assigns start, j, k, a[0..255];
+            loop variant 256 - start;
+        */
         for (start = 0; start < 256; start += 2 * len) {
+            /*@ assert cs1: start + 2 * len <= 256; */
+            /*@ assert cs2: k <= 127; */
             int zeta = RMDQ_FWT[k++];
             int jend = start + len - 3;
             /* 4x unroll: independent butterflies, ILP-friendly, same schedule */
+            /*@ loop invariant uj1: start <= j && j <= start + len;
+                loop invariant uj2: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+                loop assigns j, a[0..255];
+                loop variant jend - j;
+            */
             for (j = start; j < jend; j += 4) {
-                int t0 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len]);
-                int t1 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 1]);
-                int t2 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 2]);
-                int t3 = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len + 3]);
-                a[j + len] = add_q_masked(a[j] - t0);
-                a[j] = sub_q_masked(a[j] + t0);
-                a[j + len + 1] = add_q_masked(a[j + 1] - t1);
-                a[j + 1] = sub_q_masked(a[j + 1] + t1);
-                a[j + len + 2] = add_q_masked(a[j + 2] - t2);
-                a[j + 2] = sub_q_masked(a[j + 2] + t2);
-                a[j + len + 3] = add_q_masked(a[j + 3] - t3);
-                a[j + 3] = sub_q_masked(a[j + 3] + t3);
+                /*@ assert uj3: j + len + 3 <= 255; */
+                /*@ assert zr: 0 <= zeta && zeta < Q; */
+                ntt_fwd_ct4(a, j, len, zeta);
             }
+            /*@ loop invariant cj1: start <= j && j <= start + len;
+                loop invariant cj2: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+                loop assigns j, a[0..255];
+                loop variant start + len - j;
+            */
             for (; j < start + len; j++) {
+                /*@ assert cj3: j + len <= 255; */
                 int t = barrett_u32((unsigned long)zeta * (unsigned long)a[j + len]);
                 a[j + len] = add_q_masked(a[j] - t);
                 a[j] = sub_q_masked(a[j] + t);
             }
+            /*@ assert ck: k == 128 / len + (start + 2 * len) / (2 * len); */
         }
+        /*@ assert cd: start == 256; */
+        /*@ assert ce: k == 128 / len + 256 / (2 * len); */
     }
 }
 
+/* 4x inverse butterfly block: schedule-identical to the unrolled loop it
+ * replaces; extracted so the canonicality-preservation proof closes in a
+ * small context. */
+/*@ requires \valid(a + (0 .. 255));
+    requires 0 <= j && j + len + 3 <= 255;
+    requires 0 <= zi < Q;
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    assigns a[j], a[j + 1], a[j + 2], a[j + 3],
+            a[j + len], a[j + len + 1], a[j + len + 2], a[j + len + 3];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+*/
+static void ntt_inv_ct4(int *a, int j, int len, int zi) {
+    int u0 = a[j], v0 = a[j + len];
+    int u1 = a[j + 1], v1 = a[j + len + 1];
+    int u2 = a[j + 2], v2 = a[j + len + 2];
+    int u3 = a[j + 3], v3 = a[j + len + 3];
+    int s0 = sub_q_masked(u0 + v0), d0 = add_q_masked(u0 - v0);
+    int s1 = sub_q_masked(u1 + v1), d1 = add_q_masked(u1 - v1);
+    int s2 = sub_q_masked(u2 + v2), d2 = add_q_masked(u2 - v2);
+    int s3 = sub_q_masked(u3 + v3), d3 = add_q_masked(u3 - v3);
+    /*@ assert dq: 0 <= d0 && d0 < Q && 0 <= d1 && d1 < Q && 0 <= d2 && d2 < Q
+                && 0 <= d3 && d3 < Q && 0 <= s0 && s0 < Q && 0 <= s1 && s1 < Q
+                && 0 <= s2 && s2 < Q && 0 <= s3 && s3 < Q; */
+    /*@ assert dr: d0 <= 3328 && d1 <= 3328 && d2 <= 3328 && d3 <= 3328; */
+    /*@ assert pg: (unsigned long)d0 * (unsigned long)zi <= 11082241
+                && (unsigned long)d1 * (unsigned long)zi <= 11082241
+                && (unsigned long)d2 * (unsigned long)zi <= 11082241
+                && (unsigned long)d3 * (unsigned long)zi <= 11082241; */
+    a[j] = s0;
+    a[j + len] = barrett_u32((unsigned long)d0 * (unsigned long)zi);
+    /*@ assert q1: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q; */
+    a[j + 1] = s1;
+    a[j + len + 1] = barrett_u32((unsigned long)d1 * (unsigned long)zi);
+    /*@ assert q2: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q; */
+    a[j + 2] = s2;
+    a[j + len + 2] = barrett_u32((unsigned long)d2 * (unsigned long)zi);
+    /*@ assert q3: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q; */
+    a[j + 3] = s3;
+    a[j + len + 3] = barrett_u32((unsigned long)d3 * (unsigned long)zi);
+}
+
+/*@ requires \valid(a + (0 .. 255));
+    requires \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+    assigns a[0..255];
+    ensures \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+*/
 void rmdq_ntt_inv_ct(int *a) {
     int lens[7], starts[7], li = 0;
     int len, L = 128;
     int k = 1;
+    /* The loop states are enumerated exactly (7 deterministic iterations),
+       so every obligation is a concrete-arithmetic case split. */
+    /*@ loop invariant state: (li == 0 && L == 128 && k == 1)
+                     || (li == 1 && L == 64 && k == 2
+                         && lens[0] == 128 && starts[0] == 1)
+                     || (li == 2 && L == 32 && k == 4
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2)
+                     || (li == 3 && L == 16 && k == 8
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4)
+                     || (li == 4 && L == 8 && k == 16
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8)
+                     || (li == 5 && L == 4 && k == 32
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8
+                         && lens[4] == 8 && starts[4] == 16)
+                     || (li == 6 && L == 2 && k == 64
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8
+                         && lens[4] == 8 && starts[4] == 16
+                         && lens[5] == 4 && starts[5] == 32)
+                     || (li == 7 && L == 1 && k == 128
+                         && lens[0] == 128 && starts[0] == 1
+                         && lens[1] == 64 && starts[1] == 2
+                         && lens[2] == 32 && starts[2] == 4
+                         && lens[3] == 16 && starts[3] == 8
+                         && lens[4] == 8 && starts[4] == 16
+                         && lens[5] == 4 && starts[5] == 32
+                         && lens[6] == 2 && starts[6] == 64);
+        loop invariant canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns li, L, k, lens[0..6], starts[0..6];
+        loop variant 8 - li;
+    */
     while (L >= 2) { lens[li] = L; starts[li] = k; k += 128 / L; L >>= 1; li++; }
+    /*@ assert map0: lens[0] == 128 && starts[0] == 1; */
+    /*@ assert map1: lens[1] == 64 && starts[1] == 2; */
+    /*@ assert map2: lens[2] == 32 && starts[2] == 4; */
+    /*@ assert map3: lens[3] == 16 && starts[3] == 8; */
+    /*@ assert map4: lens[4] == 8 && starts[4] == 16; */
+    /*@ assert map5: lens[5] == 4 && starts[5] == 32; */
+    /*@ assert map6: lens[6] == 2 && starts[6] == 64; */
+    /*@ loop invariant main_li: li == -1 || (0 <= li && li <= 6);
+        loop invariant main_canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns li, len, a[0..255];
+        loop variant li + 1;
+    */
     for (li = 6; li >= 0; li--) {
         int B, bb, j;
         len = lens[li];
         B = 128 / len;
+        /*@ assert pb3: B * (2 * len) == 256; */
+        /*@ loop invariant bb_range: 0 <= bb <= B;
+            loop invariant bb_prod: bb == B || (bb + 1) * (2 * len) <= 256;
+            loop invariant bb_sum: bb == B || 2 * (bb * len) + 2 * len <= 256;
+            loop invariant bb_case: (li == 6 && len == 2 && B == 64 && starts[6] == 64)
+                     || (li == 5 && len == 4 && B == 32 && starts[5] == 32)
+                     || (li == 4 && len == 8 && B == 16 && starts[4] == 16)
+                     || (li == 3 && len == 16 && B == 8 && starts[3] == 8)
+                     || (li == 2 && len == 32 && B == 4 && starts[2] == 4)
+                     || (li == 1 && len == 64 && B == 2 && starts[1] == 2)
+                     || (li == 0 && len == 128 && B == 1 && starts[0] == 1);
+            loop invariant bb_canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+            loop assigns bb, j, a[0..255];
+            loop variant B - bb;
+        */
         for (bb = 0; bb < B; bb++) {
             int zi = RMDQ_ZINVW[starts[li] + bb];
             int base = bb * 2 * len, bend = base + len - 3;
+            /*@ assert jb3a: 2 * (bb * len) + 2 * len <= 256; */
             /* 4x unroll: same schedule, ILP-friendly */
+            /*@ loop invariant uj1: base <= j && j <= base + len;
+                loop invariant uj2: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+                loop assigns j, a[0..255];
+                loop variant base + len - j;
+            */
             for (j = base; j < bend; j += 4) {
-                int u0 = a[j], v0 = a[j + len];
-                int u1 = a[j + 1], v1 = a[j + len + 1];
-                int u2 = a[j + 2], v2 = a[j + len + 2];
-                int u3 = a[j + 3], v3 = a[j + len + 3];
-                int s0 = sub_q_masked(u0 + v0), d0 = add_q_masked(u0 - v0);
-                int s1 = sub_q_masked(u1 + v1), d1 = add_q_masked(u1 - v1);
-                int s2 = sub_q_masked(u2 + v2), d2 = add_q_masked(u2 - v2);
-                int s3 = sub_q_masked(u3 + v3), d3 = add_q_masked(u3 - v3);
-                a[j] = s0;
-                a[j + len] = barrett_u32((unsigned long)d0 * (unsigned long)zi);
-                a[j + 1] = s1;
-                a[j + len + 1] = barrett_u32((unsigned long)d1 * (unsigned long)zi);
-                a[j + 2] = s2;
-                a[j + len + 2] = barrett_u32((unsigned long)d2 * (unsigned long)zi);
-                a[j + 3] = s3;
-                a[j + len + 3] = barrett_u32((unsigned long)d3 * (unsigned long)zi);
+                /*@ assert uj3: j + len + 3 <= 255; */
+                /*@ assert zr: 0 <= zi && zi < Q; */
+                ntt_inv_ct4(a, j, len, zi);
             }
+            /*@ assert bpe: bb + 1 == B || (bb + 2) * (2 * len) <= 256; */
+            /*@ loop invariant cj1: base <= j && j <= base + len;
+                loop invariant cj2: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+                loop assigns j, a[0..255];
+                loop variant base + len - j;
+            */
             for (; j < base + len; j++) {
-                int u = a[j], v = a[j + len];
-                int s = u + v;
-                int d = u - v;
-                s = sub_q_masked(s);
-                d = add_q_masked(d);
-                a[j] = s;
-                a[j + len] = barrett_u32((unsigned long)d * (unsigned long)zi);
+                /*@ assert cj3: j + len <= 255; */
+                {
+                    int u = a[j], v = a[j + len];
+                    /*@ assert ub: 0 <= u && u <= 3328; */
+                    /*@ assert vb: 0 <= v && v <= 3328; */
+                    int s = u + v;
+                    int d = u - v;
+                    s = sub_q_masked(s);
+                    d = add_q_masked(d);
+                    a[j] = s;
+                    a[j + len] = barrett_u32((unsigned long)d * (unsigned long)zi);
+                }
             }
         }
     }
+    /*@ loop invariant burn_range: 0 <= k <= 256;
+        loop invariant burn_canon: \forall integer i; 0 <= i < 256 ==> 0 <= a[i] < Q;
+        loop assigns k, a[0..255];
+        loop variant 256 - k;
+    */
     for (k = 0; k < 256; k++)
         a[k] = barrett_u32((unsigned long)a[k] * (unsigned long)RMDQ_NINV128);
 }

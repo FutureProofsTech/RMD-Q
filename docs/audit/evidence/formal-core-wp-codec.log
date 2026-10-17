@@ -9,28 +9,93 @@
 [rte:annot] annotating function rmdq_decompress
 [wp] Computing [100 goals...]
 [wp] 139 goals scheduled
-[wp] [Timeout] typed_rmdq_pack_assert_rte_mem_access_2 (Qed 27ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow_6 (Qed 26ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow_3 (Qed 13ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow (Qed 13ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_unpack_assert_rte_signed_overflow (Qed 4ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_pack_loop_assigns_2_part4 (Qed 31ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_pack_assert_rte_signed_overflow_9 (Qed 14ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_unpack_assert_rte_signed_overflow_4 (Qed 26ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_unpack_assert_rte_mem_access (Qed 21ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_unpack_assert_rte_signed_overflow_3 (Qed 22ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_compress_loop_invariant_2_preserved (Qed 71ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_compress_assert_rte_division_by_zero_3 (Qed 67ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_compress_assert_rte_signed_overflow_6 (Qed 59ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_compress_assert_rte_signed_overflow_4 (Qed 49ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_compress_assert_rte_signed_overflow_8 (Qed 64ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_decompress_loop_invariant_2_preserved (Qed 36ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_decompress_assert_rte_signed_overflow_4 (Qed 18ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_decompress_assert_rte_signed_overflow_6 (Qed 21ms) (Alt-Ergo)
-[wp] [Timeout] typed_rmdq_decompress_assert_rte_signed_overflow_7 (Qed 22ms) (Alt-Ergo)
-[wp] Proved goals:  128 / 147
+[wp] Proved goals:  147 / 147
   Terminating:       4
   Unreachable:       4
-  Qed:              75 (4ms-13ms-102ms)
-  Alt-Ergo 2.4.3:   45 (13ms-143ms-2.6s)
-  Timeout:          19
+  Qed:              75 (4ms-8ms-41ms)
+  Alt-Ergo 2.4.3:   45 (9ms-41ms-188ms)
+  Z3 5.1.0:         19 (20ms-765ms-10.9s)
+[wp] rmdq.c:277: Warning: 
+  Memory model hypotheses for function 'rmdq_pack':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           coeffs + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. (n * bits + 7) / 8 - 1), &(RMDQ_FWT[0]) + (..),
+           &(RMDQ_ZP[0]) + (..), &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  int rmdq_pack(int const *coeffs, int n, int bits, unsigned char *out);
+[wp] rmdq.c:311: Warning: 
+  Memory model hypotheses for function 'rmdq_unpack':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           coeffs + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           coeffs + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           in + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  int rmdq_unpack(unsigned char const *in, int n, int bits, int *coeffs);
+[wp] rmdq.c:426: Warning: 
+  Memory model hypotheses for function 'rmdq_compress':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           poly + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_compress(int const *poly, int n, int d, int q, int *out);
+[wp] rmdq.c:450: Warning: 
+  Memory model hypotheses for function 'rmdq_decompress':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           comp + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void rmdq_decompress(int const *comp, int n, int d, int q, int *out);

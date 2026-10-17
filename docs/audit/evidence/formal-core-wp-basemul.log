@@ -1,0 +1,78 @@
+[kernel] Parsing /home/workstation/Documents/try/docs/audit/wp_basemul.c (with preprocessing)
+[kernel] Parsing ntt.c (with preprocessing)
+[kernel] ntt.c:51: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_fwd at ntt.c:51-93 in favor of that at ntt.c:51-93
+[kernel] ntt.c:100: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_inv at ntt.c:100-219 in favor of that at ntt.c:100-219
+[kernel] ntt.c:221: Warning: 
+  dropping duplicate def'n of func rmdq_poly_mul_ntt at ntt.c:221-258 in favor of that at ntt.c:221-258
+[kernel] ntt.c:322: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_fwd_ct at ntt.c:322-371 in favor of that at ntt.c:322-371
+[kernel] ntt.c:419: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_inv_ct at ntt.c:419-541 in favor of that at ntt.c:419-541
+[kernel] ntt.c:543: Warning: 
+  dropping duplicate def'n of func rmdq_poly_mul_ntt_ct at ntt.c:543-568 in favor of that at ntt.c:543-568
+[kernel] ntt.c:572: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt_ct at ntt.c:572-644 in favor of that at ntt.c:572-644
+[kernel] ntt.c:648: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt at ntt.c:648-700 in favor of that at ntt.c:648-700
+[kernel] ntt.c:702: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_batch_fwd at ntt.c:702-706 in favor of that at ntt.c:702-706
+[kernel] ntt.c:710: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ahat at ntt.c:710-749 in favor of that at ntt.c:710-749
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function basemul_pair_scalar
+[rte:annot] annotating function basemul_pair_ct
+[rte:annot] annotating function accumulate_step
+[wp] 74 goals scheduled
+[wp] Proved goals:   76 / 76
+  Terminating:       1
+  Unreachable:       1
+  Qed:              40 (0.74ms-7ms-67ms)
+  Alt-Ergo 2.4.3:   27 (6ms-22ms-177ms)
+  Z3 5.1.0:          7 (9ms-20ms-47ms)
+[wp] /home/workstation/Documents/try/docs/audit/wp_basemul.c:42: Warning: 
+  Memory model hypotheses for function 'basemul_pair_scalar':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..), {r0, r1}
+           );
+       requires
+         \separated(
+           r0, &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           r1, &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void basemul_pair_scalar(int a0, int a1, int b0, int b1, int z, int *r0,
+                           int *r1);
+[wp] /home/workstation/Documents/try/docs/audit/wp_basemul.c:67: Warning: 
+  Memory model hypotheses for function 'basemul_pair_ct':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..), {r0, r1}
+           );
+       requires
+         \separated(
+           r0, &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           r1, &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  void basemul_pair_ct(int a0, int a1, int b0, int b1, int z, int *r0, int *r1);
