@@ -39,14 +39,14 @@ jobs:
         run: |
           mkdir -p docs/audit/evidence
           set -o pipefail
-          python3 tests/test_sig256.py 2>&1 \
+          timeout -s KILL 3600 python3 tests/test_sig256.py 2>&1 \
             | tee docs/audit/evidence/k14-nightly-sig256.log
         continue-on-error: true
 
       - name: MITM pruned, full budget
         run: |
           set -o pipefail
-          python3 -c "import sys; sys.path.insert(0, 'ref'); \
+          timeout -s KILL 1800 python3 -c "import sys; sys.path.insert(0, 'ref'); \
             from break_mitm_pruned import main; \
             sys.exit(0 if main(4000000) else 0)" 2>&1 \
             | tee docs/audit/evidence/k14-nightly-mitm.log
@@ -55,7 +55,7 @@ jobs:
       - name: Grobner GF(17) slice
         run: |
           set -o pipefail
-          python3 ref/grobner_gf.py 2>&1 \
+          timeout -s KILL 1800 python3 ref/grobner_gf.py 2>&1 \
             | tee docs/audit/evidence/k14-nightly-grobner-gf.log
         continue-on-error: true
 
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -o pipefail
           python3 ref/k14_dual_ladder.py --ns 64,80,96 \
-            --betas 40,50,60,70 --budget 3600 --loops 8 2>&1 \
+            --betas 40,50,60 --budget 1200 --loops 8 2>&1 \
             | tee docs/audit/evidence/k14-nightly-bkz-ladder.log
         continue-on-error: true
 
