@@ -19,17 +19,20 @@ pack/unpack + canonicality checks); the K8 AVX2 kernels are host-only
 vs the Keccak core (`fips202.o` was 1620 B); evidence
 `docs/audit/evidence/k5-m4-size.log`.
 
-Stack frames: primitives ≤ 56 B; matrix-vector ≈ 1100 B locals. No malloc,
-no float, strict C90 throughout (the Keccak `uint64_t` exception retired
+Stack frames (`-fstack-usage`, 2026-10-18): streaming path ≤ 64 B
+(`poly_mul_stream` 28 B, `mat_vec_stream` 56 B, NTT fwd 64 B / inv 112 B);
+BLAKE3 ≤ 312 B, ChaCha20 248 B; NTT matrix-vector ≤ 1104 B; batch
+schoolbook `poly_mul` 2096 B (2048 B local accumulator). No malloc, no
+float, strict C90 throughout (the Keccak `uint64_t` exception retired
 with K5).
 
 ## The 24 KB honesty note
 
 `ntt.o` bss was 60 KB of per-function statics — dieted to one 24 KB shared
 workspace (single-threaded). Still too fat for small MCUs: the streaming
-schoolbook path (O(1) extra stack, 37–38× smaller frames) is the embedded
-story until buffers become caller-provided. Both backends coexist with
-automatic fallback.
+path (`poly_mul_stream` 28 B / `mat_vec_stream` 56 B frames, no 24 KB
+static) is the embedded story until buffers become caller-provided. Both
+backends coexist with automatic fallback.
 
 ## Execution evidence status
 

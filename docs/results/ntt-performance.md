@@ -116,11 +116,13 @@ PROD-256 k=2 KEM ≈ 1.36M cycles (~8.1 ms @168 MHz); k=3 ≈ 2.98M
 assumptions documented in-file (45c/mod64, BLAKE3 8c/B, ChaCha20 4c/B);
 M4 execution evidence is static only (no hardware on site).
 
-## Stack (M4 target, `-fstack-usage`)
+## Stack (M4 target, `-fstack-usage`, 2026-10-18)
 
-Primitive frames ≤ 56 B; matrix-vector ~1100 B (locals); NTT scratch 24 KB
-shared static (was 60 KB per-function statics). Streaming schoolbook path
-kept for tiny RAM. See [embedded](embedded.md).
+Streaming path ≤ 64 B (`poly_mul_stream` 28 B, `mat_vec_stream` 56 B, NTT
+fwd 64 B / inv 112 B); BLAKE3 ≤ 312 B, ChaCha20 248 B; NTT matrix-vector
+≤ 1104 B; batch schoolbook `poly_mul` 2096 B (2 KB local accumulator —
+streaming variant is the embedded path); NTT scratch 24 KB shared static
+(was 60 KB per-function statics). See [embedded](embedded.md).
 
 ## Correctness proof status (arithmetic only)
 

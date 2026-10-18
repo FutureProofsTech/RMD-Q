@@ -90,9 +90,11 @@
    evidence k5-m4-size.log: rmdq 2540B (K8 +672B portable fast codecs;
    the K8 AVX2 kernels are host-only `#ifdef`) + blake3 1588B + chacha20
    436B + ntt 4904B raw text = 9468B core objects; linked deployment
-   footprint 7456B via `make m4-footprint`, gc-sections (K5 was 6784B,
-   +404B vs the Keccak suite fips202 1620B); v0.1 was 7382B; frames
-   ≤56B). fpylll installed: BKZ-constant
+    footprint 7456B via `make m4-footprint`, gc-sections (K5 was 6784B,
+    +404B vs the Keccak suite fips202 1620B); v0.1 was 7382B; frames
+    ≤56B as measured then — current re-measure (2026-10-18): BLAKE3
+    ≤312B, streaming ≤64B, NTT mat-vec ≤1104B, batch schoolbook 2096B
+    (`docs/results/embedded.md`)). fpylll installed: BKZ-constant
    cross-check agrees 0.3% at β=20/25/35 (β=45 dim-200 exceeds patience;
    trend flat, documented).
    NOTE: ntt.o bss dieted to 24KB shared workspace (was 60KB per-function
