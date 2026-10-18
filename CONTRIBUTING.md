@@ -61,3 +61,22 @@ through private disclosure first — see `SECURITY.md`.
   round that lands a fully verified stage is named as such).
 - `run_all.sh` must be green before a PR is considered ready; include the
   final `ALL_OK` line in the PR description.
+
+## Releasing
+
+1. All CI jobs (`verify`, `clang`, `sanitize`, `papers`,
+   `portable-32bit`) must be green **on the exact commit to release**.
+   Never tag ahead of a green run: v0.3.1 was tagged before its workflow
+   existed and needed two fix rounds (K11.6/K11.7) afterward.
+2. Update `CHANGELOG.md`; if numbers moved, update `README.md` and the
+   affected papers, and rebuild the PDFs (`pdflatex` twice in `paper/`).
+3. Bump the version in `CITATION.cff` (and `.zenodo.json` before the
+   first published Zenodo record).
+4. `git tag -a vX.Y.Z -m "..."` on the verified commit, then push the tag.
+5. Create the GitHub release; attach the three paper PDFs and the KAT
+   bundle zip, and record their SHA-256 sums.
+6. Zenodo mints the DOI from the tag once the repository integration is
+   enabled (owner action); then wire the DOI into `CITATION.cff` and
+   `README.md`.
+7. Post the paper revision to ePrint per the checklist in
+   `docs/13-submission.md`.

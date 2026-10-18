@@ -241,7 +241,7 @@ void rmdq_mq_eval(const int *triples, const int *eq_off, const int *eq_len,
             int vi = triples[(eq_off[e] + j) * 3 + 1];
             int vj = triples[(eq_off[e] + j) * 3 + 2];
             if (vj == -1) acc += (long)c * s_flat[vi];
-            else acc += (long)c * s_flat[vi] * s_flat[vj];
+            else acc += (long)(((long)c * s_flat[vi]) % q) * s_flat[vj];
         }
         out[e] = (int)(acc % q);
     }

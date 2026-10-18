@@ -148,6 +148,22 @@ corner removed.
   `barrett8` path is gone. `timing-smoke` 0 sign-jumps on all kernels,
   all `ct-test` KATs byte-exact.
 
+### API-level probe (K12, `make api-ct-smoke`)
+
+`c/api_ct.c` runs three interleaved Welch t-tests over the frozen API
+(k=2, sparse, comp=1; rdtsc+lfence, warmup, N pairs/class):
+
+- keygen: seedS all-0x00 vs all-0xFF — local N=20,000: t = 0.11
+- encaps: message all-0x00 vs all-0xFF — t = -2.01
+- decaps: valid ct vs ct[0]^=1 (implicit reject) — t = 3.80
+
+N=20,000 runs inside `run_all.sh`; the CI `clang` job runs N=100,000.
+The gate is a gross-leakage tripwire only: it fails when any |t| > 50
+(above dudect's |t| > 10 "suspicious" line, to absorb loaded CI hosts).
+A pass means "no signal visible from the API at this sample size" — it
+is detection, never a proof, and changes no claim above. `-m32` AVX2=0
+builds report the same shape.
+
 ## Costs
 
 CT penalty 1.07–1.12× at n=256 (fresh `./c/bench`, 2026-10-18). The CT-NTT
@@ -158,3 +174,5 @@ table killed its `pow()` calls.
 
 Formal object-level proof (HOL-Light style), power/EM/fault analysis,
 `>>31` shift semantics portability note, single-thread-only statics.
+32-bit widths are runtime-exercised by the `portable-32bit` CI job
+(x86-32); ARM32/M4 remains compile-and-size only.

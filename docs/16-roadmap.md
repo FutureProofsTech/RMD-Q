@@ -1,0 +1,109 @@
+# 16 — Roadmap to v0.4
+
+Status: 2026-10-18, from `v0.3.1` (`486e6ab` + K11.6–K11.8). Owner-approved
+execution order: **Track 2 → Track 4 → Track 1 → Track 3 → Track 5**, with
+signature direction fixed as the **large-q redesign toward production**.
+
+This document is the working plan for everything after the v0.3.1 release.
+It records what each track changes, its exit criteria, and the standing
+process rules. Claims admitted into `README.md` are only the measured,
+verified subset of what lands here.
+
+## Track 2 — Assurance hardening (K12) — landed locally, CI verification pending
+
+Goal: make the verification perimeter self-checking in CI, on every push,
+beyond the single `verify` job.
+
+Landed (awaiting green CI on `main`):
+
+- CI jobs (all gating): `clang` (second compiler + large-N API probe),
+  `sanitize` (ASan/UBSan + valgrind), `papers` (all three documents build
+  from source), `portable-32bit` (`-m32`, portable C path); workflow-level
+  `concurrency` guard.
+- `c/Makefile`: `AVX2=0` override knob for portable builds.
+- `c/api_ct.c` + `make api-ct-smoke`: API-level dudect-lite Welch t-tests
+  (keygen seed classes; encaps message classes; decaps valid vs tampered).
+  Smoke N=20,000 in `run_all.sh`; N=100,000 in the `clang` job.
+  Gross-leakage tripwire only (|t| > 50), never a proof.
+- `CONTRIBUTING.md` `Releasing` section: tag only after a green run on
+  the exact commit (the K11.7 lesson).
+- CT scope language updated: `docs/results/constant-time.md` (API-probe
+  section), `docs/04-ct-audit.md`, README verification table.
+
+Findings (caught by the first 32-bit battery, all fixed; value-identical
+on LP64, byte-exact KATs on both widths):
+
+- `barrett_u32` multiplied in 32-bit `unsigned long` — silent overflow on
+  x86-32 and ARM/M4; replaced with an exact split multiply on 32-bit
+  widths (single multiply retained under LP64).
+- Cubic `a1*b1*z` products overflowed 32-bit `long` in the branching NTT
+  twins (`rmdq_poly_mul_ntt`, `rmdq_mat_vec_mul_ntt`,
+  `rmdq_mat_vec_mul_ahat`) and in `rmdq_mq_eval`; the signature `h`
+  product had the same shape — each now reduces mod q before the
+  widening multiply.
+- The ARM32/M4 target shares the 32-bit width: the old compile-only
+  `m4-check` could not have caught any of these. Footprint numbers stand;
+  functional coverage now exists through the `-m32` job (x86-32 runtime;
+  ARM32 remains compile-and-size).
+- `c/barrett_test.c` now exhaustively checks the shipped static
+  `barrett_u32` (previously a copy) and runs under `make test`.
+
+Exit: all four new jobs green on `main`; `run_all.sh` still `ALL_OK`
+locally — checked 2026-10-18: 64-bit `ALL_OK` + full 32-bit battery green.
+
+## Track 4 — Release & archival polish (v0.3.2)
+
+- Tag `v0.3.2` only after CI is green on the exact commit (process fixed;
+  v0.3.1 was tagged before its workflow existed).
+- Release assets: the three paper PDFs, KAT bundle zip, `SHA256SUMS`.
+- Zenodo: user enables the repository integration, then the DOI is wired
+  into `CITATION.cff` and `README.md` (`.zenodo.json` is already in tree).
+- Extend `docs/13-submission.md` with the ePrint posting checklist.
+
+## Track 1 — Signature v4: large-q redesign (K13+, toward production)
+
+Direction (user decision, 2026-10-18): **large-q redesign toward
+production**, not further patching of the q = 3329 mask.
+
+- Large-q ring with fixed-point (RNS-style) arithmetic + bounded
+  two-sided masking; q ≳ 80,000 (k=2) to ≳ 246,000 (k=4) for the
+  PROBabDilithium-style bounds (`paper/sec-analysis.tex`).
+- Scalar 32-bit implementation first — the 16-bit Montgomery path is
+  invalid once q > 2^15; AVX2 stays behind the existing dispatch, later.
+- Signing remains variable-time by design (rejection sampling, as
+  ML-DSA); verification is constant-time. Both documented, neither
+  claimed otherwise.
+- Size expectation: dual opening (z_lat + z_mq) puts v4 at roughly
+  1.5–2× ML-DSA signatures; the "smaller than ML-DSA" README claim is
+  revised when v4 lands (README, whitepaper, `sec-compare.tex`).
+- Checkpoint: `docs/17-sig-v4-design.md` (bounds, ring, encodings,
+  masking schedule) reviewed by the user **before** any C port.
+- Affected-artifacts checklist: `docs/audit/P0-signature-forgery.md`
+  (line 135 onward). Shipped only in a v0.4 release.
+
+## Track 3 — Cryptanalysis campaigns (K14)
+
+- Planted-MQ distinguishability at n=32 and n=64 (extends the n=16
+  toy to regimes with meaningful lattice hardness).
+- fpylll BKZ ladder at dim 128/160/192 with recorded β schedules and
+  wall budgets.
+- Nightly scheduled CI for full-budget runs (`test_sig256`,
+  `mitm_pruned`, `grobner_gf`), logs attached as artifacts. These stay
+  out of the push gate — budgets are hours, not minutes.
+
+## Track 5 — Performance levers (K15, only after tracks above)
+
+- BLAKE3 XOF tail batching (≈17% of `expand_A` remains serial).
+- ChaCha20 blocks8 lane scheduling.
+- Sparse-sampler tiling; `pack16`/`expand16` fold passes.
+- Every change byte-exact gated and measured interleaved A/B against the
+  K11 evidence before adoption; no speculative micro-optimizations.
+
+## Standing process rules
+
+- Claims are measured; README presents the current frozen state; known
+  problems live in `docs/` (P0 files, open items), never softened.
+- Tag after green only, on the exact commit; pre-release checklist lives
+  in `CONTRIBUTING.md`.
+- Pushes use a PAT supplied at runtime through the environment — never
+  written into `.git/config` or credential stores; rotate after use.

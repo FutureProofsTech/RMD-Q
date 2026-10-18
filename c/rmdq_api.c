@@ -820,7 +820,9 @@ int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
             for (j = 0; j < m; j++) {
                 int c = Ptri[(i * m + j) * 3], vi = Ptri[(i * m + j) * 3 + 1];
                 int vj = Ptri[(i * m + j) * 3 + 2];
-                acc += (unsigned long)c * ((unsigned long)y[vi] * (unsigned long)s[vj] + (unsigned long)y[vj] * (unsigned long)s[vi]);
+                acc += (unsigned long)c *
+                       (((unsigned long)y[vi] * (unsigned long)s[vj] % Q)
+                        + ((unsigned long)y[vj] * (unsigned long)s[vi] % Q));
             }
             h[i] = (int)(acc % Q);
         }

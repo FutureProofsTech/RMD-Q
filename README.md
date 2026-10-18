@@ -191,7 +191,7 @@ interleaved runs; evidence
 | Specification | repo spec + paper / whitepaper / yellowpaper | FIPS 203 / 204 / 205 / 206 |
 | Independent review | invited (milestone M6); **none to date** | years of hostile public review |
 | Formal assurance | proof sketches with explicit gap tables; CBMC on the core | formal analyses + long study (varies by standard) |
-| Implementations | one codebase (C + independent Python), CT by default, M4 + AVX2 | large certified-implementation ecosystem (ACVP/CMVP) |
+| Implementations | one codebase (C + independent Python), CT by default; M4 footprint + AVX2 + 32-bit portable CI | large certified-implementation ecosystem (ACVP/CMVP) |
 | Deployment posture | research prototype; no category claimed | standardized; deployable |
 
 A five-bit in-model lead is insignificant until independent parties fail to
@@ -229,6 +229,7 @@ Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
 | ASan + UBSan / valgrind | clean, exit-code checked |
 | libFuzzer 262k + atheris 177M / hypothesis | zero crashes / green |
 | Timing smoke (0 sign-jumps) + Welch t=−1.65 | no leakage signal |
+| API Welch-t probe (keygen/encaps/decaps) | \|t\| ≤ 3.8 at N=20,000/class; CI runs N=100,000; gate trips at \|t\| > 50 |
 | flawfinder / bandit / pip-audit / trufflehog | 0 high; test-only remainder accepted in record |
 | Kill-phase attacks | toys fall (172-try brute force → 114 GB OOM wall); prod unbroken |
 | Unavailable (recorded, not hidden) | AFL++, Sage, Magma, qemu M-profile, power/EM/fault HW, network baselines |
@@ -255,7 +256,7 @@ docker build -t rmdq-verify . && docker run --rm rmdq-verify
 make -C c test test768 test1024 test-api
 
 # Constant-time, hardened, strict, analyzer, timing, M4, sanitizers
-make -C c ct-test hardened strict analyze timing-smoke m4-check sanitize
+make -C c ct-test hardened strict analyze timing-smoke api-ct-smoke m4-check sanitize
 
 # Benchmarks
 ./c/bench                  # NTT speedups, mat-vec timings
@@ -321,10 +322,10 @@ openly.
 | `ref/` | Independent Python reference, deterministic KAT generators, attack + analysis scripts |
 | `tests/` | Known-answer vectors (`kat_*.json`) + test suites |
 | `spec/` | v0.1 spec + v0.2 NIST-target sets (frozen, K4.1) |
-| `docs/` | Design notes `00`–`15`, per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
+| `docs/` | Design notes `00`–`16` (16: roadmap to v0.4), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
 | `challenges/` | Public break-me instances L1–L4 (lattice + MQ tracks) with hashes and [`verify.py`](challenges/verify.py) |
 | `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
-| `.github/` | CI ([`run_all.sh`](run_all.sh) on every push/PR), issue templates |
+| `.github/` | CI: five gating jobs ([full gate](run_all.sh), clang, sanitize+valgrind, papers, portable-32bit) on every push/PR; issue templates |
 | `Dockerfile` | One-command containerized verification (pinned base image) |
 | `run_all.sh` | One-command full verification (ends `ALL_OK`) |
 | `CONTRIBUTING.md` · `SECURITY.md` · `CHANGELOG.md` · `CITATION.cff` | Evidence rules · disclosure policy · release history · citation metadata |

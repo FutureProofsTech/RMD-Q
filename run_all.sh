@@ -1,6 +1,7 @@
 #!/bin/bash
 # run_all.sh -- full verification in one command (default + CT + no-legacy
-# builds, strict, analyzer, timing smoke, M4 check, Python suites).
+# builds, strict, analyzer, timing smoke, API CT tripwire, M4 check,
+# Python suites).
 # Slow Python suites (kem256/sig256/planted/breaks) run last.
 # NOT included (nightly, ~10+ min each): tests/test_sig256.py,
 # ref/break_mitm_pruned.py full budget, ref/grobner_gf.py full sweep.
@@ -36,6 +37,8 @@ make -C c ct-test >/tmp/rt-ct-test.log 2>&1 || fail=1
 make -C c no-legacy-test >/tmp/rt-no-legacy-test.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-no-legacy-test.log && fail=1
 make -C c timing-smoke >/dev/null 2>&1 || fail=1
+make -C c api-ct-smoke >/tmp/rt-api-ct.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-api-ct.log && fail=1
 make -C c m4-check >/dev/null 2>&1 || fail=1
 make -C c strict >/dev/null 2>&1 || fail=1
 make -C c analyze >/dev/null 2>&1 || fail=1

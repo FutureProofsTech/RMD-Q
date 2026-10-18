@@ -3,6 +3,50 @@
 Notable changes per release. Dates follow the repository's release tags;
 v0.3.1 is the current release.
 
+## Unreleased (K12)
+
+Assurance hardening after v0.3.1: the verification perimeter now covers a
+second compiler, sanitizers + valgrind, the papers build, 32-bit portable
+builds, and an API-level constant-time tripwire.
+
+### Added
+
+- CI jobs (all gating): `clang` (full C battery + large-N API probe),
+  `sanitize` (ASan/UBSan + valgrind spot checks), `papers` (all three
+  documents build from source, halt on error), `portable-32bit`
+  (`CC="gcc -m32" AVX2=0`, full C battery incl. `strict`); workflow-level
+  `concurrency` guard.
+- `make api-ct-smoke` (`c/api_ct.c`): dudect-lite Welch t-tests over the
+  frozen API (keygen seed classes, encaps message classes, decaps
+  valid-vs-tampered). Runs at N=20,000 in `run_all.sh`, N=100,000 in CI;
+  gross-leakage tripwire only (fails at |t| > 50), documented as
+  detection, not proof.
+- `c/Makefile` `AVX2=0` override: forces the portable C path on x86_64
+  (32-bit builds, CI).
+- `CONTRIBUTING.md` "Releasing" section: tag only after a green run on
+  the exact commit.
+- `docs/16-roadmap.md`: the approved v0.4 plan (tracks 2 → 4 → 1 → 3 → 5,
+  large-q signature redesign direction).
+
+### Fixed
+
+- 32-bit portability (x86-32 and ARM/M4, where `long` is 32 bits) —
+  found by the first `portable-32bit` battery, all value-identical on
+  LP64 and byte-exact on both widths:
+  - `barrett_u32` computed `x*MU` in 32-bit `unsigned long` (silent
+    overflow); now an exact split multiply on 32-bit widths, single
+    multiply on LP64.
+  - Cubic `a1*b1*z` products in the branching NTT twins
+    (`rmdq_poly_mul_ntt`, `rmdq_mat_vec_mul_ntt`,
+    `rmdq_mat_vec_mul_ahat`) reduced mod q before the widening multiply.
+  - `rmdq_mq_eval` cubic term (`c*s_i*s_j`) reduced before the widening
+    multiply.
+  - Signature `h` (polar-form) accumulation split with pre-reduced
+    16-bit products.
+- `c/barrett_test.c` exhaustively checks the shipped static
+  `barrett_u32` (previously a standalone copy) and now runs under
+  `make test` on both widths.
+
 ## v0.3.1 — 2026-10-18
 
 SIMD and finalization revision of the v0.3 line (the K8–K11 work rounds

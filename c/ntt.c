@@ -17,7 +17,10 @@ static int ntt_ws[16 * 256 + 4 * 256 + 4 * 256];
 #define WS_FB (ntt_ws + 256)
 /* Barrett q=3329, SHIFT=26, MU=20158: valid for x in [0,(Q-1)^2]; 1 correction max
  * (exhaustively verified in selftest). BRANCHLESS corrections (setcc, no
- * data-dependent jumps): required for the _ct paths, faster everywhere. */
+ * data-dependent jumps): required for the _ct paths, faster everywhere.
+ * One multiply where unsigned long is 64-bit; on 32-bit targets (x86-32,
+ * ARM/M4) x*MU overflows, so x = H*2^16 + L is split and
+ * floor(x*MU/2^26) = floor((H*MU + floor(L*MU/2^16))/2^10) exactly. */
 #define NTT_MU 20158
 /*@ requires x <= 11082241;              // (Q-1)^2
     assigns \nothing;
@@ -25,7 +28,12 @@ static int ntt_ws[16 * 256 + 4 * 256 + 4 * 256];
     ensures \result == x % Q;
 */
 static int barrett_u32(unsigned long x) {
+#if defined(__LP64__) || defined(_LP64) || (defined(__SIZEOF_LONG__) && __SIZEOF_LONG__ == 8)
     unsigned long t = (x * NTT_MU) >> 26;
+#else
+    unsigned long t = ((x >> 16) * NTT_MU
+                       + (((x & 0xFFFFUL) * NTT_MU) >> 16)) >> 10;
+#endif
     unsigned long r = x - t * Q;
     unsigned long m;
     m = 0UL - (r >= Q ? 1UL : 0UL);
@@ -269,7 +277,7 @@ void rmdq_poly_mul_ntt(const int *a, const int *b, int *out, int n, int q) {
             int a0 = fa[2*i], a1 = fa[2*i+1];
             int b0 = fb[2*i], b1 = fb[2*i+1];
             int z = RMDQ_ZP[i];
-            long c0 = (long)a0*b0 + (long)a1*b1*z;
+            long c0 = (long)a0*b0 + (((long)a1*b1) % Q)*z;
             long c1 = (long)a0*b1 + (long)a1*b0;
             fa[2*i] = (int)(c0 % Q < 0 ? c0 % Q + Q : c0 % Q);
             fa[2*i+1] = (int)(c1 % Q < 0 ? c1 % Q + Q : c1 % Q);
@@ -910,7 +918,7 @@ void rmdq_mat_vec_mul_ntt(const int *A, const int *s, int *out, const rmdq_param
                     int b0 = shat[j * 256 + 2 * k2];
                     int b1 = shat[j * 256 + 2 * k2 + 1];
                     int z = RMDQ_ZP[k2];
-                    long c0 = (long)a0 * b0 + (long)a1 * b1 * z;
+                    long c0 = (long)a0 * b0 + (((long)a1 * b1) % Q) * z;
                     long c1 = (long)a0 * b1 + (long)a1 * b0;
                     long e0 = acc[2 * k2] + c0;
                     long e1 = acc[2 * k2 + 1] + c1;
@@ -1043,7 +1051,7 @@ void rmdq_mat_vec_mul_ahat(const int *Ahat, const int *s, int *out, const rmdq_p
                     int b0 = shat[j * 256 + 2 * k2];
                     int b1 = shat[j * 256 + 2 * k2 + 1];
                     int z = RMDQ_ZP[k2];
-                    long c0 = (long)a0 * b0 + (long)a1 * b1 * z;
+                    long c0 = (long)a0 * b0 + (((long)a1 * b1) % Q) * z;
                     long c1 = (long)a0 * b1 + (long)a1 * b0;
                     long e0 = acc[2 * k2] + c0;
                     long e1 = acc[2 * k2 + 1] + c1;

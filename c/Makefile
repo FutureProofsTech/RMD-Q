@@ -7,12 +7,22 @@ CFLAGS=-std=c90 -Wall -Wextra -O3 -Werror
 # selects the twins); blake3_avx2.c/chacha20_avx2.c join every consumer
 # of the K5 primitives (blake3.c/chacha20.c dispatch on __AVX2__).
 # Other platforms: empty (portable C90 path everywhere).
+# AVX2=0 forces the portable path on x86_64 too (32-bit CI builds).
 UNAME_M := $(shell uname -m)
+AVX2 ?= 1
+AVX2_OK := 0
 ifeq ($(UNAME_M),x86_64)
+ifneq ($(AVX2),0)
+AVX2_OK := 1
 AVX2SRC = ntt_avx2.c blake3_avx2.c chacha20_avx2.c
 PRIMAVX = blake3_avx2.c chacha20_avx2.c
 CFLAGS += -mavx2
 STRICT_AVX = $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c ntt_avx2.c -o /tmp/strict_avx.o && $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c blake3_avx2.c -o /tmp/strict_blake3_avx.o && $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c chacha20_avx2.c -o /tmp/strict_chacha20_avx.o
+else
+AVX2SRC =
+PRIMAVX =
+STRICT_AVX = @echo "(strict-avx skipped: AVX2=0)"
+endif
 else
 AVX2SRC =
 PRIMAVX =
@@ -82,12 +92,19 @@ pack_test: pack_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o pack_test pack_test.c rmdq.c
 cbd_test: cbd_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o cbd_test cbd_test.c rmdq.c
-barrett_test: barrett_test.c ntt_tables.h
-	$(CC) $(CFLAGS) -o barrett_test barrett_test.c
+barrett_test: barrett_test.c ntt.c ntt.h rmdq.h rmdq.c ntt_tables.h
+	$(CC) $(CFLAGS) -o barrett_test barrett_test.c rmdq.c
 sample_probe: sample_probe.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o sample_probe sample_probe.c rmdq.c -lm
 ntt_probe: ntt_probe.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h
 	$(CC) $(CFLAGS) -o ntt_probe ntt_probe.c rmdq.c ntt.c $(AVX2SRC)
+
+# K12: API-level CT tripwire (dudect-lite). Smoke N by default; the CI
+# clang job runs the larger N. See c/api_ct.c for scope caveats.
+api_ct: api_ct.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -o api_ct api_ct.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c -lm
+api-ct-smoke: api_ct
+	./api_ct 20000
 trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h
 	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c -lm
 compress_test: compress_test.c rmdq.c rmdq.h
@@ -136,7 +153,7 @@ no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mon
 	/tmp/nl_cbd ../tests/kat_cbd.json
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_pack pack_test.c rmdq.c
 	/tmp/nl_pack ../tests/kat_pack.json
-	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_barrett barrett_test.c
+	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_barrett barrett_test.c rmdq.c
 	/tmp/nl_barrett
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_compress compress_test.c rmdq.c
 	/tmp/nl_compress ../tests/kat_compress.json
@@ -151,7 +168,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe
+	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest
@@ -178,7 +195,7 @@ analyze:
 	$(CC) -std=c90 -O2 -fanalyzer -c sig_v1.c -o /tmp/an_sig.o
 timing-smoke:
 	$(CC) -std=c90 -O3 -c ntt.c -o /tmp/ts_ntt.o
-ifeq ($(UNAME_M),x86_64)
+ifeq ($(AVX2_OK),1)
 	$(CC) -std=c90 -O3 -mavx2 -c ntt_avx2.c -o /tmp/ts_avx2.o
 	@./timing_smoke.sh /tmp/ts_ntt.o /tmp/ts_avx2.o
 else

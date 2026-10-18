@@ -1,5 +1,15 @@
 name: run-all
 
+# Four gating jobs (K12):
+#   verify         - full run_all.sh on GCC (the reference environment)
+#   clang          - second compiler through the C battery + large-N API
+#                    CT probe (GCC-only gates `strict`/`analyze` are not
+#                    meaningful under clang and stay in verify)
+#   sanitize       - ASan/UBSan suite + valgrind spot checks
+#   papers         - all three documents build from source, halt on error
+#   portable-32bit - -m32 portable C path (AVX2=0), full C battery
+# Tag only after a green run on the exact commit (CONTRIBUTING.md).
+
 on:
   push:
   pull_request:
@@ -7,6 +17,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: run-all-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -61,3 +75,101 @@ jobs:
           python3 ref/break_toy.py || true
           echo "===== ntt_gen ====="
           python3 ref/ntt_gen.py || true
+
+  clang:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang
+          clang --version | head -1
+
+      - name: C battery under clang
+        run: |
+          make -C c clean
+          make -C c CC=clang
+          make -C c CC=clang test
+          make -C c CC=clang test768
+          make -C c CC=clang test1024
+          make -C c CC=clang test-sigprod
+          make -C c CC=clang test-api
+          make -C c CC=clang ct-test
+          make -C c CC=clang no-legacy-test
+          make -C c CC=clang timing-smoke
+
+      - name: API CT probe, larger N (clang codegen)
+        run: |
+          make -C c CC=clang api_ct
+          ./c/api_ct 100000
+
+  sanitize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Valgrind
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends valgrind
+          valgrind --version
+
+      - name: ASan/UBSan suite
+        run: make -C c sanitize
+
+      - name: Valgrind spot checks
+        run: |
+          make -C c selftest kem256
+          valgrind --error-exitcode=99 --leak-check=no -q ./c/selftest
+          valgrind --error-exitcode=99 --leak-check=no -q ./c/kem256 ../tests/kat_kem256.json
+
+  papers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: TeX toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-extra texlive-pictures texlive-fonts-recommended
+
+      - name: Build all three documents (halt on error)
+        run: |
+          cd paper
+          for d in paper whitepaper yellowpaper; do
+            pdflatex -interaction=nonstopmode -halt-on-error "$d.tex" >/dev/null
+            pdflatex -interaction=nonstopmode -halt-on-error "$d.tex" >/dev/null
+            test -f "$d.pdf"
+            echo "built $d.pdf"
+          done
+
+  portable-32bit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 32-bit toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-multilib libc6-dev-i386 libc6-i386
+
+      - name: Portable C path (-m32, AVX2=0)
+        run: |
+          make -C c clean
+          make -C c CC="gcc -m32" AVX2=0
+          make -C c CC="gcc -m32" AVX2=0 test
+          make -C c CC="gcc -m32" AVX2=0 test768
+          make -C c CC="gcc -m32" AVX2=0 test1024
+          make -C c CC="gcc -m32" AVX2=0 test-sigprod
+          make -C c CC="gcc -m32" AVX2=0 test-api
+          make -C c CC="gcc -m32" AVX2=0 ct-test
+          make -C c CC="gcc -m32" AVX2=0 no-legacy-test
+          make -C c CC="gcc -m32" AVX2=0 strict
