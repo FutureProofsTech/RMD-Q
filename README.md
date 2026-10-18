@@ -33,8 +33,8 @@ OpenSSL 3.5.9 ML-KEM operation measured.*
   columns are all published.
 - **Ahead of the standard implementation in every measured cell.** Same
   box, pinned, pooled over interleaved runs: **9 of 9** operation/size
-  cells ahead of OpenSSL 3.5.9 ML-KEM as shipped (**0.44×–0.67×**).
-  KEM keygen/encaps/decaps: **12 / 8 / 11 µs** at k=2.
+  cells ahead of OpenSSL 3.5.9 ML-KEM as shipped (**0.43×–0.68×**).
+  KEM keygen/encaps/decaps: **12 / 8 / 10 µs** at k=2.
 - **One shared codebase.** The entire primitives stack — ring arithmetic,
   NTT, symmetric layer — serves the KEM, is **constant-time by default**,
   ships a byte-identical **AVX2** backend, and fits a **7.3 KiB / 24.1 KiB**
@@ -94,11 +94,11 @@ the v0.3 line. Full history in [CHANGELOG.md](CHANGELOG.md).
   `basemul16`); the 32-bit Barrett chain is gone. NTT forward **1.10 →
   0.13 µs**, inverse **1.05 → 0.12 µs** (AVX2, n=256) across the K8–K11
   work rounds; portable scalar path unchanged and canonical.
-- **KEM end-to-end** (AVX2 API, pinned): **12 / 8 / 11 µs** keygen /
-  encaps / decaps at k=2 — **20 / 13 / 14 µs** at k=3, **29 / 19 / 20 µs**
+- **KEM end-to-end** (AVX2 API, pinned): **12 / 8 / 10 µs** keygen /
+  encaps / decaps at k=2 — **19 / 13 / 17 µs** at k=3, **27 / 19 / 22 µs**
   at k=4.
 - **9 of 9** operation/size cells ahead of OpenSSL 3.5.9 ML-KEM as shipped
-  (**0.44×–0.67×**), same-box pinned interleaved benchmarks.
+  (**0.43×–0.68×**), same-box pinned interleaved benchmarks.
 - **Byte-exactness held through every round**: all known-answer tests
   regenerated and green; the 64-round NTT dump is byte-identical; the AVX2
   backend is byte-identical to the portable path.
@@ -155,9 +155,10 @@ Notes:
 
 Same box, `taskset -c 2` pinned medians, 3000 reps, pooled over five
 interleaved runs; evidence
-[`docs/audit/evidence/k11-simd-bench.log`](docs/audit/evidence/k11-simd-bench.log):
+[`docs/audit/evidence/k12-e2e-repin.log`](docs/audit/evidence/k12-e2e-repin.log)
+(harness committed at `docs/audit/parity_repin.c`):
 
-- **Ahead in 9 of 9 operation/size cells (0.44×–0.67× of OpenSSL)** —
+- **Ahead in 9 of 9 operation/size cells (0.43×–0.68× of OpenSSL)** —
   keygen, encaps, and decaps at all three sizes.
 - Precise scope: RMD-Q uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses
   Keccak — a cross-primitive reference; OpenSSL's ML-KEM internals were

@@ -182,7 +182,11 @@
      coeffs; fwd 0.21-0.22 -> 0.125-0.139 us, inv 0.25-0.27 -> 0.12 us.
      E2E: k=2 12/8/11 vs OpenSSL 22/15/24; k=3 20/13/14 vs 34/21/33;
      k=4 29/19/20 vs 51/28/44 -> ahead in **9 of 9** op/size cells
-     (0.44-0.67x). K11 cut K10 by keygen -10..-15%, encaps -20..-24%,
+     (0.44-0.67x). [Re-pinned 2026-10-18, same protocol, after the K12.1
+     decaps fix: k=2 12/8/10, k=3 19/13/17, k=4 27/19/22 us vs OpenSSL
+     0.43-0.68x, 9 of 9; harness now committed, evidence
+     docs/audit/evidence/k12-e2e-repin.log.]
+     K11 cut K10 by keygen -10..-15%, encaps -20..-24%,
      decaps -23..-27% (per-cell minima; 512 keygen/decaps cells were
      bimodal this session). Also fixed (caught by run_all during K11):
      the K10 dependency-only rule `ntt_avx2.c: ntt_tables_mont.h` was

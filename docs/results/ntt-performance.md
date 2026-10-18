@@ -98,7 +98,9 @@ shipped AVX2 build runs `rmdq_ntt_*_avx2` through the KEM API.
   byte-identical to the committed K10 build.
 - End-to-end K11 (k=2) 12/8/11 µs (k=3 20/13/14, k=4 29/19/20); vs
   OpenSSL 3.5.9 as-shipped RMD-Q leads 9 of 9 op/size cells at
-  0.44×-0.67×. K11 cut K10 by keygen −10..−15%, encaps −20..−24%,
+  0.44×-0.67×. Re-pinned 2026-10-18 after the K12.1 decaps fix (same
+  protocol; harness committed): k=2 12/8/10, k=3 19/13/17, k=4 27/19/22,
+  9 of 9 at 0.43×-0.68× — `docs/audit/evidence/k12-e2e-repin.log`. K11 cut K10 by keygen −10..−15%, encaps −20..−24%,
   decaps −23..−27% (per-cell minima; the 512 keygen/decaps cells were
   bimodal this session — see evidence); cumulative since K7 (k=2
   baseline 24.6/35.4/49.1): keygen ~2.1×, encaps ~4.3×, decaps ~4.4×.

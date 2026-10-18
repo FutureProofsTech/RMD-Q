@@ -1,0 +1,59 @@
+Track-4 E2E parity re-pin (K12.3)
+=================================
+Date: 2026-10-18. Host: i5-14400F (AVX2), Fedora, OpenSSL 3.5.9.
+Protocol (same as K11 evidence): rmdq cbd=1 comp=1 AVX2 vs OpenSSL
+ML-KEM; reps=3000/op; taskset -c 2; wall CLOCK_MONOTONIC; 9 rmdq
+cells then 9 OpenSSL cells per run; 5 runs; medians pooled.
+Harness source: docs/audit/parity_repin.c (committed this time --
+the K11 harness source was lost, hence the reconstruction).
+Build: gcc -std=gnu99 -O3 -mavx2 -I c -o parity_repin docs/audit/parity_repin.c \
+         c/rmdq_api.c c/rmdq.c c/ntt.c c/ntt_avx2.c c/blake3_avx2.c \
+         c/chacha20_avx2.c c/blake3.c c/chacha20.c -lcrypto -lm
+
+Raw runs (us/op):
+run 1:
+rmdq     11.43    8.18   10.39   19.53   12.84   16.27   26.78   18.25   22.01 
+ossl     20.53   15.13   22.45   30.06   18.93   30.49   47.41   25.86   39.79 
+run 2:
+rmdq     11.73    8.18    9.96   18.28   12.39   14.93   26.73   18.58   22.74 
+ossl     21.66   14.29   21.72   32.05   20.14   30.63   49.30   27.37   42.73 
+run 3:
+rmdq     12.56    8.47   10.17   19.23   12.98   16.54   27.36   18.54   22.36 
+ossl     21.86   15.86   24.31   32.59   19.61   30.56   48.64   27.09   41.94 
+run 4:
+rmdq     12.00    8.16   10.39   18.21   12.90   16.72   29.14   20.25   22.10 
+ossl     22.48   15.40   24.09   33.64   20.81   33.13   51.97   29.45   45.63 
+run 5:
+rmdq     11.98    8.24   10.46   18.54   13.79   16.64   29.40   18.99   22.30 
+ossl     20.09   14.79   24.52   34.13   19.44   32.21   52.16   28.58   45.23 
+
+Pooled medians and ratios (rmdq/openssl):
+
+cell      rmdq   openssl  ratio
+512 kg      11.98    21.66  0.553
+512 en       8.18    15.13  0.541
+512 de      10.39    24.09  0.431
+768 kg      18.54    32.59  0.569
+768 en      12.90    19.61  0.658
+768 de      16.54    30.63  0.540
+1024 kg     27.36    49.30  0.555
+1024 en     18.58    27.37  0.679
+1024 de     22.30    42.73  0.522
+
+k=2 cells: 11.98/8.18/10.39 (K11: 11.92/8.20/11.28)
+k=3 cells: 18.54/12.90/16.54 (K11: 19.70/13.03/14.20)
+k=4 cells: 27.36/18.58/22.30 (K11: 29.05/19.16/20.41)
+OpenSSL today: 21.66/15.13/24.09 | 32.59/19.61/30.63 | 49.30/27.37/42.73
+(K11 anchor:   21.91/15.18/23.75 | 33.66/20.80/32.62 | 51.10/28.40/43.49)
+
+Notes:
+- OpenSSL side reproduces the K11 anchor within ~2-5%: harness and
+  machine are consistent; cbd=1/comp=1 identified as the K11
+  parameterization (kg/en match within noise).
+- rmdq deltas vs K11: k=3/k=4 decaps +1.5-2.3 us is the K12.1 fix
+  (one extra blake3 XOF per decaps, ~wire length); k=2 decaps reads
+  10.39 (K11 session ran at loadavg ~2-3). keygen/encaps deltas are
+  session-load, not code (nothing touches those paths after K11).
+- Ratios: 9 of 9 op/size cells ahead of OpenSSL, 0.43x-0.68x
+  (K11 pool: 0.44x-0.67x). Claims hold; README refreshed to these
+  numbers. Cross-primitive caveat stands (BLAKE3+ChaCha20 vs Keccak).

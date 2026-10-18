@@ -29,6 +29,15 @@ builds, and an API-level constant-time tripwire.
 - `docs/16-roadmap.md`: the approved v0.4 plan (tracks 2 → 4 → 1 → 3 → 5,
   large-q signature redesign direction).
 
+### Changed
+
+- E2E parity numbers re-pinned under the K11 protocol after the K12.1
+  fix (harness now committed at `docs/audit/parity_repin.c`; evidence
+  `docs/audit/evidence/k12-e2e-repin.log`): KEM k=2 **12 / 8 / 10 µs**,
+  k=3 **19 / 13 / 17 µs**, k=4 **27 / 19 / 22 µs**; still 9 of 9
+  operation/size cells ahead of OpenSSL 3.5.9 ML-KEM (**0.43×–0.68×**).
+  The K12.1 extra XOF is visible as +1.5–2.3 µs in k=3/k=4 decaps.
+
 ### Fixed
 
 - Decaps validity timing (found by the K12 API probe at N=100,000;
