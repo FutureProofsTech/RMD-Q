@@ -32,7 +32,7 @@ endif
 # (ref/ntt_mont_tables.py); listed as a prerequisite of every AVX2 NTT
 # consumer below (a dependency-only `ntt_avx2.c: ntt_tables_mont.h` rule
 # does NOT propagate through GNU make -- verified empirically)
-all: selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test ntt32_test sig4_512 sig4_768 sig4_1024
+all: selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test ntt32_test sig4_512 sig4_768 sig4_1024 sig5_512 sig5_768 sig5_1024
 selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h
 	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 primitives_test: primitives_test.c blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
@@ -83,6 +83,18 @@ test-sig4: sig4_512 sig4_768 sig4_1024
 	./sig4_512 ../tests/kat_sig4_512.json
 	./sig4_768 ../tests/kat_sig4_768.json
 	./sig4_1024 ../tests/kat_sig4_1024.json
+sig5_512: sig5_kat.c sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -DK=2 -o sig5_512 sig5_kat.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+sig5_768: sig5_kat.c sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -DK=3 -o sig5_768 sig5_kat.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+sig5_1024: sig5_kat.c sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -DK=4 -o sig5_1024 sig5_kat.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+# v5 KAT cross-check (K16.3): keygen/sign wires byte-exact vs
+# tests/kat_sig5_*.json + verify accept + tamper battery + hint vectors
+test-sig5: sig5_512 sig5_768 sig5_1024
+	./sig5_512 ../tests/kat_sig5_512.json
+	./sig5_768 ../tests/kat_sig5_768.json
+	./sig5_1024 ../tests/kat_sig5_1024.json
 sig4_timing: sig4_timing.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o sig4_timing sig4_timing.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(AVX2SRC)
 # Host-only (CI runner jitter makes the 10% band meaningless there):
@@ -199,7 +211,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing
+	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing sig5_512 sig5_768 sig5_1024
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest
@@ -213,6 +225,8 @@ sanitize:
 	/tmp/san_cbd ../tests/kat_cbd.json
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -DK=2 -o /tmp/san_sig4 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c
 	/tmp/san_sig4 ../tests/kat_sig4_512.json
+	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -DK=2 -o /tmp/san_sig5 sig5_kat.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c
+	/tmp/san_sig5 ../tests/kat_sig5_512.json
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_ntt32 ntt32_test.c ntt32.c
 	/tmp/san_ntt32
 strict:
@@ -230,6 +244,8 @@ strict:
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c ntt32.c -o /tmp/strict_ntt32.o
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig4.c -o /tmp/strict_sig4.o
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig4_kat.c -o /tmp/strict_sig4kat.o
+	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig5.c -o /tmp/strict_sig5.o
+	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig5_kat.c -o /tmp/strict_sig5kat.o
 analyze:
 	$(CC) -std=c90 -O2 -fanalyzer -c rmdq.c -o /tmp/an_rmdq.o
 	$(CC) -std=c90 -O2 -fanalyzer -c kem_fo.c -o /tmp/an_fo.o
