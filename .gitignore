@@ -49,6 +49,7 @@ c/ntt32_test
 c/sig4_512
 c/sig4_768
 c/sig4_1024
+c/sig4_timing
 c/chal_test
 c/kat_verify
 c/sample_probe
