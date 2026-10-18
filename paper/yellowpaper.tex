@@ -45,7 +45,7 @@ bit); correct iff per-coefficient noise $< q/4 = 832$.
 
 All hashes are BLAKE3 (hash-32/XOF); all streams are
 \texttt{rmdq\_prf\_stream} (ChaCha20 keystream under a BLAKE3-derived
-key). The K5 swap kept every byte format unchanged (v0.1 used
+key). The symmetric-suite swap kept every byte format unchanged (v0.1 used
 SHAKE128/256, FIPS~202); every KAT was regenerated. Domain separations
 (exact bytes) in Table~\ref{tab:domains}.
 

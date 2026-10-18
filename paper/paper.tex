@@ -287,7 +287,6 @@ that measurement supported --- and measured precisely where further gains
 cease:
 Category-III/V ciphertext parity and Falcon-class signatures are
 structurally out of reach, and this report states so explicitly. A later
-K5
 round retired FIPS-202 entirely: BLAKE3 (hash/XOF) and ChaCha20 (streams)
 now carry the symmetric layer behind the unchanged byte formats, every KAT
 was regenerated, and every measured KEM cell runs faster than the Keccak
@@ -319,7 +318,7 @@ uniform over $[-\eta,\eta]$, subset by fixed-schedule rank selection (secrets).
 $\mathrm{CBD}(\eta)$: Kyber-style centered binomial, fixed-shape sampling;
 errors and encryption randomness. $U(\mathbb{Z}_q)$: uniform; matrix $A$
 expansion. Symmetric layer: BLAKE3 hash/XOF~\cite{BLAKE3} and ChaCha20
-streams~\cite{RFC8439} (the K5 suite swap; v0.1 used
+streams~\cite{RFC8439} (the symmetric-suite swap; v0.1 used
 SHAKE128/256~\cite{FIPS202}), with fixed domain separation unchanged
 (matrix expand \texttt{0x00kem-a}, FO coins/shared-secret \texttt{0x01...},
 signature hashes \texttt{0x02...}, implicit reject \texttt{reject}, planting
@@ -330,7 +329,7 @@ with uniform masking (zero aborts) and Dilithium-shaped challenges and
 hints~\cite{Dilithium}. BKZ cost models used:
 $2^{0.292\beta}$ classical (BDGL sieve~\cite{BDGL16}), $2^{0.265\beta}$
 quantum, $2^{0.2075\beta}$ paranoid; quantum-walk (QRAM) sieving
-$2^{0.2570\beta}$~\cite{CL21} is tracked as a sensitivity column (K7).
+$2^{0.2570\beta}$~\cite{CL21} is tracked as a sensitivity column.
 
 \input{sec-problem}
 \input{sec-constructions}
@@ -399,9 +398,10 @@ KEM is unaffected.
 planted-MQ indistinguishability (G-A3); hinted special soundness with
 noise bound (G-B1); ZK simulator with hint leakage bound (G-B2);
 degree-of-regularity at scale; fpylll full-attack cross-check at
-dimension 192+; end-to-end timing theorem (K3 closed the object-level
-chain); external review. K7 closed hints-variants/BKW/quantum-walk at
-analysis level (Section~\ref{sec:analysis}). Reproduction: \texttt{bash run\_all.sh} ends in \texttt{ALL\_OK};
+dimension 192+; end-to-end timing theorem (the object-level timing
+chain is closed); external review. A dedicated analysis round closed
+hints-variants/BKW/quantum-walk at analysis level
+(Section~\ref{sec:analysis}). Reproduction: \texttt{bash run\_all.sh} ends in \texttt{ALL\_OK};
 fresh-clone reproduction verified green.
 
 %=====================================================================

@@ -39,8 +39,8 @@ T(g) = \frac{\binom{N}{g_W}\cdot(2\eta+1)^g}{\binom{W}{g}}
 with optimum $g{=}0$ at all frozen weights (guessing uneconomical at these
 densities; costs match the dual numbers $2^{115}$/$2^{207}$/$2^{304}$);
 enumeration validated empirically. Perfect-hints curve: $\approx$10 bits
-lost per 32 leaked coordinates; K7 pins the remaining corners at analysis
-level (\texttt{ref/hints\_variants.py}, \texttt{ref/bkw\_estimate.py};
+lost per 32 leaked coordinates; a dedicated analysis round pins the
+remaining corners at analysis level (\texttt{ref/hints\_variants.py}, \texttt{ref/bkw\_estimate.py};
 evidence \texttt{k7-*.log}). Value- and zero-hint curves at all frozen
 sets; \emph{exact-support} knowledge --- not coefficient values --- is the
 critical side-channel leakage ($2^{42}/2^{113}/2^{170}$ classical on the
@@ -52,7 +52,7 @@ exponent-halving sensitivity stays at/above the lattice legs at I/III and
 above $2^{256}$ at V. Quantum combinatorial state of the art on ternary
 LWE ($S^{0.225}$) gives a directional envelope
 $2^{229}/2^{380}/2^{507}$; the 2024 polynomial-time quantum LWE claim was
-withdrawn and its 2025 repair rebutted. No K7 result undercuts the lattice numbers; no BKW/quantum implementations
+withdrawn and its 2025 repair rebutted. Nothing in the later analysis rounds undercuts the lattice numbers; no BKW/quantum implementations
 exist (directional, as with the
 sieve models).
 

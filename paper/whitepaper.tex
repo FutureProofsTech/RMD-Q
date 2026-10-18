@@ -78,8 +78,8 @@ cryptanalysis and security audit. v0.3 (this edition) covers the NIST-grade
 track: frozen Category I/III/V sets, KEM at all sets in C and Python,
 compressed wire end to end, the production signature through v3 hints, the
 CT-only flip, the AVX2 backend, the optimization round, and the metric
-tables against ML-KEM, ML-DSA, Falcon, and SLH-DSA. Post-v0.3 rounds
-K4/K5: the III/V wires were tightened to $(12,3)/(12,4)$, and the
+tables against ML-KEM, ML-DSA, Falcon, and SLH-DSA. Post-v0.3 rounds:
+the III/V wires were tightened to $(12,3)/(12,4)$, and the
 symmetric suite was swapped to BLAKE3 + ChaCha20 behind unchanged byte
 formats (Keccak retired, every KAT regenerated, all evidence
 re-baselined).
@@ -109,7 +109,7 @@ for the arithmetic itself; the novelty is claimed only for the joint
 assumption and for the two constructions built on it. Everything reuses
 standard parts (the Fujisaki-Okamoto transform from FIPS~203, Fiat-Shamir
 structure as in FIPS~204, Dilithium-shaped challenges and hint mechanics;
-the symmetric suite is BLAKE3 + ChaCha20 since K5 --- FIPS~202 SHAKE was
+the symmetric suite is BLAKE3 + ChaCha20 since the suite swap --- FIPS~202 SHAKE was
 retired behind unchanged formats).
 
 \section{The idea in full}
@@ -140,7 +140,7 @@ planting leaks, and the numbers are published, not hidden).
 \begin{enumerate}
 \item \textbf{NIST-shaped everywhere.} Ring, transforms, challenges,
   hints, and failure methodology follow FIPS~203/204/205/206 and SP~800
-  series practice (the symmetric suite is BLAKE3 + ChaCha20 since K5), so reviewers compare like with like --- including the
+  series practice (the symmetric suite is BLAKE3 + ChaCha20 since the suite swap), so reviewers compare like with like --- including the
   head-to-head tables in Part~\ref{part:tables}.
 \item \textbf{Evidence first.} Every claim names the script, command, and
   artifact. Kill-phase discipline: each attack must either break the toy
@@ -155,7 +155,7 @@ planting leaks, and the numbers are published, not hidden).
   x86-64 and a streaming fallback for tiny microcontrollers.
 \item \textbf{Embedded from day one.} No \texttt{malloc} in the core, no
   float, strict C90 throughout (the Keccak \texttt{uint64\_t} exception
-  retired with K5), measured stack frames, and a Cortex-M4 build check in the default verification loop.
+  retired with the suite swap), measured stack frames, and a Cortex-M4 build check in the default verification loop.
 \end{enumerate}
 
 %=====================================================================
@@ -284,7 +284,7 @@ The signature redesign (the v3 track is suspended after a found forgery;
 bounded masking needs $q\gtrsim 80{,}000$), the 2-bit-$w_1$ wire trim for
 signatures, the formal proof sketches, the degree-of-regularity study at
 scale, and external review (the hints-variant, BKW, and quantum-walk
-analyses were pinned at analysis level in K7). The blocking list is
+analyses were pinned in a dedicated analysis round). The blocking list is
 \texttt{spec/07-evidence.md} and yellowpaper Section~6.
 
 %=====================================================================
@@ -397,7 +397,7 @@ items.
 %=====================================================================
 
 The C code (\texttt{c/}) is portable strict-C90 throughout (the Keccak
-\texttt{uint64\_t} exception retired with the K5 suite swap), no
+\texttt{uint64\_t} exception retired with the suite swap), no
 \texttt{malloc} and no float in the crypto path, \textbf{constant-time by default} since the M3
 flip (the dispatch macros \texttt{RMDQ\_MUL}, \texttt{RMDQ\_MATVEC},
 \texttt{RMDQ\_NTT}, \texttt{RMDQ\_MATVEC\_NTT} default to the branch-free
@@ -437,7 +437,7 @@ Everything both primitives share:
 
 \section{BLAKE3 + ChaCha20: \texttt{blake3.c}, \texttt{chacha20.c}}
 
-The K5 symmetric suite: self-contained BLAKE3 (hash-32 and XOF with a
+The symmetric suite: self-contained BLAKE3 (hash-32 and XOF with a
 two-segment streaming reader) and ChaCha20 (keyed by BLAKE3 for
 \texttt{rmdq\_prf\_stream}); strict C90, constant-time by construction,
 byte-exact against the Python twin on 500 cross-check vectors
@@ -662,7 +662,7 @@ RMD-Q-1024 & $2^{304}$ & $2^{276}$ & +5--6 bits over ML-KEM-1024 \\
 Hybrid guessing optimum is $g=0$ at all frozen weights (costs match the
 dual numbers: $2^{115}/2^{207}/2^{304}$). The perfect-hints curve
 ($\approx$10--12 bits per 32 leaked coordinates) sizes side-channel
-requirements; K7 added zero-hints and exact-support variants ---
+requirements; a dedicated analysis round added zero-hints and exact-support variants ---
 exact-support leakage collapses to $2^{42}$ at $k{=}2$, so the support
 is the critical leakage and
 values are secondary. BKW is pinned and dominated
@@ -744,9 +744,9 @@ twenty further tools; project dependencies pinned in
 
 Both HIGH findings were caught by testing and are regression-pinned: the
 MQ soundness defect (A-02, homogeneous-quad restriction) and the SHAKE
-multi-block overflow (A-03, pinned KAT; retired with K5). Mediums fixed or
+multi-block overflow (A-03, pinned KAT; retired with the suite swap). Mediums fixed or
 mitigated: KAT drift (A-04), hardening flags (A-05), Keccak C99 (A-06,
-retired with K5 --- the core is strict C90 throughout),
+retired with the suite swap --- the core is strict C90 throughout),
 60\,KB bss (A-07, 24\,KB shared + streaming path). The M3 flip, the KAT
 harness hardening round, the two AVX2 SIMD bugs, and the $K=4$ wire-buffer
 bug were all caught by the project's own checks before merge --- listed in
@@ -789,7 +789,7 @@ signature sizes are structurally out of reach (recorded). The signature
 track is suspended after a found forgery (signature section above).
 Rounded-commitment studies beyond hints, the degree-of-regularity study
 at scale, and external review remain open
-(hints-variants/BKW/quantum-walk were pinned at analysis level in K7;
+(hints-variants/BKW/quantum-walk were pinned in a dedicated analysis round;
 same-box OpenSSL comparisons landed in later rounds). The yellowpaper,
 Section~6, states the same non-claims.
 

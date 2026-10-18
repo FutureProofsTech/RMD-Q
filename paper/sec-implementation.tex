@@ -45,7 +45,7 @@ raw 1152/1536/1920\,B), sig 2158/3208/4275\,B shipped in C (projected
 The core library (\texttt{rmdq.c}) holds ring arithmetic (streaming
 schoolbook plus constant-time twins), branchless Barrett, the FY and CBD
 samplers, 12-bit packing, and $(10,4)$--$(11,5)$ compression.
-\texttt{blake3.c} + \texttt{chacha20.c} are the self-contained K5
+\texttt{blake3.c} + \texttt{chacha20.c} are the self-contained
 symmetric suite (BLAKE3 hash/XOF with a two-segment streaming reader;
 ChaCha20 keyed by BLAKE3 for \texttt{rmdq\_prf\_stream}; strict C90, no
 \texttt{uint64\_t}); the v0.1 Keccak/SHAKE module (audit A-03/A-06) was
