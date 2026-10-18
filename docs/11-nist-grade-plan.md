@@ -39,9 +39,9 @@
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 1727 / 2573 / 3429 B (v3 hints) | MEASURED, ahead everywhere |
-| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 49/58/68 µs k=3 keygen/encap/decap | MEASURED; trails 1.5/2.8/2.1x (K4 note) |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 47/54/62 µs k=3 keygen/encap/decap | MEASURED; trails 1.6/2.6/2.1x (K5 note; cross-primitive) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
-| Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.2 KiB linked core (M4 -Os); raw 8.2 KiB (K4 note) |
+| Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.6 KiB linked core (M4 -Os); raw 8.6 KiB (K5 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
 | Public review period | Years | Open now | OPEN |
 
@@ -85,23 +85,39 @@
   22/15/22, 33/21/32, 51/28/41 — trail 1.3-2.8x (from 3-7x at K4.1
   start; cumulative -40..-60% our side). Cat I keygen is 1.3x.
   Remaining levers recorded in docs/06 item 6.
-- K5 (direction, recorded 2026-10-18) -- primitive suite swap: BLAKE3
-  (hash + XOF) and ChaCha20 (streams/PRF) replace SHAKE128/256 + SHA3
-  across the project (KEM, signature, ref model, KATs, spec). Accepted
-  consequences: ML-KEM byte-compatibility dropped, the OpenSSL parity
-  row becomes cross-primitive (kept, clearly labelled), all KATs
-  regenerate from the ref model, and per-poly SHAKE batching /
-  scalar-Keccak optimization levers are superseded.
+- K5 -- primitive suite swap LANDED (commit 10ab147, 2026-10-18):
+  BLAKE3 (hash + XOF) and ChaCha20 (streams/PRF) replace SHAKE128/256 +
+  SHA3 across KEM, signature, toys, ref model, KATs. Mapping is 1:1 on
+  formats/lengths: A-expansion = BLAKE3-XOF (same tag/seed/idx input;
+  squeeze reduced 1024->512 B, XOF prefix property => byte-identical A);
+  all former SHAKE128 streams (s/e sparse, CBD, sig mask/challenge,
+  planted-MQ) = `rmdq_prf_stream(in) = ChaCha20(key=BLAKE3(b"RMDQ-prf"||in,32),
+  nonce 0, ctr 0)`; all SHAKE256 hashes (mu, pk_hash, sigma, coins, KDF,
+  cseed, 2B c_scalar) = BLAKE3-XOF. Keccak files retired
+  (fips202/keccak4x/fips202_test deleted). All KATs regenerated from the
+  ref model; C<->Python primitive cross-check (500 cases) added to
+  `make test`. Verified byte-exact: 8/8 KEM KATs, sigprod 512/768/1024,
+  sig_v1, toy/fo KEMs; full gate ALL_OK.
+  Perf (same method as K4.4; loadavg ~1.5-1.8; evidence
+  k5-parity-bench.log): k=2 24/36/50, k=3 47/54/62, k=4 65/72/89 µs vs
+  OpenSSL 20/14/21, 30/21/29, 49/28/39 — trail 1.2-2.7x; every cell
+  faster than the K4.4 Keccak suite (keygen -11..-20%). The OpenSSL row
+  is now a cross-primitive reference (ML-KEM is Keccak-based), kept and
+  clearly labelled. EVA refreshed: 48 alarms (better than 51 pre-K5),
+  zero from the new primitives; coverage 1307/1449 statements (90%).
+  M4 -Os: linked core 6784 B (+404 B vs Keccak), API 16352+32 B.
+  Superseded levers: per-poly SHAKE batching (K4.3 keccak4x removed),
+  scalar-Keccak tuning.
 - Object size (`make -C c m4-check m4-footprint`; evidence
-  `docs/audit/evidence/k4-m4-size.log`): linked core footprint 6380 B
+  `docs/audit/evidence/k5-m4-size.log`): linked core footprint 6784 B
   text at Cortex-M4 -Os with `--gc-sections` (production entry set of
   `rmdq_api.o` via `nm -u`; test-only cross-check NTT variants dropped
-  as dead code) — under the 8 KB target;   raw core objects 8392 B (v0.1
-  metric was 7382 B; growth = K2 sampler + MQ eval + batch NTT;
-  K4.4 CBD fast path +20 B). Full KEM+signature API package: 15972 B
-  text (K4.3: +204 B expand_A wrapper; K4.4: +20 B CBD). RAM note: the core keeps a
-  24 KiB static workspace (k=4 matvec) and the API layer ~314 KiB static
-  scratch — relevant for small-MCU users, not a size row.
+  as dead code) — under the 8 KB target;   raw core objects 8796 B
+  (1868 rmdq + 1588 blake3 + 436 chacha20 + 4904 ntt; K5 +404 B vs
+  Keccak's fips202 1620 B). Full KEM+signature API package: 16352+32 B
+  text+data (K5 +380 B text). RAM: core 24 KiB static workspace (k=4
+  matvec), API layer ~354 KiB static scratch (bss 363328 B) — relevant
+  for small-MCU users, not a size row.
 - Ciphertext size III/V: the original wire rule evaluated two candidates
   only. The K4 full-grid sweep (`ref/failure_exact.py`, evidence
   `docs/audit/evidence/k4-failure-sweep.log`: every (du,dv) candidate

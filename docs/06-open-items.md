@@ -39,10 +39,12 @@
    0/871 failed incl. symbolic widths 1..16 and toy-q symbolic-d bounds;
    a CT==scalar basemul CBMC harness was attempted and abandoned:
    division circuits exceed a 15-minute budget in all solver configs).
-   EVA campaign re-baselined (K3.3; refreshed at K4.4 after the rmdq.c
-   CBD change): 91% statement coverage 1249/1366 (was 1249/1363; the
-   fast path added 3 statements), 51 summary alarm
-   instances (39 uninit reads, 8 invalid mem, 4 overflow) + quantified
+   EVA campaign re-baselined (K5.5, after the primitive swap; evidence
+   formal-core-eva.log): 90% statement coverage 1307/1449, 48 summary
+   alarm instances (36 uninit reads, 8 invalid mem, 4 overflow), ZERO
+   alarms from blake3.c/chacha20.c (the byte-wise block fill was rewritten
+   with memcpy/memset so EVA sees full initialization; the pre-K5 Keccak
+   campaign had 51 alarms at 1249/1366) + quantified
    status-unknown noise; EVA caught FOUR real driver defects: cbd eta=3
    buffer size, pack domain violations, k=2 A/Ahat 512->1024, and
    out 256->512 (the last had truncated the analysis). Basemul CT congruence CLOSED
@@ -80,40 +82,41 @@
    rationale, planted kill-phase clean, GAP-3/4, Sig prod analysis.
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors
-   (selftest/kem_fo/kem256), M4    `-Werror` clean (K4.4 re-measure, 2026-10-18:
-   rmdq 1868B + fips202 1620B + ntt 4904B raw text = 8392B core objects;
-   v0.1 was 7382B; linked deployment footprint 6380B via
-   `make m4-footprint`, gc-sections; frames ≤56B). fpylll installed: BKZ-constant
+   (selftest/kem_fo/kem256), M4    `-Werror` clean (K5.5 re-measure, 2026-10-18;
+   evidence k5-m4-size.log: rmdq 1868B + blake3 1588B + chacha20 436B +
+   ntt 4904B raw text = 8796B core objects; linked deployment footprint
+   6784B via `make m4-footprint`, gc-sections, +404B vs the Keccak suite
+   (fips202 was 1620B); v0.1 was 7382B; frames ≤56B). fpylll installed: BKZ-constant
    cross-check agrees 0.3% at β=20/25/35 (β=45 dim-200 exceeds patience;
    trend flat, documented).
    NOTE: ntt.o bss dieted to 24KB shared workspace (was 60KB per-function
    statics); still too fat for small MCUs — streaming path or
    caller-provided buffers required first (`make m4-check` pins).
- 6. **Perf [Ahat MEASURED; K4 same-box parity MEASURED 2026-10-18;
-    K4.4 optimizations LANDED]**: taskset-pinned medians, 300 reps,
-    production build vs OpenSSL 3.5.9 ML-KEM as-shipped (evidence
-    `docs/audit/evidence/k4-parity-bench.log`): keygen/encap/decap us,
-    median-of-medians over four pinned runs (per-run spread up to ~10%
-    under background load) —
-    k=2 27/37/52 vs 22/15/22; k=3 49/58/68 vs 33/21/32;
-    k=4 72/75/97 vs 51/28/41 (was 58/72/87, 108/121/138, 174/189/212
-    before K4.2-K4.4: -O3 build + 32-bit-lane barrett8 + 4-way KECCAK
-    for expand_A (2.27x measured) + CBD idiv removal + AVX2 vectorized
-    pointwise basemul8 in ntt_avx2.c; all equiv-checked, KATs
-    byte-identical). We trail ~1.3-2.8x on this box; OpenSSL ML-KEM
-    internals not audited. K4.4 also exhaustively settled the barrett8
-    second-correction question (docs/audit/barrett_bound.c; the 16-bit
-    split t undershoots by at most 1 and the 2nd correction is required
-    for 12675 of 3329^2 products — code was already correct, comment
-    fixed). Remaining levers: lazy NTT reduction (NTT is now the top
-    cost, fwd+inv ~31% self; needs a bound analysis). The per-poly
-    SHAKE-stream batching and scalar-Keccak-asm levers are superseded
-    by the K5 primitive swap (BLAKE3 hash/XOF + ChaCha20 streams,
-    user direction 2026-10-18; see docs/11). Ahat: hot 25.6us vs cold
-    32us (~20%; pointwise+inverse
-    dominate — honest, smaller than hoped). Montgomery: EVALUATED AND
-    DEFERRED (Barrett exhaustive-proven; K4.2 got the cheap factor
-    without touching semantics). M4 DSP assembly after C freeze.
+ 6. **Perf [Ahat MEASURED; K5 suite parity MEASURED 2026-10-18;
+     K5 wire-in LANDED]**: taskset-pinned medians, 300 reps,
+     production build vs OpenSSL 3.5.9 ML-KEM as-shipped (evidence
+     `docs/audit/evidence/k5-parity-bench.log`): keygen/encap/decap us,
+     median-of-medians over three runs (per-run spread up to ~13%
+     under background load) —
+     k=2 24/36/50 vs 20/14/21; k=3 47/54/62 vs 30/21/29;
+     k=4 65/72/89 vs 49/28/39. Every cell is faster than the K4.4
+     Keccak suite (keygen -11..-20%; A-XOF squeeze halved 1024->512B
+     via the XOF prefix property — KAT-byte-identical). We trail
+     ~1.2-2.7x on this box; OpenSSL ML-KEM is Keccak-based, so this
+     column is a CROSS-PRIMITIVE reference, kept clearly labelled.
+     Accumulated wins since K4.1: -O3 build + 32-bit-lane barrett8 +
+     CBD idiv removal + AVX2 vectorized pointwise basemul8 + K5 suite
+     (all equiv-checked, KATs byte-exact). K4.4 exhaustively settled the
+     barrett8 second-correction question (docs/audit/barrett_bound.c;
+     2nd correction required for 12675 of 3329^2 products — code was
+     already correct, comment fixed). Remaining levers: lazy NTT
+     reduction (fwd+inv ~31% self; needs a bound analysis); SIMD
+     BLAKE3/ChaCha20 backends; the per-poly SHAKE-stream batching and
+     scalar-Keccak-asm levers are superseded by K5 (keccak4x deleted).
+     Ahat: hot 25.6us vs cold 32us (~20%; pointwise+inverse
+     dominate — honest, smaller than hoped). Montgomery: EVALUATED AND
+     DEFERRED (Barrett exhaustive-proven; K4.2 got the cheap factor
+     without touching semantics). M4 DSP assembly after C freeze.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers

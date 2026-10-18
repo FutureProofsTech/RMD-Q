@@ -4,6 +4,7 @@
  * official blake3 package + canonical vectors); cross-checked by
  * c/primitives_test.c. One-shot only; inputs are caller-resident.
  */
+#include <string.h>
 #include "blake3.h"
 #include "chacha20.h"
 
@@ -87,14 +88,24 @@ static void b3_block_words(unsigned w[16], const unsigned char *a,
                            unsigned long la, const unsigned char *b,
                            unsigned long lb, unsigned long pos) {
     unsigned char buf[64];
-    unsigned long i;
-    for (i = 0; i < 64; i++) {
-        unsigned long q = pos + i;
-        if (q < la) buf[i] = a[q];
-        else if (q - la < lb) buf[i] = b[q - la];
-        else buf[i] = 0u;
+    unsigned long i = 0, n;
+    memset(buf, 0, 64u);
+    if (pos < la) {
+        n = la - pos;
+        if (n > 64u) n = 64u;
+        memcpy(buf, a + pos, n);
+        i = n;
     }
-    for (i = 0; i < 16; i++) w[i] = b3_load32(buf + 4 * i);
+    if (i < 64u) {
+        unsigned long q = pos + i;
+        unsigned long bpos = (q > la) ? (q - la) : 0u;
+        if (bpos < lb) {
+            n = lb - bpos;
+            if (n > 64u - i) n = 64u - i;
+            memcpy(buf + i, b + bpos, n);
+        }
+    }
+    for (i = 0; i < 16u; i++) w[i] = b3_load32(buf + 4 * i);
 }
 
 /* Last-block node of a (possibly partial) chunk at absolute position

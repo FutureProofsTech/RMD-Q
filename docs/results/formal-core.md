@@ -72,20 +72,21 @@ proved in WP via the clean-context chain lemma (see §5).
 
 `docs/audit/eva_driver.c` exercises the core at intended domains
 (n=16 schoolbook/stream + n=256 NTT, matvec k=2, pack/compress at
-production widths, CBD eta in {2,3}, production CT sampler, SHAKE, toy
-mq_eval). Current result (refreshed at K4.4 after the rmdq.c CBD fast
-path): **91% of statements reached** (1249/1366; the fast path added 3
-statements; earlier runs were silently truncated at a driver defect),
-**51 alarm**
-instances in the summary (39 uninitialized reads, 8 invalid memory
-accesses, 4 integer overflows) / 158 alarm lines — alarm set unchanged
-by K4.4 — all triaged:
+production widths, CBD eta in {2,3}, production CT sampler, BLAKE3-XOF +
+PRF stream, toy mq_eval). Current result (refreshed at K5.5 after the
+primitive suite swap): **90% of statements reached** (1307/1449; earlier
+runs were silently truncated at a driver defect), **48 alarm**
+instances in the summary (36 uninitialized reads, 8 invalid memory
+accesses, 4 integer overflows) / 155 alarm lines — ZERO alarms come from
+blake3.c/chacha20.c (the K5 block-fill uses memcpy/memset so EVA tracks
+full initialization; the pre-K5 campaign over fips202.c had 51 instances
+at 1249/1366) — all triaged:
 
-1. **Initialization-tracking imprecision** (47 alarm lines; 39 summary
-   instances: fips202.c, rmdq.c, ntt.c): reads through 100+ iteration
-   loops lose per-cell init facts; some are the driver's own output
-   buffers copied around. Callers pass fully initialized buffers (KATs,
-   CBMC harnesses); no path reads real uninitialized memory.
+1. **Initialization-tracking imprecision** (36 summary instances:
+   rmdq.c, ntt.c): reads through 100+ iteration loops lose per-cell init
+   facts; some are the driver's own output buffers copied around.
+   Callers pass fully initialized buffers (KATs, CBMC harnesses); no
+   path reads real uninitialized memory.
 2. **Out-of-bounds / table-counter widening** (10 alarm lines: ntt.c
    `RMDQ_FWT[k++]` / `RMDQ_ZINVW[...]` indices): counters structurally
    bounded (127 blocks, fixed 128-entry tables; WP proves the index

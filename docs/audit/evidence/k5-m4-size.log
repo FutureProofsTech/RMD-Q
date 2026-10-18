@@ -1,0 +1,26 @@
+# K5 M4 footprint: raw per-file + linked deployment (gc-sections); BLAKE3 + ChaCha20
+# toolchain: arm-none-eabi-gcc 15.2.0 (-Os, cortex-m4, thumb)
+# K4.4 reference: raw rmdq 1868 + fips 1620 + ntt 4904 = 8392B; linked core 6380B; API text 15972+32B
+
+== m4-check raw objects ==
+arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c rmdq.c -o /tmp/m4_rmdq.o
+arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c blake3.c -o /tmp/m4_blake3.o
+arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c chacha20.c -o /tmp/m4_chacha20.o
+arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c ntt.c -o /tmp/m4_ntt.o
+arm-none-eabi-size /tmp/m4_rmdq.o /tmp/m4_blake3.o /tmp/m4_chacha20.o /tmp/m4_ntt.o
+   text	   data	    bss	    dec	    hex	filename
+   1868	      0	      0	   1868	    74c	/tmp/m4_rmdq.o
+   1588	      0	     12	   1600	    640	/tmp/m4_blake3.o
+    436	      0	      0	    436	    1b4	/tmp/m4_chacha20.o
+   4904	      0	  24576	  29480	   7328	/tmp/m4_ntt.o
+
+== m4-footprint linked ==
+== linked core footprint (production entry set, gc-sections) ==
+arm-none-eabi-size /tmp/m4_fw_core.elf
+   text	   data	    bss	    dec	    hex	filename
+   6784	      0	  24656	  31440	   7ad0	/tmp/m4_fw_core.elf
+== linked full API package (KEM + signature, gc-sections) ==
+arm-none-eabi-size /tmp/m4_fw_api.elf
+   text	   data	    bss	    dec	    hex	filename
+  16352	     32	 363328	 379712	  5cb40	/tmp/m4_fw_api.elf
+== deltas vs K4.4 (Keccak): raw core 8796 vs 8392 (+404B); linked core 6784 vs 6380 (+404B text, bss +12); API 16352+32 vs 15972+32 (+380B text)

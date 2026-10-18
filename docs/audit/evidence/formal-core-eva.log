@@ -1,7 +1,8 @@
 [kernel] Parsing /home/workstation/Documents/try/docs/audit/eva_driver.c (with preprocessing)
 [kernel] Parsing rmdq.c (with preprocessing)
 [kernel] Parsing ntt.c (with preprocessing)
-[kernel] Parsing fips202.c (with preprocessing)
+[kernel] Parsing blake3.c (with preprocessing)
+[kernel] Parsing chacha20.c (with preprocessing)
 [eva:precision-settings] 
   Option -eva-precision 2 detected, automatic configuration of the analysis:
     option -eva-min-loop-unroll set to 0 (default value).
@@ -405,52 +406,66 @@
             [127] ∈ {3312}
   RMDQ_NINV128 ∈ {3303}
   ntt_ws[0..6143] ∈ {0}
-  RC[0] ∈ {1}
-    [1] ∈ {32898}
-    [2] ∈ {9223372036854808714}
-    [3] ∈ {9223372039002292224}
-    [4] ∈ {32907}
-    [5] ∈ {2147483649}
-    [6] ∈ {9223372039002292353}
-    [7] ∈ {9223372036854808585}
-    [8] ∈ {138}
-    [9] ∈ {136}
-    [10] ∈ {2147516425}
-    [11] ∈ {2147483658}
-    [12] ∈ {2147516555}
-    [13] ∈ {9223372036854775947}
-    [14] ∈ {9223372036854808713}
-    [15] ∈ {9223372036854808579}
-    [16] ∈ {9223372036854808578}
-    [17] ∈ {9223372036854775936}
-    [18] ∈ {32778}
-    [19] ∈ {9223372039002259466}
-    [20] ∈ {9223372039002292353}
-    [21] ∈ {9223372036854808704}
-    [22] ∈ {2147483649}
-    [23] ∈ {9223372039002292232}
+  b3_iv[0] ∈ {1779033703}
+       [1] ∈ {3144134277}
+       [2] ∈ {1013904242}
+       [3] ∈ {2773480762}
+       [4] ∈ {1359893119}
+       [5] ∈ {2600822924}
+       [6] ∈ {528734635}
+       [7] ∈ {1541459225}
+  b3_perm[0] ∈ {2}
+         [1] ∈ {6}
+         [2] ∈ {3}
+         [3] ∈ {10}
+         [4] ∈ {7}
+         [5] ∈ {0}
+         [6] ∈ {4}
+         [7] ∈ {13}
+         [8] ∈ {1}
+         [9] ∈ {11}
+         [10] ∈ {12}
+         [11] ∈ {5}
+         [12] ∈ {9}
+         [13] ∈ {14}
+         [14] ∈ {15}
+         [15] ∈ {8}
+  rmdq_prf_stream_pfx[0] ∈ {82}
+                     [1] ∈ {77}
+                     [2] ∈ {68}
+                     [3] ∈ {81}
+                     [4] ∈ {45}
+                     [5] ∈ {112}
+                     [6] ∈ {114}
+                     [7] ∈ {102}
+  rmdq_prf_stream_zero_nonce[0..11] ∈ {0}
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:36: 
   Automatic loop unrolling.
 [eva] using specification for function Frama_C_interval
-[eva:loop-unroll:auto] fips202.c:87: Automatic loop unrolling.
-[eva:partition] fips202.c:95: starting to merge loop iterations
-[eva:loop-unroll:auto] fips202.c:96: Automatic loop unrolling.
-[eva:alarm] fips202.c:97: Warning: 
-  accessing uninitialized left-value. assert \initialized(&t[inlen]);
-[eva:alarm] fips202.c:98: Warning: 
-  accessing uninitialized left-value. assert \initialized(&t[(int)(rate - 1)]);
-[eva:loop-unroll:auto] fips202.c:99: Automatic loop unrolling.
-[eva:loop-unroll:auto] fips202.c:7: Automatic loop unrolling.
-[eva:alarm] fips202.c:7: Warning: 
-  accessing uninitialized left-value. assert \initialized(x + i);
-[eva:loop-unroll:auto] fips202.c:35: Automatic loop unrolling.
-[eva:loop-unroll:auto] fips202.c:37: Automatic loop unrolling.
-[eva:loop-unroll:auto] fips202.c:39: Automatic loop unrolling.
-[eva:loop-unroll:auto] fips202.c:71: Automatic loop unrolling.
-[eva:partition] fips202.c:37: Trace partitioning superposing up to 100 states
-[eva:loop-unroll:auto] fips202.c:105: Automatic loop unrolling.
-[eva:loop-unroll:auto] fips202.c:13: Automatic loop unrolling.
-[eva:loop-unroll:auto] fips202.c:106: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:123: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:124: Automatic loop unrolling.
+[eva:acsl:unsupported] FRAMAC_SHARE/libc/string.h:167: 
+  cannot evaluate ACSL term, unsupported ACSL construct: logic function memset
+[eva:acsl:unsupported] FRAMAC_SHARE/libc/string.h:134: 
+  cannot evaluate ACSL term, unsupported ACSL construct: logic function memcmp
+[eva:loop-unroll:auto] blake3.c:108: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:131: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:68: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:71: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:72: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:75: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:76: Automatic loop unrolling.
+[eva:partition] blake3.c:75: Trace partitioning superposing up to 100 states
+[eva:loop-unroll:auto] blake3.c:79: Automatic loop unrolling.
+[eva:loop-unroll:auto] blake3.c:199: Automatic loop unrolling.
+[eva:partition] blake3.c:201: starting to merge loop iterations
+[eva:loop-unroll:auto] blake3.c:201: Automatic loop unrolling.
+[eva:loop-unroll:auto] chacha20.c:46: Automatic loop unrolling.
+[eva:loop-unroll:auto] chacha20.c:48: Automatic loop unrolling.
+[eva:loop-unroll:auto] chacha20.c:53: Automatic loop unrolling.
+[eva:loop-unroll:auto] chacha20.c:54: Automatic loop unrolling.
+[eva:loop-unroll:auto] chacha20.c:64: Automatic loop unrolling.
+[eva:partition] chacha20.c:66: starting to merge loop iterations
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:25: 
   Automatic loop unrolling.
 [eva:loop-unroll:auto] rmdq.c:22: Automatic loop unrolling.
@@ -1260,17 +1275,99 @@
   out of bounds read. assert \valid_read(s_flat + vj);
 [scope:rm_asserts] removing 2 assertion(s)
 [eva] ====== VALUES COMPUTED ======
-[eva:final-states] Values at end of function ROL:
+[eva:final-states] Values at end of function b3_load32:
   __retres ∈ [--..--]
-[eva:final-states] Values at end of function keccakf:
-  round ∈ {24}
-  j ∈ {25}
-  t ∈ [--..--]
-  bc[0..4] ∈ [--..--]
-  s[0..24] ∈ [--..--]
-[eva:final-states] Values at end of function load64:
-  r ∈ [--..--]
+[eva:final-states] Values at end of function b3_rotr:
+  __retres ∈ [--..--]
+[eva:final-states] Values at end of function b3_g:
+  s[0..15] ∈ [--..--]
+[eva:final-states] Values at end of function b3_round:
+  s[0..15] ∈ [--..--]
+[eva:final-states] Values at end of function b3_compress:
+  s[0..15] ∈ [--..--]
+  m[0..1] ∈ {0}
+   [2..7] ∈ [--..--]
+   [8..9] ∈ {0}
+   [10] ∈ [--..--]
+   [11] ∈ {0}
+   [12..14] ∈ [--..--]
+   [15] ∈ {0}
+  t[0..1] ∈ {0}
+   [2..7] ∈ [--..--]
+   [8..9] ∈ {0}
+   [10] ∈ [--..--]
+   [11] ∈ {0}
+   [12..14] ∈ [--..--]
+   [15] ∈ {0}
   i ∈ {8}
+  r ∈ {7}
+  words[0..15] ∈ [--..--]
+[eva:final-states] Values at end of function b3_store32:
+  tmp[0..3] ∈ [--..--]
+     [4..63] ∈ [--..--] or UNINITIALIZED
+[eva:final-states] Values at end of function cc_load32:
+  __retres ∈ [--..--]
+[eva:final-states] Values at end of function cc_rotl:
+  __retres ∈ [--..--]
+[eva:final-states] Values at end of function cc_qr:
+  x[0..15] ∈ [--..--]
+[eva:final-states] Values at end of function cc_store32:
+  block[0..3] ∈ [--..--]
+       [4..63] ∈ [--..--] or UNINITIALIZED
+[eva:final-states] Values at end of function b3_block_words:
+  buf[0..39] ∈ [--..--]
+     [40..63] ∈ {0}
+  i ∈ {16}
+  n ∈ {32}
+  block[0..9] ∈ [--..--]
+       [10..15] ∈ {0}
+[eva:final-states] Values at end of function b3_chunk_node:
+  nblocks ∈ {1}
+  j ∈ {0}
+  cv[0] ∈ {1779033703}
+    [1] ∈ {3144134277}
+    [2] ∈ {1013904242}
+    [3] ∈ {2773480762}
+    [4] ∈ {1359893119}
+    [5] ∈ {2600822924}
+    [6] ∈ {528734635}
+    [7] ∈ {1541459225}
+  i ∈ {8}
+  cv_in[0] ∈ {1779033703}
+       [1] ∈ {3144134277}
+       [2] ∈ {1013904242}
+       [3] ∈ {2773480762}
+       [4] ∈ {1359893119}
+       [5] ∈ {2600822924}
+       [6] ∈ {528734635}
+       [7] ∈ {1541459225}
+  block[0..9] ∈ [--..--]
+       [10..15] ∈ {0}
+  blen ∈ {32; 40}
+  flags ∈ {3}
+[eva:final-states] Values at end of function b3_xof2:
+  shout[0..19] ∈ [--..--]
+       [20..63] ∈ [--..--] or UNINITIALIZED
+  total ∈ {32; 40}
+  count ∈ {1}
+  cv_in[0] ∈ {1779033703}
+       [1] ∈ {3144134277}
+       [2] ∈ {1013904242}
+       [3] ∈ {2773480762}
+       [4] ∈ {1359893119}
+       [5] ∈ {2600822924}
+       [6] ∈ {528734635}
+       [7] ∈ {1541459225}
+  block[0..9] ∈ [--..--]
+       [10..15] ∈ {0}
+  words[0..15] ∈ [--..--]
+  blen ∈ {32; 40}
+  flags ∈ {11}
+  tmp[0..63] ∈ [--..--]
+  pos ∈ {32; 64}
+  ob ∈ {1}
+  i ∈ {16}
+  key[0..31] ∈ [--..--]
 [eva:final-states] Values at end of function rbyte:
   Frama_C_entropy_source ∈ [--..--]
   __retres ∈ [--..--]
@@ -1291,6 +1388,9 @@
   sh[0..511] ∈ [0..3328] or UNINITIALIZED
   A[0..1023] ∈ [0..3328] or UNINITIALIZED
   Ahat[0..1023] ∈ [0..3328] or UNINITIALIZED
+[eva:final-states] Values at end of function rmdq_blake3_xof:
+  shout[0..19] ∈ [--..--]
+       [20..63] ∈ [--..--] or UNINITIALIZED
 [eva:final-states] Values at end of function rmdq_cbd:
   out[0..15] ∈ {0; 1; 2; 3; 3326; 3327; 3328}
      [16..19] ∈ [0..3328]
@@ -1298,6 +1398,19 @@
   i ∈ {16}
   j ∈ {2; 3}
   fast ∈ {1}
+[eva:final-states] Values at end of function rmdq_chacha20_keystream:
+  shout[0..19] ∈ [--..--]
+       [20..63] ∈ [--..--] or UNINITIALIZED
+  st[0] ∈ {1634760805}
+    [1] ∈ {857760878}
+    [2] ∈ {2036477234}
+    [3] ∈ {1797285236}
+    [4..11] ∈ [--..--]
+    [12] ∈ {1}
+    [13..15] ∈ {0}
+  pos ∈ {64}
+  i ∈ {16}
+  r ∈ {10}
 [eva:final-states] Values at end of function rmdq_compress:
   out[0..15] ∈ [0..1023]
      [16..19] ∈ [0..3328]
@@ -1430,6 +1543,10 @@
   out[0..15] ∈ [0..3328]
      [16..511] ∈ UNINITIALIZED
   i ∈ {16}
+[eva:final-states] Values at end of function rmdq_prf_stream:
+  shout[0..19] ∈ [--..--]
+       [20..63] ∈ [--..--] or UNINITIALIZED
+  key[0..31] ∈ [--..--]
 [eva:final-states] Values at end of function rmdq_sample_sparse_ct:
   out[0..15] ∈ {0; 1; 2; 3327; 3328}
      [16..19] ∈ [0..3328]
@@ -1481,28 +1598,6 @@
 [eva:final-states] Values at end of function rmdq_weight:
   w ∈ [0..16]
   i ∈ {16}
-[eva:final-states] Values at end of function store64:
-  shout[0..7] ∈ [--..--]
-       [8..63] ∈ [--..--] or UNINITIALIZED
-  i ∈ {8}
-[eva:final-states] Values at end of function keccak_absorb_squeeze:
-  shout[0..63] ∈ [--..--]
-  out ∈ {{ &shout[64] }}
-  outlen ∈ {0}
-  s[0..24] ∈ [--..--]
-  t[0..31] ∈ [--..--]
-   [32] ∈ {31}
-   [33..134] ∈ {0}
-   [135] ∈ {0; 128}
-   [136..166] ∈ {0} or UNINITIALIZED
-   [167] ∈ {128} or UNINITIALIZED
-   [168..199] ∈ UNINITIALIZED
-  i ∈ {17; 21}
-  j ∈ {64}
-[eva:final-states] Values at end of function rmdq_shake128:
-  shout[0..63] ∈ [--..--]
-[eva:final-states] Values at end of function rmdq_shake256:
-  shout[0..63] ∈ [--..--]
 [eva:final-states] Values at end of function ntt_fwd_ct4:
   b[0..19] ∈ [0..3328]
    [20..127] ∈ [0..3328] or UNINITIALIZED
@@ -1629,7 +1724,8 @@
         [23] ∈ [0..208]
         [24..511] ∈ UNINITIALIZED
   shin[0..31] ∈ [--..--]
-  shout[0..63] ∈ [--..--]
+  shout[0..19] ∈ [--..--]
+       [20..63] ∈ [--..--] or UNINITIALIZED
   p.n ∈ {256}
    .q ∈ {3329}
    {.k; .eta} ∈ {2}
@@ -1647,20 +1743,20 @@
   __retres ∈ {0}
 [eva:summary] ====== ANALYSIS SUMMARY ======
   ----------------------------------------------------------------------------
-  40 functions analyzed (out of 47): 85% coverage.
-  In these functions, 1249 statements reached (out of 1366): 91% coverage.
+  49 functions analyzed (out of 58): 84% coverage.
+  In these functions, 1307 statements reached (out of 1449): 90% coverage.
   ----------------------------------------------------------------------------
   Some errors and warnings have been raised during the analysis:
     by the Eva analyzer:      0 errors    3 warnings
     by the Frama-C kernel:    0 errors    0 warnings
   ----------------------------------------------------------------------------
-  51 alarms generated by the analysis:
-      39 accesses to uninitialized left-values
+  48 alarms generated by the analysis:
+      36 accesses to uninitialized left-values
        8 invalid memory accesses
        4 integer overflows
   ----------------------------------------------------------------------------
   Evaluation of the logical properties reached by the analysis:
     Assertions      110 valid    82 unknown     0 invalid    192 total
-    Preconditions   153 valid    12 unknown     0 invalid    165 total
-  73% of the logical properties reached have been proven.
+    Preconditions   160 valid    12 unknown     0 invalid    172 total
+  74% of the logical properties reached have been proven.
   ----------------------------------------------------------------------------

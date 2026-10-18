@@ -1,12 +1,22 @@
 # 02 — Construction: UQ-KEM-v0 + UQ-SIG-v0 (NIST-shaped, conjectured)
 
-Uses only FIPS 202 SHAKE/SHA3, integer arithmetic, no float. Pseudocode mirrors FIPS 203 Ch.5-7 and FIPS 204 Ch.5-7 shapes but with new `P` check.
+Uses only BLAKE3 (hash + XOF) and ChaCha20 (streams) as of K5 (commit
+10ab147, 2026-10-18), integer arithmetic, no float. Pseudocode mirrors
+FIPS 203 Ch.5-7 and FIPS 204 Ch.5-7 shapes but with new `P` check.
+
+> **K5 suite note (replaces the v0.1 SHAKE/SHA3 suite).** `H` = BLAKE3-32,
+> `XOF` = BLAKE3-XOF, stream/PRF = `rmdq_prf_stream(in) =
+> ChaCha20(key = BLAKE3(b"RMDQ-prf" || in, 32), nonce 0, counter 0)`;
+> all input layouts, output lengths and domain-separation tags are
+> unchanged (1:1 swap; the A-matrix squeeze dropped 1024 -> 512 B by the
+> XOF prefix property and is byte-identical). The text below retains the
+> v0.1 primitive names only where it documents the frozen v0.1 KATs.
 
 ## Notation
 
 * `R_q`, `A`, `b`, `s`, `e`, `P` as in `00`.
 * `encode(m)`: map 32B to `R_q` poly viaaj compress (`d_v` bits/coeff). `decode/compress/decompress` integer-only.
-* `H = SHAKE256`, `XOF = SHAKE128`. Domain separation bytes: `0x01` KEM, `0x02` SIG, `0x00` matrix expand.
+* `H` = hash (v0.1 SHAKE256; K5 BLAKE3-32), `XOF` = v0.1 SHAKE128; K5 BLAKE3-XOF (A-expand) / `rmdq_prf_stream` (all other stream squeezes). Domain separation bytes: `0x01` KEM, `0x02` SIG, `0x00` matrix expand.
 * `wt(), norm_inf()` checks enforce sparse-short.
 
 ## UQ-KEM-v0 (CPA-PKE + FO → CCA2 shape)

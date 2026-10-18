@@ -4,7 +4,9 @@ Model (Cortex-M4, from ARM DDI0403 + pqm4 practice):
 - 16/32-bit mul/add/sub/ldr/str/cmp/branch-taken-penalty: counted per inner iteration
 - loads/stores 1-2c, mul 1c, branch mispredict ~2c, 64-bit __modsi3 (our `long % q`)
   ~ 30-60c (dominant!). This is WHY the stream/CT code does ONE mod per coeff.
-- Keccak-f1600: 24 rounds x 25 lanes x ~5 ops ~= 3-4k cycles/block (pqm4 reports ~3.5k).
+- K5 primitives: BLAKE3 ~8c/B (7 rounds/64B block, ARX adds/xors/rots,
+  conservative vs pqm4-class M4 measurements); ChaCha20 ~4c/B (20 rounds/64B
+  block). STR/loads folded into the per-byte figures.
 
 Counts are static upper bounds for branch-free CT path (fixed trip counts).
 """
@@ -19,9 +21,13 @@ def poly_mul_ct_cycles(n):
 def mat_vec_ct_cycles(n, k):
     return k * k * (n * n * (2 * MEM + 2 * MUL + 2 * ADD + BR) + n * MOD64)
 
-def keccak_cycles(nbytes, rate=136):
-    blocks = (nbytes + rate - 1) // rate
-    return blocks * 3500
+def blake3_cycles(nbytes, cpb=8):
+    blocks = (nbytes + 63) // 64
+    return blocks * 64 * cpb
+
+def chacha_cycles(nbytes, cpb=4):
+    blocks = (nbytes + 63) // 64
+    return blocks * 64 * cpb
 
 def poly_mul_ntt_cycles(n=256):
     # 2 fwd + pointwise + 1 inv: 3 transforms x 8 layers x 128 butterflies
@@ -35,8 +41,8 @@ def poly_mul_ntt_cycles(n=256):
 def kem_cycles(n, k, q=3329, backend="schoolbook"):
     # keygen: expand A (k^2 polys) + sample s,e + 1 matvec; encaps: expand + sample r,e1,e2 + 2 matvec; decaps: 1 + reencrypt 2
     polys = k * k + 3 * k + 4
-    shake_bytes = polys * n * 2  # ~2B/coeff uniform
-    h = keccak_cycles(shake_bytes) * 2  # absorb+squeeze approx
+    xof_bytes = polys * n * 2  # ~2B/coeff uniform (A expansion: BLAKE3-XOF)
+    h = blake3_cycles(xof_bytes) * 2  # A-XOF + hash calls (conservative)
     if backend == "ntt" and n == 256 and q == 3329:
         mv_one = k * k * (poly_mul_ntt_cycles(n) // 1) + k * 256 * 4
         mv = 6 * mv_one
@@ -53,4 +59,4 @@ if __name__ == "__main__":
         mc = kem_cycles(n, k, backend="ntt")
         print(f"n={n:3d} k={k}: NTT KEM ~ {mc/1e6:.2f}M cycles "
               f"(~{mc/168e6*1000:.1f}ms @168MHz M4)")
-    print("assumptions: 45c/mod64, 3.5k/Keccak block; branch-free path; NTT validated C impl.")
+    print("assumptions: 45c/mod64, BLAKE3 8c/B + ChaCha20 4c/B (conservative M4); branch-free path; NTT validated C impl.")

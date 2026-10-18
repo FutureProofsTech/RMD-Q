@@ -47,7 +47,7 @@ static void expand_A(const unsigned char *seedA, int k, int *A) {
      * layout and 1024-byte squeeze per entry; byte-exact vs ref model. */
     static const unsigned char tag[6] = {0x00, 'k', 'e', 'm', '-', 'a'};
     int e, nent = k * k, t;
-    unsigned char in[4 * 24], out[4 * 1024];
+    unsigned char in[4 * 24], out[4 * 512];
     for (e = 0; e < nent; e += 4) {
         int grp = (nent - e < 4) ? (nent - e) : 4, g;
         for (g = 0; g < grp; g++) {
@@ -58,11 +58,11 @@ static void expand_A(const unsigned char *seedA, int k, int *A) {
             in[24 * g + 23] = (unsigned char)(idx % k);
         }
         for (g = 0; g < grp; g++)
-            rmdq_blake3_xof(out + 1024 * g, 1024, in + 24 * g, 24);
+            rmdq_blake3_xof(out + 512 * g, 512, in + 24 * g, 24);
         for (g = 0; g < grp; g++) {
             for (t = 0; t < N; t++) {
-                unsigned int wv = (unsigned int)out[1024 * g + 2 * t] |
-                                  ((unsigned int)out[1024 * g + 2 * t + 1] << 8);
+                unsigned int wv = (unsigned int)out[512 * g + 2 * t] |
+                                  ((unsigned int)out[512 * g + 2 * t + 1] << 8);
                 A[(e + g) * N + t] = (int)(wv % Q);
             }
         }

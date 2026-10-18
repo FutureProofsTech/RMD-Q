@@ -78,17 +78,13 @@ def expand_matrix(seed: bytes, k: int, n: int, q: int, tag: bytes) -> list:
     A = [[None] * k for _ in range(k)]
     for i in range(k):
         for j in range(k):
-            # enough bytes for n coeffs < q (simple rej sampling)
-            buf = hash_xof(tag + seed + bytes([i, j]), 4 * n)
+            # exactly 2 bytes per coeff (n coeffs); K5: BLAKE3-XOF squeeze
+            # size 2*n (was 4*n under SHAKE); XOF prefix property: the first
+            # 2*n bytes are unchanged, and only those are consumed.
+            buf = hash_xof(tag + seed + bytes([i, j]), 2 * n)
             poly = []
-            idx = 0
-            while len(poly) < n:
-                v = int.from_bytes(buf[idx:idx + 2], "little") % q
-                # use 2 bytes per coeff, advance; refill if needed (toy simple)
-                poly.append(v)
-                idx += 2
-                if idx + 2 > len(buf):
-                    buf += hash_xof(buf + bytes([len(poly)]), 4 * n)
+            for idx in range(0, 2 * n, 2):
+                poly.append(int.from_bytes(buf[idx:idx + 2], "little") % q)
             A[i][j] = poly
     return A
 
