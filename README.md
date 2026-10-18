@@ -1,7 +1,7 @@
 # RMD-Q
 
 [![CI](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml/badge.svg)](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml)
-[![Release](https://img.shields.io/badge/release-v0.3.1-blue.svg)](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.3.1)
+[![Release](https://img.shields.io/badge/release-v0.3.2-blue.svg)](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.3.2)
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 **Restricted Module Decoding with Quadratic Constraint** — a new
@@ -14,7 +14,7 @@ identical to ML-KEM, Category-I ciphertext an exact tie, failure margins
 orders of magnitude deeper, and end-to-end speed ahead of every
 OpenSSL 3.5.9 ML-KEM operation measured.*
 
-**Current release: [v0.3.1](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.3.1)**
+**Current release: [v0.3.2](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.3.2)**
 (2026-10-18) · [CHANGELOG](CHANGELOG.md) · [releases](https://github.com/FutureProofsTech/RMD-Q/releases)
 
 ---
@@ -85,10 +85,15 @@ head-to-head tables against every NIST post-quantum standard.
 
 ---
 
-## Release v0.3.1 at a glance
+## Release v0.3.2 at a glance
 
-The current release (2026-10-18) is the SIMD-and-finalization revision of
-the v0.3 line. Full history in [CHANGELOG.md](CHANGELOG.md).
+The current release (2026-10-18) is the assurance-hardening revision of
+the v0.3 line: five gating CI jobs (second compiler, sanitizers +
+valgrind, papers build, 32-bit portable) and an API-level constant-time
+probe that immediately earned its keep — it found and closed a decaps
+validity-timing leak — plus 32-bit portability fixes the new `-m32` job
+exposed, and re-pinned parity numbers. Full history in
+[CHANGELOG.md](CHANGELOG.md).
 
 - **Entire NTT now 16-bit Montgomery** (wide layers, tail layers, pointwise
   `basemul16`); the 32-bit Barrett chain is gone. NTT forward **1.10 →
@@ -187,7 +192,7 @@ interleaved runs; evidence
 
 ### Assurance and review status vs the standards
 
-| Dimension | RMD-Q v0.3.1 | The NIST standards |
+| Dimension | RMD-Q v0.3.2 | The NIST standards |
 |---|---|---|
 | Specification | repo spec + paper / whitepaper / yellowpaper | FIPS 203 / 204 / 205 / 206 |
 | Independent review | invited (milestone M6); **none to date** | years of hostile public review |
@@ -386,7 +391,7 @@ wins, including our own design bugs.
   author = {nul0 (Future Proofs Tech)},
   title  = {RMD-Q: Restricted Module Decoding with Quadratic Constraint},
   year   = {2026},
-  note   = {v0.3.1 research report}
+  note   = {v0.3.2 research report}
 }
 ```
 

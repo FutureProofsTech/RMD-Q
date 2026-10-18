@@ -14,7 +14,7 @@ authors:
   - name: "nul0"
     affiliation: "Future Proofs Tech"
     email: "futureproofs@proton.me"
-version: "0.3.1"
+version: "0.3.2"
 date-released: "2026-10-18"
 license: "GPL-3.0-only"
 repository-code: "https://github.com/FutureProofsTech/RMD-Q"

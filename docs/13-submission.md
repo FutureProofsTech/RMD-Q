@@ -114,3 +114,32 @@ maintainer salt. Bounty terms are the maintainers' call (PENDING).
    restate absolute security for RMD-Q-768/1024?
 5. **Direction.** KEM-only retraction vs large-q (ML-DSA-like)
    signature redesign: which would you advise, and why?
+
+## ePrint posting checklist (maintainer, Track 4)
+
+The paper (`paper/paper.pdf`) is the artifact for IACR ePrint. Steps,
+in order:
+
+1. Freeze the exact PDF: check out the release tag, rebuild via
+   `pdflatex -interaction=nonstopmode -halt-on-error paper.tex` twice,
+   compare the output to the release asset (byte-identical or rebuild
+   the asset from this exact commit).
+2. Confirm the papers CI job is green on that same commit (the
+   `papers` job builds paper, whitepaper, and yellowpaper).
+3. Create/log in to an ePrint account (eprint.iacr.org). Non-anonymous
+   submission; author = nul0 (Future Proofs Tech), contact
+   futureproofs@proton.me.
+4. Submit with: title "RMD-Q: Restricted Module Decoding with
+   Quadratic Constraint"; category "Public-key cryptography";
+   comments field "Code, KATs, audit record: https://github.com/
+   FutureProofsTech/RMD-Q (tag v0.3.2); DOI: <zenodo DOI once minted>";
+   license: ePrint's default (or CC-BY to match the repo papers).
+5. After the report number is assigned, add it to: this file, the
+   README citation note, and `CITATION.cff` (preferred-citation or
+   note), then cross-link the ePrint number in the GitHub release
+   notes and `.zenodo.json`.
+6. Keep the archived PDF identical to the tagged asset; any revision
+   gets a new ePrint update rather than a silent replace.
+
+Status: PENDING (waiting on the Zenodo DOI minted from the v0.3.2 tag,
+then this checklist runs end to end).

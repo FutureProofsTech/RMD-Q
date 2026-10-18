@@ -1,13 +1,14 @@
 # Changelog
 
 Notable changes per release. Dates follow the repository's release tags;
-v0.3.1 is the current release.
+v0.3.2 is the current release.
 
-## Unreleased (K12)
+## v0.3.2 — 2026-10-18
 
 Assurance hardening after v0.3.1: the verification perimeter now covers a
 second compiler, sanitizers + valgrind, the papers build, 32-bit portable
-builds, and an API-level constant-time tripwire.
+builds, and an API-level constant-time tripwire — which found a real
+decaps validity-timing leak, fixed here.
 
 ### Added
 
