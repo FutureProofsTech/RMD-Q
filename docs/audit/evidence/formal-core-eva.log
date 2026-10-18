@@ -1217,37 +1217,37 @@
   function rmdq_mat_vec_mul_ntt_ct: postcondition got status unknown.
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:71: 
   Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:286: Automatic loop unrolling.
-[eva:acsl:unsupported] rmdq.c:290: 
+[eva:loop-unroll:auto] rmdq.c:294: Automatic loop unrolling.
+[eva:acsl:unsupported] rmdq.c:298: 
   cannot evaluate ACSL term, no environment to evaluate \at(_,LoopEntry)
-[eva:alarm] rmdq.c:290: Warning: loop invariant got status unknown.
-[eva:loop-unroll:auto] rmdq.c:295: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:320: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:326: Automatic loop unrolling.
+[eva:alarm] rmdq.c:298: Warning: loop invariant got status unknown.
+[eva:loop-unroll:auto] rmdq.c:303: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:328: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:334: Automatic loop unrolling.
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:74: 
   Automatic loop unrolling.
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:77: 
   Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:433: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:457: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:441: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:465: Automatic loop unrolling.
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:89: 
   Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:255: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:257: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:259: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:261: Automatic loop unrolling.
 [eva:partition] /home/workstation/Documents/try/docs/audit/eva_driver.c:92: 
   starting to merge loop iterations
-[eva:loop-unroll:auto] rmdq.c:397: Automatic loop unrolling.
-[eva:alarm] rmdq.c:398: Warning: 
+[eva:loop-unroll:auto] rmdq.c:405: Automatic loop unrolling.
+[eva:alarm] rmdq.c:406: Warning: 
   accessing uninitialized left-value.
   assert \initialized(rb + (int)(n + (int)(2 * p)));
-[eva:alarm] rmdq.c:398: Warning: 
+[eva:alarm] rmdq.c:406: Warning: 
   accessing uninitialized left-value.
   assert \initialized(rb + (int)((int)(n + (int)(2 * p)) + 1));
-[eva:loop-unroll:auto] rmdq.c:402: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:404: Automatic loop unrolling.
-[eva:loop-unroll:auto] rmdq.c:407: Automatic loop unrolling.
-[eva:partition] rmdq.c:407: Trace partitioning superposing up to 100 states
-[eva:partition] rmdq.c:407: Trace partitioning superposing up to 200 states
+[eva:loop-unroll:auto] rmdq.c:410: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:412: Automatic loop unrolling.
+[eva:loop-unroll:auto] rmdq.c:415: Automatic loop unrolling.
+[eva:partition] rmdq.c:415: Trace partitioning superposing up to 100 states
+[eva:partition] rmdq.c:415: Trace partitioning superposing up to 200 states
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:99: 
   Automatic loop unrolling.
 [eva:loop-unroll:auto] /home/workstation/Documents/try/docs/audit/eva_driver.c:26: 
@@ -1297,6 +1297,7 @@
      [20..511] ∈ [0..3328] or UNINITIALIZED
   i ∈ {16}
   j ∈ {2; 3}
+  fast ∈ {1}
 [eva:final-states] Values at end of function rmdq_compress:
   out[0..15] ∈ [0..1023]
      [16..19] ∈ [0..3328]
@@ -1647,7 +1648,7 @@
 [eva:summary] ====== ANALYSIS SUMMARY ======
   ----------------------------------------------------------------------------
   40 functions analyzed (out of 47): 85% coverage.
-  In these functions, 1249 statements reached (out of 1363): 92% coverage.
+  In these functions, 1249 statements reached (out of 1366): 91% coverage.
   ----------------------------------------------------------------------------
   Some errors and warnings have been raised during the analysis:
     by the Eva analyzer:      0 errors    3 warnings

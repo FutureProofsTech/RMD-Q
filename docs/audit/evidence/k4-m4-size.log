@@ -1,22 +1,17 @@
-# K4 Cortex-M4 footprint evidence (make -C c m4-check m4-footprint)
-# toolchain: arm-none-eabi-gcc 15.2.0-4.fc44; flags -Os; linked = --gc-sections + -nostartfiles
-# K4.3 note: raw core + linked core unchanged (expand_A batching is x86-only,
-#   scalar fallback on ARM); full API package +204 B (15952 B text) from the wrapper.
+# K4 M4 footprint: raw per-file (v0.1 metric) + linked deployment (gc-sections)
+# toolchain: arm-none-eabi-gcc 15.2.0 (-Os, cortex-m4, thumb); regenerated at K4.4
 
-make: Entering directory '/home/workstation/Documents/try/c'
-arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c rmdq.c -o /tmp/m4_rmdq_fs.o
-arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c fips202.c -o /tmp/m4_fips_fs.o
-arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c ntt.c -o /tmp/m4_ntt_fs.o
-arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c rmdq_api.c -o /tmp/m4_api_fs.o
-arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -ffunction-sections -fdata-sections -nostartfiles -Wl,--gc-sections -Wl,-e,main -I . -I ../docs/audit ../docs/audit/m4_probe_core.c /tmp/m4_rmdq_fs.o /tmp/m4_ntt_fs.o /tmp/m4_fips_fs.o -o /tmp/m4_fw_core.elf
-arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -ffunction-sections -fdata-sections -nostartfiles -Wl,--gc-sections -Wl,-e,main -I . -I ../docs/audit ../docs/audit/m4_probe_api.c /tmp/m4_api_fs.o /tmp/m4_rmdq_fs.o /tmp/m4_ntt_fs.o /tmp/m4_fips_fs.o -o /tmp/m4_fw_api.elf
+== m4-check raw objects ==
+   text	   data	    bss	    dec	    hex	filename
+   1868	      0	      0	   1868	    74c	/tmp/m4_rmdq.o
+   1620	      0	      0	   1620	    654	/tmp/m4_fips.o
+   4904	      0	  24576	  29480	   7328	/tmp/m4_ntt.o
+
+== m4-footprint linked ==
 == linked core footprint (production entry set, gc-sections) ==
-arm-none-eabi-size /tmp/m4_fw_core.elf
    text	   data	    bss	    dec	    hex	filename
-   6360	      0	  24644	  31004	   791c	/tmp/m4_fw_core.elf
+   6380	      0	  24644	  31024	   7930	/tmp/m4_fw_core.elf
 == linked full API package (KEM + signature, gc-sections) ==
-arm-none-eabi-size /tmp/m4_fw_api.elf
    text	   data	    bss	    dec	    hex	filename
-  15952	     32	 363316	 379300	  5c9a4	/tmp/m4_fw_api.elf
+  15972	     32	 363316	 379320	  5c9b8	/tmp/m4_fw_api.elf
 == raw core objects per file (v0.1 metric; run m4-check for the echo) ==
-make: Leaving directory '/home/workstation/Documents/try/c'

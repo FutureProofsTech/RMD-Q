@@ -1,6 +1,7 @@
 # K4.2 timing-smoke: sign-jump audit of CT NTT entry points, both backends
 # build: make -C c timing-smoke (gcc -O3; avx2 object with -mavx2); reference line proves check sensitivity
 # (script now FAILs if the branching twin shows no js instead of only warning)
+# regenerated at K4.4 (CBD idiv removal + vectorized pointwise; CT paths untouched, numbers re-verified)
 
 gcc -std=c90 -O3 -c ntt.c -o /tmp/ts_ntt.o
 gcc -std=c90 -O3 -mavx2 -c ntt_avx2.c -o /tmp/ts_avx2.o

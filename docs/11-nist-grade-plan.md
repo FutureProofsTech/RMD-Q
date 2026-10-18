@@ -39,7 +39,7 @@
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 1727 / 2573 / 3429 B (v3 hints) | MEASURED, ahead everywhere |
-| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 54/57/73 µs k=3 keygen/encap/decap | MEASURED; trails 1.6/2.7/2.2x (K4 note) |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 49/58/68 µs k=3 keygen/encap/decap | MEASURED; trails 1.5/2.8/2.1x (K4 note) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.2 KiB linked core (M4 -Os); raw 8.2 KiB (K4 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
@@ -67,19 +67,39 @@
   matrix-entry SHAKE128 squeezes are independent and same-length, so
   they run as one 4-way AVX2 permutation (groups of 4, leftover scalar).
   Measured 2.27x vs 4 scalar calls; byte-identical (fips202_test +
-  selftest equiv checks; every KAT re-passed). Final medians (two pinned
-  runs; evidence k4-parity-bench.log): k=2 31/42/55, k=3 54/57/73,
-  k=4 82/92/112 µs vs OpenSSL 22/15/24, 34/21/33, 51/28/44 — trail
-  1.4-3.3x (from 3-7x at K4.1 start; cumulative -37..-53% our side).
-  Cat I keygen is 1.4x. Remaining levers recorded in docs/06 item 6.
+  selftest equiv checks; every KAT re-passed).
+- K4.4 -- (1) `rmdq_cbd` removed its per-coefficient runtime modulo (the
+  old `d %= q` compiled to idiv; for d in [-eta, eta] and eta < q one
+  masked add is exactly equivalent, general modulo kept otherwise);
+  (2) AVX2 vectorized pointwise base-mul (`basemul8` in ntt_avx2.c:
+  3 barrett8 + shuffles per 8 coefficients, replaces 5 scalar
+  Barrett/products per pair) for matvec and polymul; (3) exhaustive
+  Barrett-bound check (docs/audit/barrett_bound.c,
+  evidence k4-barrett-bound.log) proved the 16-bit-split t can undershoot
+  the true floor by 1 and the second masked correction is required
+  (12675 of 3329^2 products) — the K4.2 code was already correct, its
+  comment was fixed.
+  Final medians (median-of-medians over four pinned runs; per-run spread
+  up to ~10% under background load; evidence k4-parity-bench.log):
+  k=2 27/37/52, k=3 49/58/68, k=4 72/75/97 µs vs OpenSSL
+  22/15/22, 33/21/32, 51/28/41 — trail 1.3-2.8x (from 3-7x at K4.1
+  start; cumulative -40..-60% our side). Cat I keygen is 1.3x.
+  Remaining levers recorded in docs/06 item 6.
+- K5 (direction, recorded 2026-10-18) -- primitive suite swap: BLAKE3
+  (hash + XOF) and ChaCha20 (streams/PRF) replace SHAKE128/256 + SHA3
+  across the project (KEM, signature, ref model, KATs, spec). Accepted
+  consequences: ML-KEM byte-compatibility dropped, the OpenSSL parity
+  row becomes cross-primitive (kept, clearly labelled), all KATs
+  regenerate from the ref model, and per-poly SHAKE batching /
+  scalar-Keccak optimization levers are superseded.
 - Object size (`make -C c m4-check m4-footprint`; evidence
-  `docs/audit/evidence/k4-m4-size.log`): linked core footprint 6360 B
+  `docs/audit/evidence/k4-m4-size.log`): linked core footprint 6380 B
   text at Cortex-M4 -Os with `--gc-sections` (production entry set of
   `rmdq_api.o` via `nm -u`; test-only cross-check NTT variants dropped
-  as dead code) — under the 8 KB target;   raw core objects 8372 B (v0.1
-  metric was 7382 B; growth = K2 sampler + MQ eval + batch NTT). Full
-  KEM+signature API package: 15952 B text (K4.3: +204 B for the expand_A
-  batching wrapper; linked core unchanged at 6360 B). RAM note: the core keeps a
+  as dead code) — under the 8 KB target;   raw core objects 8392 B (v0.1
+  metric was 7382 B; growth = K2 sampler + MQ eval + batch NTT;
+  K4.4 CBD fast path +20 B). Full KEM+signature API package: 15972 B
+  text (K4.3: +204 B expand_A wrapper; K4.4: +20 B CBD). RAM note: the core keeps a
   24 KiB static workspace (k=4 matvec) and the API layer ~314 KiB static
   scratch — relevant for small-MCU users, not a size row.
 - Ciphertext size III/V: the original wire rule evaluated two candidates

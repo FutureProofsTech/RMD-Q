@@ -252,6 +252,10 @@ void rmdq_poly_scalar_mul(const int *a, int c, int *out, int n, int q) {
 void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /* Kyber-style CBD_eta: d = sum_{j<eta} bit(2*i*eta+j) - bit((2*i+1)*eta+j).
      * Branch-free: fixed loops, bit ops only. buf layout: consecutive bits. */
     int i, j;
+    /* K4.4: d in [-eta, eta]; for eta < q one masked add is exactly % q
+       (no idiv; the old `d %= q` was a per-coefficient division), else the
+       general modulo (parameters are public -- branch is not on data). */
+    int fast = (eta < q);
     for (i = 0; i < n; i++) {
         int d = 0;
         for (j = 0; j < eta; j++) {
@@ -261,8 +265,12 @@ void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /*
             int b1 = (buf[bitpos1 >> 3] >> (bitpos1 & 7)) & 1;
             d += b0 - b1;
         }
-        d %= q;
-        if (d < 0) d += q;
+        if (fast) {
+            d += q & (d >> 31);
+        } else {
+            d %= q;
+            if (d < 0) d += q;
+        }
         out[i] = d;
     }
 }

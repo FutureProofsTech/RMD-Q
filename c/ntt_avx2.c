@@ -42,7 +42,11 @@ static __m256i barrett8(__m256i v, __m256i z) {
                          _mm256_srli_epi32(_mm256_mullo_epi32(h, mu), 10));
     /* r = p - t*Q (t < 2^13 so t*Q < 2^25: exact 32-bit) */
     r = _mm256_sub_epi32(p, _mm256_mullo_epi32(t, qv));
-    /* two masked corrections (verified max 1 needed, same as scalar) */
+    /* Two masked corrections. The 16-bit-split t can undershoot the true
+     * floor(p*MU/2^26) by 1, so r < 3Q for products < Q^2: the K4.4
+     * exhaustive check (docs/audit/barrett_bound.c) shows the 1st
+     * correction fires for some products and the 2nd for 12675 of the
+     * 3329^2 butterfly products -- both are required. */
     m = _mm256_cmpgt_epi32(r, qm1);
     r = _mm256_sub_epi32(r, _mm256_and_si256(m, qv));
     m = _mm256_cmpgt_epi32(r, qm1);
@@ -60,6 +64,44 @@ static __m256i sub_q8(__m256i x) {
     __m256i qv = _mm256_set1_epi32(Q);
     __m256i m = _mm256_cmpgt_epi32(x, _mm256_set1_epi32(Q - 1));
     return _mm256_sub_epi32(x, _mm256_and_si256(m, qv));
+}
+
+/* K4.4: vectorized base-mul for one 8-coeff block (4 pairs), result
+ * interleaved [c0,c1,c0,c1,...] canonical. Pairs live in 64-bit units
+ * (lanes 2t,2t+1) because the NTT keeps them adjacent; Z holds the
+ * per-pair zeta duplicated in both lanes. Chain (all operands < q so
+ * every barrett8 argument product is < q^2 < 2^24 -- exactness domain):
+ *   P  = barrett(A,B)          [a0b0, a1b1, ...]
+ *   Y  = barrett(P,Z)          [r1z, r2z, ...] (even lane is junk, canonical)
+ *   S  = swap64(Y)             puts r2z next to r1
+ *   C0 = sub_q(P + S)          even lanes = a0b0 + a1b1*z
+ *   R  = barrett(A, swap64(B)) [a0b1, a1b0, ...]
+ *   C1 = sub_q(R + swap64(R))  both lanes = a0b1 + a1b0 (symmetric)
+ *   result = blend(C0, C1, odd) */
+static __m256i basemul8(__m256i A, __m256i B, __m256i Z) {
+    __m256i Bs = _mm256_shuffle_epi32(B, 0xB1);
+    __m256i P = barrett8(A, B);
+    __m256i Y = barrett8(P, Z);
+    __m256i S = _mm256_shuffle_epi32(Y, 0xB1);
+    __m256i C0 = sub_q8(_mm256_add_epi32(P, S));
+    __m256i R = barrett8(A, Bs);
+    __m256i Rs = _mm256_shuffle_epi32(R, 0xB1);
+    __m256i C1 = sub_q8(_mm256_add_epi32(R, Rs));
+    return _mm256_blend_epi32(C0, C1, 0xAA);
+}
+
+/* acc = acc + basemul8(...) kept canonical (acc, result both < q) */
+static __m256i basemul_acc8(__m256i acc, __m256i A, __m256i B, __m256i Z) {
+    return sub_q8(_mm256_add_epi32(acc, basemul8(A, B, Z)));
+}
+
+/* zeta duplication: 4 consecutive zetas -> per-pair duplicated 8 lanes */
+static const int ZDUP_LO[8] = { 0, 0, 1, 1, 2, 2, 3, 3 };
+static const int ZDUP_HI[8] = { 4, 4, 5, 5, 6, 6, 7, 7 };
+
+static __m256i zeta8(int k2base, const int *dup) {
+    __m256i z = _mm256_loadu_si256((const __m256i *)(RMDQ_ZP + k2base));
+    return _mm256_permutevar8x32_epi32(z, _mm256_loadu_si256((const __m256i *)dup));
 }
 
 /* scalar masked helpers for tails (branch-free, same as ntt.c twins) */
@@ -138,18 +180,6 @@ void rmdq_ntt_inv_avx2(int *a) {
     (void)kk;
 }
 
-/* local scalar Barrett (branchless twin of ntt.c barrett_u32, same MU) */
-static int barrett_s(unsigned long x) {
-    unsigned long t = (x * NTT_MU) >> 26;
-    unsigned long r = x - t * Q;
-    unsigned long m;
-    m = 0UL - (r >= Q ? 1UL : 0UL);
-    r -= Q & m;
-    m = 0UL - (r >= Q ? 1UL : 0UL);
-    r -= Q & m;
-    return (int)r;
-}
-
 void rmdq_poly_mul_ntt_avx2(const int *a, const int *b, int *out, int n, int q) {
     int fa[256], fb[256];
     int i;
@@ -160,14 +190,16 @@ void rmdq_poly_mul_ntt_avx2(const int *a, const int *b, int *out, int n, int q) 
     for (i = 0; i < 256; i++) { fa[i] = a[i]; fb[i] = b[i]; }
     rmdq_ntt_fwd_avx2(fa);
     rmdq_ntt_fwd_avx2(fb);
-    for (i = 0; i < 128; i++) {
-        int p1 = barrett_s((unsigned long)fa[2*i] * (unsigned long)fb[2*i]);
-        int p2 = barrett_s((unsigned long)fa[2*i+1] * (unsigned long)fb[2*i+1]);
-        int p3 = barrett_s((unsigned long)p2 * (unsigned long)RMDQ_ZP[i]);
-        int p4 = barrett_s((unsigned long)fa[2*i] * (unsigned long)fb[2*i+1]);
-        int p5 = barrett_s((unsigned long)fa[2*i+1] * (unsigned long)fb[2*i]);
-        fa[2*i] = sub_q_m(p1 + p3);
-        fa[2*i+1] = sub_q_m(p4 + p5);
+    for (i = 0; i < 16; i++) {             /* 16 blocks x 16 coeffs (8 pairs) */
+        int base = 16 * i;
+        __m256i zl = zeta8(base / 2, ZDUP_LO);
+        __m256i zh = zeta8(base / 2, ZDUP_HI);
+        __m256i a0 = _mm256_loadu_si256((const __m256i *)(fa + base));
+        __m256i b0 = _mm256_loadu_si256((const __m256i *)(fb + base));
+        __m256i a1 = _mm256_loadu_si256((const __m256i *)(fa + base + 8));
+        __m256i b1 = _mm256_loadu_si256((const __m256i *)(fb + base + 8));
+        _mm256_storeu_si256((__m256i *)(fa + base), basemul8(a0, b0, zl));
+        _mm256_storeu_si256((__m256i *)(fa + base + 8), basemul8(a1, b1, zh));
     }
     rmdq_ntt_inv_avx2(fa);
     for (i = 0; i < 256; i++) out[i] = fa[i];
@@ -200,27 +232,24 @@ void rmdq_mat_vec_mul_ntt_avx2(const int *A, const int *s, int *out, const rmdq_
             for (t = 0; t < 256; t++) shat[j * 256 + t] = tmp[t];
         }
         for (i = 0; i < p->k; i++) {
-            int acc[256];
-            for (t = 0; t < 256; t++) acc[t] = 0;
-            for (j = 0; j < p->k; j++) {
-                int k2;
-                for (k2 = 0; k2 < 128; k2++) {
-                    int a0 = Ahat[(i * p->k + j) * 256 + 2 * k2];
-                    int a1 = Ahat[(i * p->k + j) * 256 + 2 * k2 + 1];
-                    int b0 = shat[j * 256 + 2 * k2];
-                    int b1 = shat[j * 256 + 2 * k2 + 1];
-                    int p1 = barrett_s((unsigned long)a0 * (unsigned long)b0);
-                    int p2 = barrett_s((unsigned long)a1 * (unsigned long)b1);
-                    int p3 = barrett_s((unsigned long)p2 * (unsigned long)RMDQ_ZP[k2]);
-                    int p4 = barrett_s((unsigned long)a0 * (unsigned long)b1);
-                    int p5 = barrett_s((unsigned long)a1 * (unsigned long)b0);
-                    int c0 = sub_q_m(p1 + p3);
-                    int c1 = sub_q_m(p4 + p5);
-                    acc[2 * k2] = sub_q_m(acc[2 * k2] + c0);
-                    acc[2 * k2 + 1] = sub_q_m(acc[2 * k2 + 1] + c1);
+            int blk;
+            for (blk = 0; blk < 16; blk++) {   /* 16 blocks x 16 coeffs */
+                int base = 16 * blk;
+                __m256i zl = zeta8(base / 2, ZDUP_LO);
+                __m256i zh = zeta8(base / 2, ZDUP_HI);
+                __m256i acc0 = _mm256_setzero_si256();
+                __m256i acc1 = _mm256_setzero_si256();
+                for (j = 0; j < p->k; j++) {
+                    const int *ar = Ahat + (i * p->k + j) * 256 + base;
+                    const int *br = shat + j * 256 + base;
+                    acc0 = basemul_acc8(acc0, _mm256_loadu_si256((const __m256i *)ar),
+                                        _mm256_loadu_si256((const __m256i *)br), zl);
+                    acc1 = basemul_acc8(acc1, _mm256_loadu_si256((const __m256i *)(ar + 8)),
+                                        _mm256_loadu_si256((const __m256i *)(br + 8)), zh);
                 }
+                _mm256_storeu_si256((__m256i *)(ohat + i * 256 + base), acc0);
+                _mm256_storeu_si256((__m256i *)(ohat + i * 256 + base + 8), acc1);
             }
-            for (t = 0; t < 256; t++) ohat[i * 256 + t] = acc[t];
             rmdq_ntt_inv_avx2(ohat + i * 256);
             for (t = 0; t < 256; t++) out[i * 256 + t] = ohat[i * 256 + t];
         }

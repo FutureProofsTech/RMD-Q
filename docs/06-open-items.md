@@ -39,8 +39,9 @@
    0/871 failed incl. symbolic widths 1..16 and toy-q symbolic-d bounds;
    a CT==scalar basemul CBMC harness was attempted and abandoned:
    division circuits exceed a 15-minute budget in all solver configs).
-   EVA campaign re-baselined (K3.3): 92% statement coverage (earlier
-   runs silently truncated at a driver defect), 51 summary alarm
+   EVA campaign re-baselined (K3.3; refreshed at K4.4 after the rmdq.c
+   CBD change): 91% statement coverage 1249/1366 (was 1249/1363; the
+   fast path added 3 statements), 51 summary alarm
    instances (39 uninit reads, 8 invalid mem, 4 overflow) + quantified
    status-unknown noise; EVA caught FOUR real driver defects: cbd eta=3
    buffer size, pack domain violations, k=2 A/Ahat 512->1024, and
@@ -79,9 +80,9 @@
    rationale, planted kill-phase clean, GAP-3/4, Sig prod analysis.
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors
-   (selftest/kem_fo/kem256), M4 `-Werror` clean (K4 re-measure, 2026-10-18:
-   rmdq 1848B + fips202 1620B + ntt 4904B raw text = 8372B core objects;
-   v0.1 was 7382B; linked deployment footprint 6360B via
+   (selftest/kem_fo/kem256), M4    `-Werror` clean (K4.4 re-measure, 2026-10-18:
+   rmdq 1868B + fips202 1620B + ntt 4904B raw text = 8392B core objects;
+   v0.1 was 7382B; linked deployment footprint 6380B via
    `make m4-footprint`, gc-sections; frames ≤56B). fpylll installed: BKZ-constant
    cross-check agrees 0.3% at β=20/25/35 (β=45 dim-200 exceeds patience;
    trend flat, documented).
@@ -89,20 +90,27 @@
    statics); still too fat for small MCUs — streaming path or
    caller-provided buffers required first (`make m4-check` pins).
  6. **Perf [Ahat MEASURED; K4 same-box parity MEASURED 2026-10-18;
-    K4.2 optimizations LANDED]**: taskset-pinned medians, 300 reps,
+    K4.4 optimizations LANDED]**: taskset-pinned medians, 300 reps,
     production build vs OpenSSL 3.5.9 ML-KEM as-shipped (evidence
-    `docs/audit/evidence/k4-parity-bench.log`): keygen/encap/decap us —
-    k=2 31/42/55 vs 22/15/24; k=3 54/57/73 vs 34/21/33;
-    k=4 82/92/112 vs 51/28/44 (was 58/72/87, 108/121/138, 174/189/212
-    before K4.2/K4.3: -O3 build + 32-bit-lane barrett8 + 4-way KECCAK
-    for expand_A, c/keccak4x_avx2.c, 2.27x measured, equiv-checked).
-    We trail ~1.4-3.3x on this box; OpenSSL ML-KEM internals not
-    audited. Remaining levers, in order: lazy NTT reduction (drop some
-    butterfly corrections; NTT is now the top cost, ~7% overall, needs
-    a bound analysis), 4-way batching of the remaining per-poly SHAKE
-    streams (sample_vec/coins, ~3%), AVX2 vectorization of the
-    matvec/poly-mul pointwise loops (~3%), scalar-Keccak asm only if
-    the gap must close further. Ahat: hot 25.6us vs cold 32us (~20%; pointwise+inverse
+    `docs/audit/evidence/k4-parity-bench.log`): keygen/encap/decap us,
+    median-of-medians over four pinned runs (per-run spread up to ~10%
+    under background load) —
+    k=2 27/37/52 vs 22/15/22; k=3 49/58/68 vs 33/21/32;
+    k=4 72/75/97 vs 51/28/41 (was 58/72/87, 108/121/138, 174/189/212
+    before K4.2-K4.4: -O3 build + 32-bit-lane barrett8 + 4-way KECCAK
+    for expand_A (2.27x measured) + CBD idiv removal + AVX2 vectorized
+    pointwise basemul8 in ntt_avx2.c; all equiv-checked, KATs
+    byte-identical). We trail ~1.3-2.8x on this box; OpenSSL ML-KEM
+    internals not audited. K4.4 also exhaustively settled the barrett8
+    second-correction question (docs/audit/barrett_bound.c; the 16-bit
+    split t undershoots by at most 1 and the 2nd correction is required
+    for 12675 of 3329^2 products — code was already correct, comment
+    fixed). Remaining levers: lazy NTT reduction (NTT is now the top
+    cost, fwd+inv ~31% self; needs a bound analysis). The per-poly
+    SHAKE-stream batching and scalar-Keccak-asm levers are superseded
+    by the K5 primitive swap (BLAKE3 hash/XOF + ChaCha20 streams,
+    user direction 2026-10-18; see docs/11). Ahat: hot 25.6us vs cold
+    32us (~20%; pointwise+inverse
     dominate — honest, smaller than hoped). Montgomery: EVALUATED AND
     DEFERRED (Barrett exhaustive-proven; K4.2 got the cheap factor
     without touching semantics). M4 DSP assembly after C freeze.

@@ -265,17 +265,18 @@ Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/RE
 |---|---|
 | NTT multiply (n=256) | 4.3 µs (**11.5×** over schoolbook, `make bench`) |
 | Matrix-vector (k=2, n=256) | 13.5 µs cold / 8.4 µs Ahat-hot |
-| KEM keygen/encap/decap (same-box, pinned) | k=2 31/42/55 µs, k=3 54/57/73 µs, k=4 82/92/112 µs |
+| KEM keygen/encap/decap (same-box, pinned) | k=2 27/37/52 µs, k=3 49/58/68 µs, k=4 72/75/97 µs |
 | Signature sign / verify (n=256) | 0.02 s / 0.02 s Python; C verify NTT-speed |
 | CT penalty | 0.7–1.2× (`make bench` ratios) |
 | Cortex-M4 | 6.2 KiB linked core text (-Os, `--gc-sections`), frames ≤ 56 B, 24 KiB core workspace |
 | AVX2 backend | byte-identical, `timing-smoke` 0 sign-jumps on both NTT backends |
 
 Same-box vs OpenSSL 3.5.9 ML-KEM as-shipped (`taskset -c 2` pinned medians,
-300 reps; evidence `docs/audit/evidence/k4-parity-bench.log`): RMD-Q trails
-keygen ~1.6×, encaps ~2.7×, decaps ~2.2× at k=3 (was 3-7× before the K4.2/K4.3
-optimizations) — measured and stated plainly; OpenSSL's ML-KEM internals were
-not audited.
+300 reps, median-of-medians over four runs; evidence
+`docs/audit/evidence/k4-parity-bench.log`): RMD-Q trails
+keygen ~1.5×, encaps ~2.8×, decaps ~2.1× at k=3 (was 3-7× before the
+K4.2-K4.4 optimizations) — measured and stated plainly; OpenSSL's ML-KEM
+internals were not audited.
 
 ---
 

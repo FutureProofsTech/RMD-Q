@@ -73,10 +73,13 @@ proved in WP via the clean-context chain lemma (see §5).
 `docs/audit/eva_driver.c` exercises the core at intended domains
 (n=16 schoolbook/stream + n=256 NTT, matvec k=2, pack/compress at
 production widths, CBD eta in {2,3}, production CT sampler, SHAKE, toy
-mq_eval). Current result: **92% of statements reached** (1249/1363;
-earlier runs were silently truncated at a driver defect), **51 alarm
-instances** in the summary (39 uninitialized reads, 8 invalid memory
-accesses, 4 integer overflows) / 158 alarm lines, all triaged:
+mq_eval). Current result (refreshed at K4.4 after the rmdq.c CBD fast
+path): **91% of statements reached** (1249/1366; the fast path added 3
+statements; earlier runs were silently truncated at a driver defect),
+**51 alarm**
+instances in the summary (39 uninitialized reads, 8 invalid memory
+accesses, 4 integer overflows) / 158 alarm lines — alarm set unchanged
+by K4.4 — all triaged:
 
 1. **Initialization-tracking imprecision** (47 alarm lines; 39 summary
    instances: fips202.c, rmdq.c, ntt.c): reads through 100+ iteration
