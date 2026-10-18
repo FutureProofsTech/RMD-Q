@@ -1,0 +1,65 @@
+# K9 SIMD evidence: vpmaddwd-based Barrett, ChaCha20 tail kernel, NTT 2x unroll
+# host: same dev box as K5-K8 evidence; shared, loadavg ~1-3 during runs.
+# method: parity pool = median across 3 runs x 3000 reps (K7 method), each run
+# taskset -c 2; A/B = K8 binary (new4 = commit 806428c + unconditional ChaCha
+# tail) vs K9 working tree (new5), interleaved in the same session; microbench
+# = best of 7 x 20000, taskset -c 2, builds run interleaved old/new.
+# build (x86_64): make (gcc -O3 -mavx2).
+# K9 changes (all KAT byte-exact, strict-C90 clean):
+#  1) barrett8 (c/ntt_avx2.c) rewritten to compute all four 32x32 products
+#     with vpmaddwd (16x16 signed multiply-add). Exact because every operand
+#     is < 2^15 and each 32-bit lane is [value, 0] in 16-bit view; the 15-bit
+#     split p = l + h*2^15 keeps l < 2^15 (signed-safe) and t < 2^14, so
+#     t*q < 2^26. Same canonical p mod Q output as the K4-vetted version
+#     (NTT dump byte-identical over 64 rounds vs committed build); the
+#     at-most-1 undershoot of the split plus the at-most-1 undershoot of
+#     MU = 20158 < 2^26/Q again needs the two K4.4-proven masked corrections
+#     (docs/audit/barrett_bound.c). This removes all vpmulld from the NTT.
+#  2) ChaCha20 keystream tail calls one padded rmdq_chacha20_blocks8_avx2
+#     into a 512-byte scratch when the remaining tail is >= 256 bytes, else
+#     the scalar loop (below the threshold the padded call is a net loss on
+#     128B streams).
+#  3) NTT wide-loop 2x unroll in fwd/inv: neutral on throughput (kept; no
+#     effect, byte-identical). The K8 tail kernels are unchanged.
+# correctness this round: all KATs (test/test768/test1024/test-sigprod/
+# test-api x12/ct-test/no-legacy-test) rc=0; strict + m4-check + sanitize
+# pass; timing-smoke 0 sign-jumps; NTT dump byte-identical; ChaCha stream
+# byte-identical (primitives_test + KATs).
+
+== instruction throughput microbench (cycles/op, 3 GHz, best of 1e6 iters) ==
+vpmulld  0.925   vpmuludq 0.460   vpmaddwd 0.463
+vpsrld   0.104   vpand    0.047   vpcmpgtd 0.093
+# vpmaddwd runs at 2x vpmulld throughput on this core (Raptor Cove), which
+# motivates the barrett8 rewrite: 4 vpmulld (~3.7 cy) -> 5 vpmaddwd
+# (~2.3 cy) per butterfly reduction, plus ~4 near-free repack uops.
+
+== parity bench vs OpenSSL 3.5.9 ML-KEM (median us, pooled 3 runs x 3000 reps) ==
+# K9 (this round) vs K8 baseline (new4 = 806428c + unconditional chacha tail)
+rmdq    512 keygen  13.12  (K8 15.68, -16%)   512 encaps  13.40 (-1.5%)   512 decaps  14.59 (-21%)
+rmdq    768 keygen  25.05  (K8 27.18,  -8%)   768 encaps  19.70 (-13%)    768 decaps  23.17 (-14%)
+rmdq   1024 keygen  37.84  (K8 41.33,  -8%)  1024 encaps  29.72 (-13%)   1024 decaps  33.70 (-14%)
+# OpenSSL same-run anchor (confirms no host drift):
+openssl 512  22.03/15.22/23.66   768  33.64/20.84/32.52   1024  51.13/28.35/41.40
+# vs OpenSSL: RMD-Q ahead in 8/9 op-size cells (0.60x-0.95x); only encaps at
+# k=4 remains at 1.05x (roughly parity). Cross-primitive caveat stands
+# (BLAKE3 + ChaCha20 vs Keccak); single machine, shared load -- directional.
+
+== NTT microbench (ns/op, best of 7 x 20000, paired interleaved runs) ==
+fwd  K8 407-453  ->  K9 342-378
+inv  K8 396-441  ->  K9 353-390
+# cumulative vs K7 (1095-1226 / 1053-1172): ~3.1-3.3x forward, ~3.0x inverse.
+
+== ChaCha20 keystream microbench (ns/call, best of 9 x 20000, paired) ==
+768B  K8 573-633  ->  K9 518-556   (-10..-18%)
+128B  K8 162-182  ->  K9 155-177   (no regression; tail < 256B stays scalar)
+ 32B  ~75-84 both
+
+== raw run medians (reps=3000, taskset -c 2; order: 512/768/1024 x kg/en/de) ==
+new4 r1: 15.68 13.60 20.49  27.21 22.70 26.78  41.33 34.13 39.20
+new4 r2: 13.97 12.09 18.52  24.21 20.27 26.82  41.49 34.17 34.96
+new4 r3: 23.18 13.62 16.80  27.18 22.70 26.81  41.29 34.21 39.29
+new5 r1: 14.64 11.91 14.59  25.09 19.70 23.17  37.82 29.72 33.70
+new5 r2: 13.05 13.50 14.63  25.05 19.83 23.12  37.99 29.66 33.64
+new5 r3: 13.12 13.40 13.05  22.35 17.57 27.18  37.84 29.72 33.74
+# note: canonical ./c/bench numbers are unchanged by K9 -- rmdq_poly_mul_ntt
+# measures the portable scalar path (nm/objdump-verified).

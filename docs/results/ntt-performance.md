@@ -11,8 +11,8 @@ Other params fall back to schoolbook automatically. Reproduce: `./c/bench`.
 | Poly multiply | 49.8 µs | 4.2 µs | **11.8×** |
 | Matrix-vector k=2 | 203.5 µs | 13.6 µs | **15.0×** |
 | Matrix-vector k=2 cold / Ahat-hot | — | 15.2 µs / 9.4 µs | — |
-| Full KEM k=2 (measured, same box) | — | keygen/encap/decap ≈ 14/12/16 µs (K8; was 25/35/49 at K7) | — |
-| Full KEM k=3 / k=4 (K8) | — | 27/22/26 µs / 41/33/38 µs | — |
+| Full KEM k=2 (measured, same box) | — | keygen/encap/decap ≈ 13/13/15 µs (K9; was 25/35/49 at K7) | — |
+| Full KEM k=3 / k=4 (K9) | — | 25/20/23 µs / 38/30/34 µs | — |
 
 CT twins: 1.12× (NTT 4.0 → 4.5 µs) and 1.07× (schoolbook, n=256). CT-NTT
 being near-parity is explained: the tables killed the fast path's
@@ -23,7 +23,7 @@ sort/Fisher-Yates samplers (byte-exact regen): full-trial CBD 0.10 ms,
 sparse 0.12 ms (`trial_kem`, 20k trials). Same-box ML-KEM baseline
 (OpenSSL 3.5.9) is measured — full context and caveats in the README
 performance note; evidence `k5-parity-bench.log`, `k7-simd-bench.log`,
-`k8-simd-bench.log`.
+`k8-simd-bench.log`, `k9-simd-bench.log`.
 
 ## K8 AVX2 kernels (measured 2026-10-18; `k8-simd-bench.log`)
 
@@ -44,6 +44,24 @@ shipped AVX2 build runs `rmdq_ntt_*_avx2` through the KEM API.
 - End-to-end k=2 improves to 14/12/16 µs; vs OpenSSL 3.5.9 as-shipped
   RMD-Q leads 7 of 9 op/size cells (0.64×–0.88×), trailing only
   encapsulate at k=3/k=4 (1.17×); all KATs byte-exact.
+
+## K9 AVX2 kernels (measured 2026-10-18; `k9-simd-bench.log`)
+
+- `barrett8` rewritten to compute all four 32×32 products with
+  `vpmaddwd` (measured 2× `vpmulld` throughput on this core): exact
+  because every operand is < 2^15 and the 15-bit split keeps `t < 2^14`
+  (`t·q < 2^26`); output is the same canonical `p mod Q`, NTT dump
+  byte-identical, and the two K4.4-proven masked corrections still
+  suffice (split + `MU < 2^26/Q` each undershoot by at most 1). Removes
+  all `vpmulld` from the NTT: forward 0.41–0.45 → 0.34–0.38 µs, inverse
+  0.40–0.44 → 0.35–0.39 µs.
+- ChaCha20 keystream tail uses one padded `blocks8` call into a 512-B
+  scratch for tails ≥ 256 B (768 B stream: 573–633 → 518–556 ns, no
+  regression below the threshold), cutting `rmdq_prf_stream` cost.
+- NTT wide loops are 2×-unrolled (neutral, kept byte-identical).
+- End-to-end K9 (k=2) 13/13/15 µs; vs OpenSSL 3.5.9 as-shipped RMD-Q
+  now leads **8 of 9** op/size cells (0.60×–0.95×); only encapsulate at
+  k=4 remains at 1.05× (parity).
 
 ## Projected Cortex-M4 (static model, `ref/m4_cycles.py`)
 

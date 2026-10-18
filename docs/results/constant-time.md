@@ -127,6 +127,11 @@ corner removed.
   mod q first (post-NTT/Bat/CBD values), so its outcome is constant in
   every production execution; out-of-invariant inputs take the scalar
   path, which reduces mod q.
+- K9 `barrett8` rewrite (all four products via `vpmaddwd`, exact 15-bit
+  split): data-independent like the K4-vetted version it replaces — the
+  split, shifts and two masked corrections are branch-free and
+  secret-independent; fixed-latency SIMD ops only; `timing-smoke` still
+  0 sign-jumps and all `ct-test` KATs byte-exact.
 
 ## Costs
 

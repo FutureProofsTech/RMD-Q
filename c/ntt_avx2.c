@@ -26,27 +26,37 @@
 
 /* Barrett-reduce 8 lanes: v = 8x32b values < Q (< 2^12) times broadcast
  * z < 2^12. Returns 8x32b in [0,Q). Exact: matches scalar barrett_u32
- * bit-for-bit (vpmulld low-32 is exact for products < 2^24; the 16-bit
- * split keeps every intermediate < 2^31). */
+ * bit-for-bit (barrett8 output is the canonical representative p mod Q).
+ *
+ * K9: all four 32x32 products are done with vpmaddwd (16x16 signed
+ * multiply-add, ~2x vpmulld throughput on Raptor Cove; measured in
+ * k9-simd-bench.log). Exact because every operand is < 2^15 and each
+ * 32-bit lane is [value, 0] in 16-bit view:
+ *   p = madd(v, z)                    v*z < Q^2 < 2^24
+ *   A = [l, h] with p = l + h*2^15    (l = p & 0x7FFF < 2^15, h < 2^9)
+ *   t = madd(A,[mu,0])>>26 + madd(A,[0,mu])>>11
+ *                                     l*mu < 2^30, h*mu < 2^24
+ *   r = p - madd(t,[q,0])             t < 2^14 so t*q < 2^26
+ * The 15-bit split undershoots floor(p*MU/2^26) by at most 1 (fractional
+ * parts < 2) and MU = 20158 < 2^26/Q undershoots floor(p/Q) by at most
+ * 1 for p < 2^24, so r < 3Q and the K4.4-proven two masked corrections
+ * (see docs/audit/barrett_bound.c) land r in [0,Q) canonically. */
 static __m256i barrett8(__m256i v, __m256i z) {
-    __m256i mu = _mm256_set1_epi32(NTT_MU);
+    __m256i muw = _mm256_set1_epi32(NTT_MU);            /* 16-bit view [mu, 0] */
+    __m256i muh = _mm256_set1_epi32((int)((unsigned)NTT_MU << 16)); /* [0, mu] */
+    __m256i qw = _mm256_set1_epi32(Q);                  /* 16-bit view [q, 0] */
     __m256i qv = _mm256_set1_epi32(Q);
     __m256i qm1 = _mm256_set1_epi32(Q - 1);
-    __m256i m16 = _mm256_set1_epi32(0xFFFF);
-    __m256i p, l, h, t, r, m;
-    p = _mm256_mullo_epi32(v, z);
-    l = _mm256_and_si256(p, m16);
-    h = _mm256_srli_epi32(p, 16);
-    /* t = p*MU>>26 via 16-bit split (exact: l*MU < 2^31, h*MU < 2^23) */
-    t = _mm256_add_epi32(_mm256_srli_epi32(_mm256_mullo_epi32(l, mu), 26),
-                         _mm256_srli_epi32(_mm256_mullo_epi32(h, mu), 10));
-    /* r = p - t*Q (t < 2^13 so t*Q < 2^25: exact 32-bit) */
-    r = _mm256_sub_epi32(p, _mm256_mullo_epi32(t, qv));
-    /* Two masked corrections. The 16-bit-split t can undershoot the true
-     * floor(p*MU/2^26) by 1, so r < 3Q for products < Q^2: the K4.4
-     * exhaustive check (docs/audit/barrett_bound.c) shows the 1st
-     * correction fires for some products and the 2nd for 12675 of the
-     * 3329^2 butterfly products -- both are required. */
+    __m256i p, a, t, r, m;
+    p = _mm256_madd_epi16(v, z);
+    a = _mm256_or_si256(
+            _mm256_and_si256(_mm256_slli_epi32(p, 1),
+                             _mm256_set1_epi32((int)0xFFFF0000u)),
+            _mm256_and_si256(p, _mm256_set1_epi32(0x7FFF)));
+    t = _mm256_add_epi32(
+            _mm256_srli_epi32(_mm256_madd_epi16(a, muw), 26),
+            _mm256_srli_epi32(_mm256_madd_epi16(a, muh), 11));
+    r = _mm256_sub_epi32(p, _mm256_madd_epi16(t, qw));
     m = _mm256_cmpgt_epi32(r, qm1);
     r = _mm256_sub_epi32(r, _mm256_and_si256(m, qv));
     m = _mm256_cmpgt_epi32(r, qm1);
@@ -237,8 +247,26 @@ void rmdq_ntt_fwd_avx2(int *a) {
     for (len = 128; len >= 8; len >>= 1) {
         for (start = 0; start < 256; start += 2 * len) {
             __m256i zeta = _mm256_set1_epi32(RMDQ_FWT[k++]);
+            int j16 = start + len - 15;
             int jend = start + len - 7;
-            for (j = start; j < jend; j += 8) {
+            j = start;
+            for (; j < j16; j += 16) {
+                __m256i aj0 = _mm256_loadu_si256((__m256i *)(a + j));
+                __m256i ah0 = _mm256_loadu_si256((__m256i *)(a + j + len));
+                __m256i aj1 = _mm256_loadu_si256((__m256i *)(a + j + 8));
+                __m256i ah1 = _mm256_loadu_si256((__m256i *)(a + j + len + 8));
+                __m256i t0 = barrett8(ah0, zeta);
+                __m256i t1 = barrett8(ah1, zeta);
+                _mm256_storeu_si256((__m256i *)(a + j + len),
+                                    add_q8(_mm256_sub_epi32(aj0, t0)));
+                _mm256_storeu_si256((__m256i *)(a + j + len + 8),
+                                    add_q8(_mm256_sub_epi32(aj1, t1)));
+                _mm256_storeu_si256((__m256i *)(a + j),
+                                    sub_q8(_mm256_add_epi32(aj0, t0)));
+                _mm256_storeu_si256((__m256i *)(a + j + 8),
+                                    sub_q8(_mm256_add_epi32(aj1, t1)));
+            }
+            for (; j < jend; j += 8) {
                 __m256i aj = _mm256_loadu_si256((__m256i *)(a + j));
                 __m256i ah = _mm256_loadu_si256((__m256i *)(a + j + len));
                 __m256i t = barrett8(ah, zeta);
@@ -274,7 +302,23 @@ void rmdq_ntt_inv_avx2(int *a) {
         for (bb = 0; bb < B; bb++) {
             __m256i zi = _mm256_set1_epi32(RMDQ_ZINVW[starts[li] + bb]);
             int base = bb * 2 * len, bend = base + len - 7;
-            for (j = base; j < bend; j += 8) {
+            int b16 = base + len - 15;
+            j = base;
+            for (; j < b16; j += 16) {
+                __m256i u0 = _mm256_loadu_si256((__m256i *)(a + j));
+                __m256i v0 = _mm256_loadu_si256((__m256i *)(a + j + len));
+                __m256i u1 = _mm256_loadu_si256((__m256i *)(a + j + 8));
+                __m256i v1 = _mm256_loadu_si256((__m256i *)(a + j + len + 8));
+                __m256i s0 = sub_q8(_mm256_add_epi32(u0, v0));
+                __m256i d0 = add_q8(_mm256_sub_epi32(u0, v0));
+                __m256i s1 = sub_q8(_mm256_add_epi32(u1, v1));
+                __m256i d1 = add_q8(_mm256_sub_epi32(u1, v1));
+                _mm256_storeu_si256((__m256i *)(a + j), s0);
+                _mm256_storeu_si256((__m256i *)(a + j + 8), s1);
+                _mm256_storeu_si256((__m256i *)(a + j + len), barrett8(d0, zi));
+                _mm256_storeu_si256((__m256i *)(a + j + len + 8), barrett8(d1, zi));
+            }
+            for (; j < bend; j += 8) {
                 __m256i u = _mm256_loadu_si256((__m256i *)(a + j));
                 __m256i v = _mm256_loadu_si256((__m256i *)(a + j + len));
                 __m256i s = sub_q8(_mm256_add_epi32(u, v));

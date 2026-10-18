@@ -123,12 +123,25 @@
      Accumulated wins since K4.1: -O3 build + 32-bit-lane barrett8 +
      CBD idiv removal + AVX2 vectorized pointwise basemul8 + K5 suite +
      K7 AVX2 BLAKE3/ChaCha20 (all equiv-checked, KATs byte-exact).
-     K4.4 exhaustively settled the barrett8 second-correction question
-     (docs/audit/barrett_bound.c; 2nd correction required for 12675 of
-     3329^2 products — code was already correct, comment fixed).
-     Remaining levers: NTT wide-layer fusion/radix-4 (fwd+inv ~36% self
-     post-K8; needs new bound analysis); BLAKE3 XOF batching beyond
-     8-way; sampler/matvec micro-tiling. Ahat precompute is now in the
+ 6b. **Perf [K9 SIMD MEASURED 2026-10-18]**: same method, interleaved
+     A/B (K8 binary vs K9 tree; evidence `docs/audit/evidence/k9-simd-bench.log`).
+     K9 = `barrett8` rewritten to compute all four 32x32 products with
+     `vpmaddwd` (measured 2x `vpmulld` throughput on this core; exact via
+     15-bit split keeping t < 2^14, canonical output unchanged, NTT dump
+     byte-identical, K4.4 two-correction bound still sufficient) + ChaCha20
+     keystream tail via padded `blocks8` scratch for tails >= 256 B.
+     k=2 13/13/15 vs OpenSSL 22/15/24; k=3 25/20/23 vs 34/21/33;
+     k=4 38/30/34 vs 51/28/41. RMD-Q is now AHEAD in 8 of 9 op/size
+     cells (0.60-0.95x); only encapsulate at k=4 remains at 1.05x
+     (parity). K9 cut K8 by keygen -8..-16%, encaps -1..-13%, decaps
+     -14..-21%. K4.4 exhaustively settled the barrett8 second-correction
+     question (docs/audit/barrett_bound.c; 2nd correction required for
+     12675 of 3329^2 products — code was already correct, comment fixed).
+     Remaining levers: BLAKE3 XOF tail batching (expand_A 768B = 512
+     root8 + 4 single compress; ~17% of op), chacha blocks8 lane
+     scheduling (32 live ymm -> spills), sparse-sampler micro-tiling,
+     1024/encaps (OpenSSL Keccak A-absorption is its bottleneck, ours is
+     BLAKE3 XOF). Ahat precompute is now in the
      hot path (bench: cold 14.7us vs Ahat-hot 9.2us). Montgomery:
      EVALUATED AND DEFERRED (Barrett exhaustive-proven; K4.2 got the
      cheap factor without touching semantics). M4 DSP assembly after C

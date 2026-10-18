@@ -41,6 +41,11 @@ re-derived and independently verified:
   `rmdq_ntt_dot_avx2`), plus AVX2 codecs/CBD and tail-layer NTT kernels
   (fwd 1.10→0.41 µs, inv 1.05→0.40 µs). Current table and evidence in
   [ntt-performance](results/ntt-performance.md) / `k8-simd-bench.log`.
+- Barrett with `vpmaddwd` — DONE (K9): all four 32×32 products of
+  `barrett8` are exact `vpmaddwd` (2× `vpmulld` throughput) via a 15-bit
+  split; canonical output unchanged, NTT dump byte-identical (fwd
+  0.41→0.36 µs, inv 0.40→0.37 µs). ChaCha tail `blocks8` scratch ≥256 B
+  (768 B: −10..18%). Evidence `k9-simd-bench.log`.
 - M4 DSP assembly only after portable C is frozen.
 
 ## CT-NTT (landed)

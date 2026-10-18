@@ -62,6 +62,16 @@ void rmdq_chacha20_keystream(unsigned char *out, unsigned long outlen,
         pos += 512u;
         st[12] = st[12] + 8u;
     }
+    if (outlen - pos >= 256u) {
+        /* tail >= 4 blocks: one 8-block batch into scratch beats scalar;
+         * wasted blocks are never observable (byte-identical output). */
+        unsigned char scratch[512];
+        unsigned long take = outlen - pos, k;
+        rmdq_chacha20_blocks8_avx2(scratch, key, nonce, st[12]);
+        for (k = 0; k < take; k++) out[pos + k] = scratch[k];
+        pos = outlen;
+        st[12] = st[12] + (unsigned)((take + 63u) / 64u);
+    }
 #endif
     while (pos < outlen) {
         unsigned x[16];
