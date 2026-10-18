@@ -26,21 +26,37 @@ little sampling time. Model response at k=2: wt=64 -> 2^106; 128 -> 2^110;
 the gap**, pending failure-rate re-check (denser s = more decrypt noise)
 and planted-MQ density review (denser support = fewer vanishing clauses).
 
-## What this does NOT cover (still blocking Cats)
+## K7 closes (2026-10-18; evidence k7-hints-variants.log, k7-bkw.log, k7-estimator.log)
 
-- Support-only hybrids with hints ( Ruhama/directional variants that beat
-  position+value guessing in some regimes).
-- BKW / coded-BKW style attacks exploiting the ring structure.
-- Quantum speedups beyond Grover-over-guesses + sieve (e.g., quantum walks
-  on combinatorial search).
-- The planted-MQ coupling: a joint lattice+MQ hybrid could outperform both
-  pure analyses. This is THE open cryptanalytic question for RMD-Q.
-- Model tolerance: 20-bit optimism seen at N=768 (docs/08); fpylll
-  cross-check still required.
+- Support-only hybrids with hints: CLOSED at analysis level
+  (`ref/hints_variants.py`, frozen sets). Value-hint curves k=2:
+  2^115 -> 2^105 (h=32) -> 2^85 (h=96) classical; k=3 2^207 -> 2^195 ->
+  2^173; k=4 2^304 -> 2^292 -> 2^267 (~10-12 bits per 32 leaked
+  coordinates). Zero-hints slightly weaker. **Exact-support knowledge is
+  catastrophic** (dense small-value attack on known-support positions:
+  2^42/2^113/2^170 classical at k=2/3/4) -- side-channel budgets must
+  protect the support first, values second.
+- MQ-as-hint accounting: P(s)=0 is a free verifier (pass probability
+  q^-t = 2^-94/-117/-140), not a candidate generator; generation cost
+  stays the hybrid row. No lift.
+- BKW / coded-BKW: CLOSED (`ref/bkw_estimate.py`, ACFFP 2012/636 + PKC
+  2014 constants): 2^296.7/2^437.7/2^578.5 classical, samples/storage
+  2^284/2^425/2^565; eager modulus switching cannot help (p_naive >= q
+  at every set). Sensitivity: even halving the q-exponent leaves
+  2^156/2^227/2^298.
+- Quantum walks: CLOSED (estimator column + pinned literature).
+  Quantum-walk sieving gives a 2^{0.2570 beta} QRAM column
+  (2^101/2^182/2^268; primary stays 0.265, conservative). Ternary-LWE
+  quantum combinatorial envelope (S^0.225, Information 2025):
+  2^229/2^380/2^507 (directional). Chen 2024 poly-time claim withdrawn;
+  2025 repair rebutted (eprint 2025/1945).
+- Still open (N3b): planted-structure-specific joint attacks. Model
+  tolerance: fpylll 0.3% check in place (docs/06 item 5); dim-192+ runs
+  bounded.
 
-Conclusion: hybrid guessing does not undercut the pure-lattice numbers at
-these densities, and wt is a free lever to match the Kyber reference. But
-category claims remain blocked on the items in docs/08.
+Conclusion: nothing in the K7 closes undercuts the pure-lattice numbers;
+wt remains a free lever. Category claims stay blocked only on the
+proof-side items (G-A2/G-A3, G-B1/G-B2) and external review.
 
 ## Degree-of-regularity study (ref/dreg_study.py, round 3)
 
@@ -68,8 +84,11 @@ is strictly weaker than a perfect hint; interpolating, p=0.5 leakage sits
 roughly at the perfect-h≈N(1-p)/4 corner (documented proxy, not derived).
 Takeaway for implementers: budget side-channel defenses for <32 coords of
 equivalent leakage; at h>=64 the classical margin drops under 2^90 and the
-design would need re-parameterization. A proper DakNet-style noisy-hint
-analysis (May et al. framework) is queued as future work.
+design would need re-parameterization (frozen-W curves in the K7 block
+above: 2^85 at h=96, k=2 -- same conclusion, tighter numbers). A proper
+DakNet-style noisy-hint analysis (May et al. framework) stays queued; K7
+also quantified exact-support leakage (2^42 at k=2) -- protect the
+support first.
 
 Paths: (A) pure XL with field equations, (B) guess-then-XL, (C)
 guess-then-lattice. XL counting is standard Macaulay (rows = t·C(N+D-2,D-2)

@@ -1,0 +1,48 @@
+== RMD-Q-512 k=2: N=512 wt=256 ==
+ value-hints (random coords, exact values leaked):
+  h=  0: N'=512 wt'=256: hybrid 2^115 cl / 2^104 qu(0.265) / 2^101 qu(0.257, QRAM)
+  h= 16: N'=496 wt'=248: hybrid 2^110 cl / 2^100 qu(0.265) / 2^97 qu(0.257, QRAM)
+  h= 32: N'=480 wt'=240: hybrid 2^105 cl / 2^95 qu(0.265) / 2^92 qu(0.257, QRAM)
+  h= 64: N'=448 wt'=224: hybrid 2^95 cl / 2^86 qu(0.265) / 2^83 qu(0.257, QRAM)
+  h= 96: N'=416 wt'=208: hybrid 2^85 cl / 2^77 qu(0.265) / 2^75 qu(0.257, QRAM)
+ zero-hints (random coords known zero; weight kept):
+  h=  0: N'=512 wt=256: hybrid 2^115 cl / 2^104 qu
+  h= 16: N'=496 wt=256: hybrid 2^110 cl / 2^100 qu
+  h= 32: N'=480 wt=256: hybrid 2^105 cl / 2^96 qu
+  h= 64: N'=448 wt=256: hybrid 2^96 cl / 2^87 qu
+  h= 96: N'=416 wt=256: hybrid 2^86 cl / 2^78 qu
+ exact support known: dense 256-dim values in {+-1,+-2}: beta=143 (logeps~-31.8) -> 2^42 cl / 2^38 qu / 2^37 qu(QRAM)
+ MQ-filter accounting: log2(sparse space)=1019; t=8 equations -> pass prob 2^-94; post-filter count 2^926 (verifier, not generator; generation cost dominated by the hybrid row above)
+
+== RMD-Q-768 k=3: N=768 wt=480 ==
+ value-hints (random coords, exact values leaked):
+  h=  0: N'=768 wt'=480: hybrid 2^207 cl / 2^188 qu(0.265) / 2^182 qu(0.257, QRAM)
+  h= 16: N'=752 wt'=470: hybrid 2^201 cl / 2^183 qu(0.265) / 2^177 qu(0.257, QRAM)
+  h= 32: N'=736 wt'=460: hybrid 2^195 cl / 2^177 qu(0.265) / 2^172 qu(0.257, QRAM)
+  h= 64: N'=704 wt'=440: hybrid 2^184 cl / 2^167 qu(0.265) / 2^162 qu(0.257, QRAM)
+  h= 96: N'=672 wt'=420: hybrid 2^173 cl / 2^157 qu(0.265) / 2^152 qu(0.257, QRAM)
+ zero-hints (random coords known zero; weight kept):
+  h=  0: N'=768 wt=480: hybrid 2^207 cl / 2^188 qu
+  h= 16: N'=752 wt=480: hybrid 2^202 cl / 2^183 qu
+  h= 32: N'=736 wt=480: hybrid 2^196 cl / 2^178 qu
+  h= 64: N'=704 wt=480: hybrid 2^185 cl / 2^168 qu
+  h= 96: N'=672 wt=480: hybrid 2^175 cl / 2^159 qu
+ exact support known: dense 480-dim values in {+-1,+-2}: beta=386 (logeps~-32.0) -> 2^113 cl / 2^102 qu / 2^99 qu(QRAM)
+ MQ-filter accounting: log2(sparse space)=1688; t=10 equations -> pass prob 2^-117; post-filter count 2^1571 (verifier, not generator; generation cost dominated by the hybrid row above)
+
+== RMD-Q-1024 k=4: N=1024 wt=640 ==
+ value-hints (random coords, exact values leaked):
+  h=  0: N'=1024 wt'=640: hybrid 2^304 cl / 2^276 qu(0.265) / 2^268 qu(0.257, QRAM)
+  h= 16: N'=1008 wt'=630: hybrid 2^298 cl / 2^270 qu(0.265) / 2^262 qu(0.257, QRAM)
+  h= 32: N'=992 wt'=620: hybrid 2^292 cl / 2^265 qu(0.265) / 2^257 qu(0.257, QRAM)
+  h= 64: N'=960 wt'=600: hybrid 2^279 cl / 2^253 qu(0.265) / 2^246 qu(0.257, QRAM)
+  h= 96: N'=928 wt'=580: hybrid 2^267 cl / 2^242 qu(0.265) / 2^235 qu(0.257, QRAM)
+ zero-hints (random coords known zero; weight kept):
+  h=  0: N'=1024 wt=640: hybrid 2^304 cl / 2^276 qu
+  h= 16: N'=1008 wt=640: hybrid 2^298 cl / 2^271 qu
+  h= 32: N'=992 wt=640: hybrid 2^293 cl / 2^266 qu
+  h= 64: N'=960 wt=640: hybrid 2^281 cl / 2^255 qu
+  h= 96: N'=928 wt=640: hybrid 2^270 cl / 2^245 qu
+ exact support known: dense 640-dim values in {+-1,+-2}: beta=581 (logeps~-31.7) -> 2^170 cl / 2^154 qu / 2^149 qu(QRAM)
+ MQ-filter accounting: log2(sparse space)=2252; t=12 equations -> pass prob 2^-140; post-filter count 2^2112 (verifier, not generator; generation cost dominated by the hybrid row above)
+

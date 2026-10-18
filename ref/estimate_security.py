@@ -43,7 +43,8 @@ def dual_beta(N, q, sig_s, sig_e, m, need_logeps=-32.0):
 
 def costs(beta):
     return {k: v * beta for k, v in
-            [("classical", 0.292), ("quantum", 0.265), ("paranoid", 0.2075)]}
+            [("classical", 0.292), ("quantum", 0.265), ("paranoid", 0.2075),
+             ("quantum_walk", 0.2570)]}
 
 
 def report(name, N, q, sig_s, sig_e, ms=None):
@@ -57,7 +58,8 @@ def report(name, N, q, sig_s, sig_e, ms=None):
     c = costs(beta)
     print(f"{name}: N={N} q={q} sig_s={sig_s:.3f} sig_e={sig_e:.3f} (m={m})")
     print(f"  dual beta~{beta} (logeps~{le:.1f}) -> "
-          f"2^{c['classical']:.0f} cl / 2^{c['quantum']:.0f} qu / 2^{c['paranoid']:.0f} par")
+          f"2^{c['classical']:.0f} cl / 2^{c['quantum']:.0f} qu / "
+          f"2^{c['paranoid']:.0f} par / 2^{c['quantum_walk']:.0f} qw(QRAM)")
     return beta
 
 

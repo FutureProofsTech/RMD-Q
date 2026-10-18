@@ -3,7 +3,8 @@
 > No NIST category is claimed. All numbers directional with stated
 > tolerances. Reproduce: `python3 ref/estimate_security.py`,
 > `python3 ref/hybrid_attack.py`, `python3 ref/joint_hybrid.py`,
-> `python3 ref/joint_hardness.py`.
+> `python3 ref/joint_hardness.py`, `python3 ref/bkw_estimate.py`,
+> `python3 ref/hints_variants.py`.
 
 ## Dual-BKZ lattice leg (Core-SVP proxy)
 
@@ -25,7 +26,11 @@ numbers. fpylll BKZ-constant check agrees within 0.3% (conservative
 direction); full dual-attack cross-check at production q done at dim 128
 (`ref/dual_full_check.py`): L_meas/L_pred=1.05, exact characteristic
 advantage within 0.1 bit of the model; dim 192/256 bounded attempts,
-G6K not installed. See [cryptanalysis](cryptanalysis.md).
+G6K not installed. K7 quantum-walk column (`k7-estimator.log`):
+QRAM sieving $2^{0.2570\beta}$ gives 2^101/2^182/2^268 (3-8 bits under
+the primary quantum column, which stays 0.265 as the headline; Laarhoven
+0.2653 superseded by Chailloux-Loyer 2105.05608). See
+[cryptanalysis](cryptanalysis.md).
 
 ## Hybrid guessing + hints
 
@@ -34,8 +39,19 @@ G6K not installed. See [cryptanalysis](cryptanalysis.md).
   (`tests/test_hybrid.py`).
 - Weight lever: wt=256 closes the 5-bit gap at ~zero size cost
   (production KATs aligned to w=128/poly).
-- Perfect-hints curve: ≈10 bits lost per 32 leaked coordinates
-  (h=128 → 2^71 classical). Sizes the side-channel requirements.
+- Perfect-hints curve (frozen W, K7, `k7-hints-variants.log`): k=2
+  2^115→2^105 (h=32)→2^85 (h=96) classical; k=3 2^207→2^195→2^173;
+  k=4 2^304→2^292→2^267 (≈10-12 bits per 32 coordinates).
+- Zero-hints (coords known zero; weight kept) are weaker at every h.
+- **Exact-support knowledge collapses security** (dense small-value
+  attack on W known positions): 2^42/2^113/2^170 classical at k=2/3/4.
+  Side-channel budgets must protect the support first, values second.
+- MQ planting is a free verifier (pass q^-t = 2^-94/-117/-140), not a
+  candidate generator: no search-power lift.
+- BKW pinned (ACFFP 2012/636 + PKC 2014; `ref/bkw_estimate.py`):
+  2^296.7/2^437.7/2^578.5 classical, samples/storage 2^284/2^425/2^565;
+  eager modulus switching p_naive ≥ q at every set; exponent-halving
+  sensitivity 2^156/2^227/2^298).
 
 ## Joint lattice+MQ (round 2)
 

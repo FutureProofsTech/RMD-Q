@@ -1,0 +1,15 @@
+BKW at RMD-Q parameters (ACFFP 2012/636 pinned; dominant term)
+sensitivity: 'halved' = q^b/2 -> q^(b/2)/2 (far beyond published
+coded-BKW gains at this modulus/noise; reported for margin only)
+RMD-Q-512 k=2: n_lwe=512 wt=256
+  a=21 b=24  cost=2^296.7  samples/storage=2^284.2
+  eager modulus switch: p_naive=3329 (q=3329; p >= q -> no gain)
+  q^b-exponent halved (sensitivity): 2^156.1
+RMD-Q-768 k=3: n_lwe=768 wt=480
+  a=21 b=36  cost=2^437.7  samples/storage=2^424.6
+  eager modulus switch: p_naive=3329 (q=3329; p >= q -> no gain)
+  q^b-exponent halved (sensitivity): 2^226.9
+RMD-Q-1024 k=4: n_lwe=1024 wt=640
+  a=21 b=48  cost=2^578.5  samples/storage=2^565.0
+  eager modulus switch: p_naive=3329 (q=3329; p >= q -> no gain)
+  q^b-exponent halved (sensitivity): 2^297.5

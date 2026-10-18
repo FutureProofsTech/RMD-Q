@@ -21,8 +21,10 @@
    gap). Joint XL model DONE round 2: MQ subsystem contributes negligibly
    (XL infeasible at prod even with field equations); lattice path binds
    in-model. msolve scaling: 0.5s/180s/OOM/OOM across n=16/24/28/32.
-   NEXT: hints-variant/BKW analysis + larger-scale regularity study
-   (the remaining cryptanalytic unknowns).
+   K7 (2026-10-18) CLOSED the hints-variant/BKW/quantum-walk items
+   (analysis level; evidence k7-hints-variants.log, k7-bkw.log,
+   k7-estimator.log; exact-support leakage 2^42 at k=2 — protect the
+   support first). NEXT: larger-scale regularity study (N3a residual).
 2. **CT-NTT [DONE; K3 CLOSED]**: branch-free twins + ZINVW
    table + masked accumulation; equivalence-tested + `ct-test` KEM256 green
    (docs/05). Timing smoke AUTOMATED (`make timing-smoke`: 0 sign-jumps in
@@ -78,8 +80,10 @@
    (measured slack 64, 2x margin). Dual-advantage formula validated
    end-to-end via fpylll (within ~1 bit, conservative). 100k
    compressed (10,5) C trials: 0 failures.
-   BLOCKING for Cats: hybrid hints-variants/BKW/quantum-walk, MQ
-   rationale, planted kill-phase clean, GAP-3/4, Sig prod analysis.
+   BLOCKING for Cats (post-K7): MQ rationale (N3b), planted kill-phase
+   at scale (N3a regularity), GAP-3/4 (proofs), Sig prod analysis
+   (suspended). K7 closed hints-variants/BKW/quantum-walk at analysis
+   level.
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors
    (selftest/kem_fo/kem256), M4    `-Werror` clean (K5.5 re-measure, 2026-10-18;

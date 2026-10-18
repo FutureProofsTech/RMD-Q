@@ -60,22 +60,48 @@ Dim-192/256 runs
 are bounded attempts (tens of minutes+); G6K is not installed in this
 environment (documented, not run).
 
-## BKW and quantum walks (P3, analysis-level)
+## BKW, pinned (K7) --- `ref/bkw_estimate.py`, evidence `k7-bkw.log`
 
-Not run in this environment; status recorded honestly so reviewers know
-what exists:
+Constants pinned from ACFFP (eprint 2012/636, DCC 2015: a =
+ceil(log2(1/(2 alpha)^2)), b = n_lwe/a, cost ~= ((q^b-1)/2)(a(a-1)/2)(n+1)
++ lower order, samples a*q^b/2) and the PKC 2014 lazy-modulus-switching
+variant for small secrets.
 
-- **BKW.** No BKW implementation in-repo. The standard scaling (bucket
-  elimination with modulus switching) makes BKW competitive for small
-  moduli / binary secrets and far behind lattice attacks at q=3329 with
-  per-coefficient RMS noise ~1; the fixed-weight secret only changes the
-  guessing term. Marked TO-PIN: exact published BKW constants for
-  q=3329 were not fetched (no network); until pinned, treat BKW as
-  unmodeled margin, same standing as G-A2.
-- **Quantum walks.** Covered in model only: the paranoid and quantum
-  Core-SVP columns (0.2075/0.265 beta exponents) bound Grover-type
-  speedups on sieve and on hybrid guessing; no dedicated quantum-walk
-  analyzer exists. Same status as the classical derivation: directional.
+| set | n_lwe | a | b | BKW cost | samples needed | lattice leg |
+|-----|-------|---|---|----------|----------------|-------------|
+| RMD-Q-512 | 512 | 21 | 24 | 2^296.7 | 2^284.2 | 2^115 |
+| RMD-Q-768 | 768 | 21 | 36 | 2^437.7 | 2^424.6 | 2^207 |
+| RMD-Q-1024 | 1024 | 21 | 48 | 2^578.5 | 2^565.0 | 2^304 |
 
-Both items are honest gaps in coverage, listed in docs/14 (G-A2 class),
-not silent omissions.
+Modulus switching cannot help the attacker here: p_naive = min(q,
+(sigma_s/sigma_e)*sqrt(n/12)*q) = q at every set (secret RMS ~ noise RMS).
+Sensitivity: even halving the q-exponent (far beyond published coded-BKW
+gains at this modulus) leaves 2^156/2^227/2^298 --- at/above the lattice
+legs at I/III and still above 2^256 at V. Conservative caveat: the theorem
+assumes unlimited samples; the public key supplies only n_lwe direct
+samples and module-multiplication amplification inflates noise, so this
+over-states the attacker. Status: CLOSED at analysis level (no
+implementation; direction pinned).
+
+## Quantum attacks, pinned (K7) --- evidence `k7-estimator.log` + literature
+
+- **Quantum sieving via quantum walks**: Chailloux--Loyer (arXiv
+  2105.05608) give 2^{0.2570 d} under QRAM (classical memory
+  2^{0.2075 d}), improving Laarhoven 2^{0.2653 d}. Estimator now reports
+  a `qw(QRAM)` column: 2^101/2^182/2^268 at the frozen sets; the 0.265
+  column stays the primary number (conservative).
+- **Quantum combinatorial key search on ternary LWE**: Li (Information
+  2025) quantum-walk LSH reaches ~S^0.225 concrete (from S^0.25
+  classical), lattice attacks still ahead for most parameter sets.
+  Envelope on our search spaces (log2 S = 1019/1688/2252):
+  S^0.225 = 2^229/2^380/2^507 --- far above both legs, and the ternary
+  analysis is not proven for 5-valued entries. Directional, pinned.
+- **Polynomial-time quantum LWE**: Chen (eprint 2024/555) claimed it;
+  the Step-9 bug was found within days and the claim withdrawn (April
+  18, 2024 update); the September 2025 repair attempt (Zhang,
+  arXiv:2509.12341) was rebutted in eprint 2025/1945. No such algorithm
+  is known; tracked so reviewers see the item, not a gap.
+
+Residual (kept open): no BKW/quantum-walk implementations in-repo
+(analysis-level, like the sieve models); larger-scale regularity study
+(N3a).

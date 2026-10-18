@@ -314,7 +314,8 @@ sketches with gap tables in the repository. Signatures follow Fiat-Shamir
 with uniform masking (zero aborts) and Dilithium-shaped challenges and
 hints~\cite{Dilithium}. BKZ cost models used:
 $2^{0.292\beta}$ classical (BDGL sieve~\cite{BDGL16}), $2^{0.265\beta}$
-quantum, $2^{0.2075\beta}$ paranoid.
+quantum, $2^{0.2075\beta}$ paranoid; quantum-walk (QRAM) sieving
+$2^{0.2570\beta}$~\cite{CL21} is tracked as a sensitivity column (K7).
 
 \input{sec-problem}
 \input{sec-constructions}
@@ -379,9 +380,10 @@ KEM is unaffected.
 \textbf{Blocking gaps:} sparse-secret MLWE reduction (G-A2);
 planted-MQ indistinguishability (G-A3); hinted special soundness with
 noise bound (G-B1); ZK simulator with hint leakage bound (G-B2);
-degree-of-regularity at scale; BKW/quantum-walk analyses; fpylll
-full-attack cross-check; formal object-level timing proof; external
-review. Reproduction: \texttt{bash run\_all.sh} ends in \texttt{ALL\_OK};
+degree-of-regularity at scale; fpylll full-attack cross-check at
+dimension 192+; end-to-end timing theorem (K3 closed the object-level
+chain); external review. K7 closed hints-variants/BKW/quantum-walk at
+analysis level (Section~\ref{sec:analysis}). Reproduction: \texttt{bash run\_all.sh} ends in \texttt{ALL\_OK};
 fresh-clone reproduction verified green.
 
 %=====================================================================
@@ -419,6 +421,14 @@ everything needed to attempt it.
 \bibitem{FIPS202} National Institute of Standards and Technology.
   \emph{SHA-3 Standard: Permutation-Based Hash and Extendable-Output
   Functions}, FIPS 202, 2015.
+
+\bibitem{ACFFP15} M.~R. Albrecht, C.~Cid, J.-C. Faug\`ere, R.~Fitzpatrick,
+  L.~Perret. On the complexity of the BKW algorithm on LWE.
+  Des.~Codes Cryptogr.\ 74(2), 2015 (eprint 2012/636); lazy modulus
+  switching for small secrets, PKC 2014 (eprint 2014/019).
+
+\bibitem{CL21} A.~Chailloux, J.~Loyer. Lattice sieving via quantum random
+  walks. ASIACRYPT 2021 (arXiv:2105.05608).
 
 \bibitem{BLAKE3} J.~Aumasson, J.~Neves, Z.~Wilcox-O'Hearn, C.~Winnerlein.
   BLAKE3: one function, fast everywhere, 2020.

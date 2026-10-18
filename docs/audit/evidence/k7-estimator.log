@@ -1,0 +1,14 @@
+== references (expect ~404 / ~627 primal-beta equivalents) ==
+ML-KEM-512: N=512 q=3329 sig_s=1.000 sig_e=1.000 (m=512)
+  dual beta~394 (logeps~-31.9) -> 2^115 cl / 2^104 qu / 2^82 par / 2^101 qw(QRAM)
+ML-KEM-768: N=768 q=3329 sig_s=1.000 sig_e=1.000 (m=768)
+  dual beta~695 (logeps~-32.0) -> 2^203 cl / 2^184 qu / 2^144 par / 2^179 qw(QRAM)
+ML-KEM-1024: N=1024 q=3329 sig_s=1.000 sig_e=1.000 (m=1024)
+  dual beta~1022 (logeps~-31.9) -> 2^298 cl / 2^271 qu / 2^212 par / 2^263 qw(QRAM)
+== ours (sparse s per-coeff RMS, CBD e; wt = FROZEN W_total) ==
+RMD-Q-512 k=2 W=256: N=512 q=3329 sig_s=1.000 sig_e=1.000 (m=512)
+  dual beta~394 (logeps~-31.9) -> 2^115 cl / 2^104 qu / 2^82 par / 2^101 qw(QRAM)
+RMD-Q-768 k=3 W=480: N=768 q=3329 sig_s=1.118 sig_e=1.000 (m=768)
+  dual beta~709 (logeps~-31.9) -> 2^207 cl / 2^188 qu / 2^147 par / 2^182 qw(QRAM)
+RMD-Q-1024 k=4 W=640: N=1024 q=3329 sig_s=1.118 sig_e=1.000 (m=1024)
+  dual beta~1041 (logeps~-32.0) -> 2^304 cl / 2^276 qu / 2^216 par / 2^268 qw(QRAM)

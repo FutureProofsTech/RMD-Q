@@ -138,6 +138,18 @@
   821 core properties + 3,531 challenge-sampler checks, bench 11.7x
   multiply / 15.4x matvec-k2, NTT-KEM 1.36M M4 cycles projected, K5
   suite throughout; PDFs rebuilt.
+- K7 -- cryptanalysis closes (2026-10-18): BKW pinned to ACFFP
+  2012/636 + PKC 2014 constants (2^296.7/2^437.7/2^578.5 classical;
+  modulus switching p>=q; exponent-halving sensitivity still at/above
+  the lattice legs at I/III and >2^256 at V); quantum-walk sieving QRAM
+  column 2^{0.2570b} added to the estimator (2^101/182/268; primary
+  stays 0.265); ternary quantum combinatorial envelope S^0.225 =
+  2^229/380/507; Chen 2024 poly-time claim withdrawn + 2025 repair
+  rebutted (tracked); hints-variants closed with value/zero/exact-
+  support curves (exact-support 2^42 at k=2 -- support is the side
+  channel crown jewel; MQ filter is a verifier, not a generator).
+  Evidence k7-bkw.log, k7-hints-variants.log, k7-estimator.log;
+  spec/07 N3c closed at analysis level.
 
 ## Milestones
 
