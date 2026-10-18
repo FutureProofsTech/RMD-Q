@@ -1,59 +1,51 @@
-"""[P0 REGRESSION -- KNOWN BREAK: FAILS BY DESIGN until the signature
-redesign lands]
+"""[P0 REGRESSION -- v4 gate (G4.3): forged signatures must be REJECTED]
 
-Forged signatures (built with public data only, see
-attack/forge_sig.py) must be rejected by sig_verify_prod. On current
-code they are ACCEPTED -- the P0 break is open and this test fails on
-purpose, documenting the secure-oracle property until the verifier
-bounds the response.
+History: on v3 the public-data forgery (attack/forge_sig.py, kept frozen
+as the documented-broken corpus) was ACCEPTED -- the P0 break, see
+docs/audit/P0-signature-forgery.md. This file re-targets the same
+construction to the v4 verifier (attack/forge_sig4.py) and asserts:
+  1. the v4-shape forgery singleton is rejected by the NEW z_lat bound
+     (v3 had no response bound at all), and cannot be woven in range
+     because that requires solving a bounded lattice problem;
+  2. an honest v4 signature with a z_mq coordinate pushed past
+     gamma1 - beta_mq is rejected by the z_mq bound.
+Wired into run_all.sh from G4.3 (it must pass, i.e. reject, from now on).
 
-Intentionally NOT wired into run_all.sh: re-add it there when the
-signature redesign (docs/audit/P0-signature-forgery.md) lands, at which
-point it must pass.
-
-Run: python3 tests/test_forge_rejected.py [--prod]
+Run: python3 tests/test_forge_rejected.py
 """
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "attack"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "ref"))
+sys.path.insert(0, os.path.join(HERE, "..", "attack"))
 
-from rmdq_toy import Params
-from rmdq_planted import keygen_planted
-from rmdq_sig_prod import sig_verify_prod
-from forge_sig import forged_signature
+from rmdq_sig4 import (SETS4, GAMMA1, sig4_keygen, sig4_sign, sig4_verify)
+from forge_sig4 import forged_signature4
 
 
-def forged_accepted(prod=False):
-    if prod:
-        p = Params(n=256, q=3329, k=2, eta=2, w=128, eta_e=2, t=8, m=12)
-        seeds = (b"P256-A-00000000", b"P256-P-00000000", b"P256-S-00000000")
-    else:
-        p = Params(n=16, q=17, k=1, eta=1, w=4, eta_e=1, t=2, m=4)
-        seeds = (b"forge-toy-A-00", b"forge-toy-P-00", b"forge-toy-S-00")
-    kg = keygen_planted(p, *seeds)
-    pk = {"A": kg["A"], "P": kg["P"], "b": kg["b"],
-          "seed_A": seeds[0], "seed_P": seeds[1]}
+def main():
+    p = SETS4[512]
+    seeds = (b"SP512-A-00000000", b"SP512-P-00000000", b"SP512-S-00000000")
+    pk, sk = sig4_keygen(p, *seeds)
     msg = b"RMD-Q P0 regression message"
-    sig = forged_signature(pk, msg, p)
-    ok, why = sig_verify_prod(pk, msg, sig, p)
-    return ok, why
 
+    sig = forged_signature4(pk, msg, p)
+    ok, why = sig4_verify(pk, msg, sig, p)
+    assert not ok, "P0 REGRESSION: v4 forgery accepted (%s)" % why
+    assert why == "z_lat range", "rejected, but not by the z_lat bound: %s" % why
+    print("forged singleton rejected by z_lat bound")
 
-def test_forge_rejected():
-    ok, why = forged_accepted(prod=False)
-    assert not ok, (
-        f"P0-KNOWN-BREAK: signature forged with public data only was "
-        f"accepted by verify ({why}) -- see docs/audit/P0-signature-forgery.md")
+    honest = sig4_sign(sk, msg, p)
+    tam = dict(honest)
+    tam["z_mq"] = [list(x) for x in honest["z_mq"]]
+    tam["z_mq"][0][0] = GAMMA1  # centered = gamma1 > gamma1 - beta_mq
+    okt, whyt = sig4_verify(pk, msg, tam, p)
+    assert not okt, "out-of-range z_mq accepted"
+    assert whyt == "z_mq range", whyt
+    print("out-of-range z_mq rejected by z_mq bound")
+    print("P0 REGRESSION PASSED (v4 rejects both)")
 
 
 if __name__ == "__main__":
-    ok, why = forged_accepted(prod="--prod" in sys.argv)
-    if ok:
-        print(f"P0-KNOWN-BREAK: forged signature accepted (verify: {why})")
-        print("FAILS BY DESIGN until the signature redesign lands "
-              "(docs/audit/P0-signature-forgery.md).")
-        sys.exit(1)
-    print("PASS: forged signature rejected")
-    sys.exit(0)
+    main()

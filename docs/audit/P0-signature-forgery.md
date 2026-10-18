@@ -3,6 +3,13 @@
 **Status: CONFIRMED on code (Python reference + C production API), break
 open. Signature production track SUSPENDED pending redesign.**
 
+**Update 2026-10-18 (K13/G4.3):** the v4 redesign (docs/17) is
+implemented in `ref/rmdq_sig4.py` + `c/sig4.c`; the same public-data
+forgery retargeted to v4 (`attack/forge_sig4.py`) is now REJECTED by
+the new response bounds, and `tests/test_forge_rejected.py` passes
+(rejects) and gates CI. v3 entry points remain the broken corpus until
+the v0.4 release (G4.6).
+
 Date: 2026-10-17. Origin: external review note (docs/audit/P0-discovery-worklist.md, P0).
 Reviewers: apply the same scrutiny to the redesign before trusting it.
 
@@ -135,9 +142,11 @@ not a coding bug.
 ## Affected artifacts (checklist for the redesign round)
 
 - [x] attack/forge_sig.py, attack/forge_sig_c.c (this round)
-- [x] tests/test_forge_rejected.py (fail-by-design until fixed)
-- [ ] README sig tables/claims (partially flagged this round)
-- [ ] papers (constructions/analysis sections + comparison tables)
-- [ ] docs/12-sig-production.md, docs/14-proof-sketches.md
-- [ ] KATs: sig vectors regenerate after redesign
-- [ ] rmdq_api sig functions + wire format (incl. py full-width binding)
+- [x] attack/forge_sig4.py (v4 retarget, rejected at G4.3 by the z bounds)
+- [x] tests/test_forge_rejected.py (v4: passes/rejects; wired into run_all.sh at G4.3)
+- [ ] README sig tables/claims (v4 numbers revised in docs/17 §6; README rewrite at G4.6)
+- [ ] papers (constructions/analysis sections + comparison tables — G4.6)
+- [ ] docs/12-sig-production.md, docs/14-proof-sketches.md (G4.5/G4.6)
+- [x] KATs: v4 vectors tests/kat_sig4_{512,768,1024}.json (v3 vectors retained as corpus)
+- [x] v4 signature module c/sig4.c/.h + wire (py full-width binding in ctilde);
+      v3 rmdq_api sig entry points remain the broken corpus until G4.6

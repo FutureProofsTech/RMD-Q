@@ -32,7 +32,7 @@ endif
 # (ref/ntt_mont_tables.py); listed as a prerequisite of every AVX2 NTT
 # consumer below (a dependency-only `ntt_avx2.c: ntt_tables_mont.h` rule
 # does NOT propagate through GNU make -- verified empirically)
-all: selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
+all: selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test ntt32_test sig4_512 sig4_768 sig4_1024
 selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h
 	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 primitives_test: primitives_test.c blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
@@ -67,6 +67,22 @@ test-sigprod: sigprod512 sigprod768 sigprod1024
 	./sigprod512 ../tests/kat_sigprod_512.json
 	./sigprod768 ../tests/kat_sigprod_768.json
 	./sigprod1024 ../tests/kat_sigprod_1024.json
+ntt32_test: ntt32_test.c ntt32.c ntt32.h ntt32_tables.h
+	$(CC) $(CFLAGS) -o ntt32_test ntt32_test.c ntt32.c
+test-ntt32: ntt32_test
+	./ntt32_test
+sig4_512: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -DK=2 -o sig4_512 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+sig4_768: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -DK=3 -o sig4_768 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+sig4_1024: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -DK=4 -o sig4_1024 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+# v4 KAT cross-check (G4.3): keygen/sign wires byte-exact vs
+# tests/kat_sig4_*.json + verify accept + tamper battery + hint vectors
+test-sig4: sig4_512 sig4_768 sig4_1024
+	./sig4_512 ../tests/kat_sig4_512.json
+	./sig4_768 ../tests/kat_sig4_768.json
+	./sig4_1024 ../tests/kat_sig4_1024.json
 kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify
@@ -168,7 +184,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct
+	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest
@@ -180,6 +196,10 @@ sanitize:
 	/tmp/san_sig ../tests/kat_sigv1_16.json
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_cbd cbd_test.c rmdq.c
 	/tmp/san_cbd ../tests/kat_cbd.json
+	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -DK=2 -o /tmp/san_sig4 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c
+	/tmp/san_sig4 ../tests/kat_sig4_512.json
+	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_ntt32 ntt32_test.c ntt32.c
+	/tmp/san_ntt32
 strict:
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -c rmdq.c -o /tmp/strict_rmdq.o
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -c ntt.c -o /tmp/strict_ntt.o
@@ -189,6 +209,12 @@ strict:
 	$(STRICT_AVX)
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -o /tmp/strict_st selftest.c rmdq.c ntt.c
 	/tmp/strict_st
+# sig v4 ring: 64-bit products (q = 8380417) need GCC's `long long` under
+# -std=c90, so -Wpedantic is intentionally omitted here (documented
+# deviation; conversion warnings stay gating).
+	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c ntt32.c -o /tmp/strict_ntt32.o
+	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig4.c -o /tmp/strict_sig4.o
+	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig4_kat.c -o /tmp/strict_sig4kat.o
 analyze:
 	$(CC) -std=c90 -O2 -fanalyzer -c rmdq.c -o /tmp/an_rmdq.o
 	$(CC) -std=c90 -O2 -fanalyzer -c kem_fo.c -o /tmp/an_fo.o

@@ -18,6 +18,7 @@ python3 ref/kat_kem256_comp_gen.py && \
 python3 ref/kat_kemN_gen.py 3 >/dev/null && python3 ref/kat_kemN_gen.py 4 >/dev/null && \
 python3 ref/kat_kemN_comp_gen.py 3 >/dev/null && python3 ref/kat_kemN_comp_gen.py 4 >/dev/null && \
 python3 ref/kat_sigprod_gen.py >/dev/null && \
+python3 ref/kat_sig4_gen.py >/dev/null && \
 python3 ref/kat_toy32_gen.py >/dev/null || fail=1
 
 echo "=== C: build + test + ct + no-legacy ==="
@@ -30,6 +31,10 @@ make -C c test1024 >/tmp/rt-test1024.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-test1024.log && fail=1
 make -C c test-sigprod >/tmp/rt-test-sigprod.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-test-sigprod.log && fail=1
+make -C c test-ntt32 >/tmp/rt-test-ntt32.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-test-ntt32.log && fail=1
+make -C c test-sig4 >/tmp/rt-test-sig4.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-test-sig4.log && fail=1
 make -C c test-api >/tmp/rt-test-api.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-test-api.log && fail=1
 make -C c ct-test >/tmp/rt-ct-test.log 2>&1 || fail=1
@@ -45,7 +50,7 @@ make -C c analyze >/dev/null 2>&1 || fail=1
 echo "(C stages done)"
 
 echo "=== Python fast suites ==="
-for t in test_toy test_kem_sig test_sig_v1 test_kem_cbd test_hybrid test_kat_meta test_challenge_diff; do
+for t in test_toy test_kem_sig test_sig_v1 test_sig4 test_forge_rejected test_kem_cbd test_hybrid test_kat_meta test_challenge_diff; do
   python3 tests/$t.py >/dev/null 2>&1 || { echo "PYFAIL $t"; fail=1; }
 done
 python3 ref/break_toy.py >/dev/null 2>&1 || fail=1

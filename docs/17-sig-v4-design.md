@@ -135,8 +135,12 @@ ML-DSA-comparable sizes with the dual-opening transcript, as §6 claimed
 (the dual opening costs one extra `z`, +18 bits/coeff; `c_scalar` is
 derived from `c̃` and also not transmitted). Final numbers are measured
 from the shipped serializer. Public keys in the sig module grow because
-q does: `pk ≈ seed_A ∥ seed_P ∥ pack23(b)` ≈ 1.6/2.4/3.2 KB at k=2/3/4
-(KEM pk untouched at 800/1184/1568 B).
+q does and because the planted-system triples must be public (they are
+only derivable from `seed_P` together with the secret `s`, so the draft's
+`seed_P`-only pk estimate was not realizable): `pk = seed_A ∥ seed_P ∥
+pack23(b) ∥ P` with 7 B per triple (3 B c + 2 B v_i + 2 B v_j) =
+2240/3176/4448 B and `sk = pack23(s) ∥ pack23(e) ∥ pk` =
+5312/7784/10592 B at k=2/3/4 (KEM pk untouched at 800/1184/1568 B).
 
 ## 7. Arithmetic and implementation plan
 
@@ -150,13 +154,21 @@ q does: `pk ≈ seed_A ∥ seed_P ∥ pack23(b)` ≈ 1.6/2.4/3.2 KB at k=2/3/4
    `ref/kat_sig4_gen.py` → `tests/kat_sig4_{512,768,1024}.json`
    (deterministic; includes two hint-bearing vectors per set and the
    `sig_wire_hex` byte contract).
-3. C port: new `c/sig4.c` / `c/sig4.h` + `rmdq_sig4_*` API symbols
-   (v3 entry points stay only as the documented-broken regression
-   corpus; the forgery detector `tests/test_forge_rejected.py` must
-   **pass** — i.e. reject — against v4); strict C90; ASan/UBSan +
-   valgrind; CBMC harnesses for the range checks and the serializer;
-   M4 compile-and-size pass; timing-smoke sign-jump audit on the
-   verifier; constant-time verify.
+3. C port (G4.3, DONE 2026-10-18): `c/ntt32.c` (REDC32 + NTT, mirrors
+   the generator emulator; independent C self-test `c/ntt32_test.c`),
+   `c/sig4.c`/`c/sig4.h` (keygen/sign/verify, `rmdq_sig4_*`; v3 entry
+   points stay as the documented-broken regression corpus),
+   `c/sig4_kat.c` (KAT cross-check: keygen s/e/b/P and sign wires
+   byte-exact vs `tests/kat_sig4_*.json` at k=2/3/4 incl. a κ>0 loop
+   case and the hint vectors; tamper battery rejects). The retargeted
+   P0 forgery `attack/forge_sig4.py` is rejected by the new bounds and
+   `tests/test_forge_rejected.py` now **passes** (wired into
+   `run_all.sh`). Build/test wiring: `make -C c test-sig4`/`test-ntt32`,
+   `run_all.sh`, CI clang + `-m32` + ASan/UBSan (`sanitize`) + strict
+   `-Wconversion` (with a documented `-Wpedantic` opt-out: 64-bit
+   products need GCC's `long long` under `-std=c90`). CBMC harnesses,
+   the timing-smoke sign-jump audit, and the M4 compile/size pass are
+   the G4.4 CT-audit deliverables.
 4. Papers and docs sync: `sec-constructions.tex` (v4 mechanism),
    `sec-analysis.tex` (bounds + rejection analysis), `sec-compare.tex`
    and README signature tables (new sizes, "ML-DSA-comparable"), the
@@ -198,7 +210,7 @@ q does: `pk ≈ seed_A ∥ seed_P ∥ pack23(b)` ≈ 1.6/2.4/3.2 KB at k=2/3/4
 |---|---|---|
 | G4.1 | this document reviewed | reviewer (you) — DONE 2026-10-18 |
 | G4.2 | tables + Python reference + v4 KATs, byte-exact | G4.1 — DONE 2026-10-18 |
-| G4.3 | C port, KATs byte-exact, forgery regression passes | G4.2 |
+| G4.3 | C port, KATs byte-exact, forgery regression passes | G4.2 — DONE 2026-10-18 |
 | G4.4 | verification CT audit + M4 size report | G4.3 |
 | G4.5 | proof-sketch re-derivation for v4 (incl. P1 statement) | G4.3 |
 | G4.6 | papers/README sync, v0.4 release after green CI | G4.4/G4.5 |

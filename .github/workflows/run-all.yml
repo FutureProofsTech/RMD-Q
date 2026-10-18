@@ -96,6 +96,8 @@ jobs:
           make -C c CC=clang test768
           make -C c CC=clang test1024
           make -C c CC=clang test-sigprod
+          make -C c CC=clang test-ntt32
+          make -C c CC=clang test-sig4
           make -C c CC=clang test-api
           make -C c CC=clang ct-test
           make -C c CC=clang no-legacy-test
@@ -123,9 +125,10 @@ jobs:
 
       - name: Valgrind spot checks
         run: |
-          make -C c selftest kem256
+          make -C c selftest kem256 sig4_512
           valgrind --error-exitcode=99 --leak-check=no -q ./c/selftest
           valgrind --error-exitcode=99 --leak-check=no -q ./c/kem256 tests/kat_kem256.json
+          valgrind --error-exitcode=99 --leak-check=no -q ./c/sig4_512 tests/kat_sig4_512.json
 
   papers:
     runs-on: ubuntu-24.04
@@ -169,6 +172,8 @@ jobs:
           make -C c CC="gcc -m32" AVX2=0 test768
           make -C c CC="gcc -m32" AVX2=0 test1024
           make -C c CC="gcc -m32" AVX2=0 test-sigprod
+          make -C c CC="gcc -m32" AVX2=0 test-ntt32
+          make -C c CC="gcc -m32" AVX2=0 test-sig4
           make -C c CC="gcc -m32" AVX2=0 test-api
           make -C c CC="gcc -m32" AVX2=0 ct-test
           make -C c CC="gcc -m32" AVX2=0 no-legacy-test

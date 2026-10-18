@@ -88,14 +88,20 @@ user-gated: Zenodo integration enablement (then the DOI is wired into
 ## Track 1 — Signature v4: large-q redesign (K13+, toward production)
 
 Status: **APPROVED (G4.1, 2026-10-18); G4.2 DONE (2026-10-18); G4.3
-(C port) next.** `docs/17-sig-v4-design.md` locks q = 8380417 (ML-DSA's
-modulus), γ₁ = 2^17, the dual opening, verifier range-checks (the P0
-root cause), full-width `py` binding, and a calibrated wire:
-2362/3520/4678 B + hints ≈ 0.98×/1.06×/1.01× ML-DSA-44/65/87. G4.2
-shipped `ref/rmdq_sig4.py` (byte-exact reference + wire codec),
-`ref/ntt32_tables_gen.py` → `c/ntt32_tables.h` (self-checked vs
-schoolbook), and deterministic `tests/kat_sig4_*.json` incl. hint
-vectors. No README/paper claims change until v0.4.
+DONE (2026-10-18); G4.4 (CT audit + M4 size report) next.**
+`docs/17-sig-v4-design.md` locks q = 8380417 (ML-DSA's modulus),
+γ₁ = 2^17, the dual opening, verifier range-checks (the P0 root cause),
+full-width `py` binding, and a calibrated wire: 2362/3520/4678 B + hints
+≈ 0.98×/1.06×/1.01× ML-DSA-44/65/87. G4.2 shipped `ref/rmdq_sig4.py`
+(byte-exact reference + wire codec), `ref/ntt32_tables_gen.py` →
+`c/ntt32_tables.h` (self-checked vs schoolbook), and deterministic
+`tests/kat_sig4_*.json` incl. hint vectors. G4.3 shipped the C port
+(`c/ntt32.c`, `c/sig4.c`/`.h`, `c/sig4_kat.c`, `c/ntt32_test.c`): KATs
+byte-exact at k=2/3/4 (incl. a κ>0 rejection-loop case and hint
+vectors), tamper battery rejects, and the retargeted P0 forgery
+(`attack/forge_sig4.py`, `tests/test_forge_rejected.py`, now gating)
+is rejected by the new z bounds. No README/paper claims change until
+v0.4.
 
 Direction (user decision, 2026-10-18): **large-q redesign toward
 production**, not further patching of the q = 3329 mask.
