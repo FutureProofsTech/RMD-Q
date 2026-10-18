@@ -33,8 +33,8 @@ OpenSSL 3.5.9 ML-KEM operation measured.*
   columns are all published.
 - **Ahead of the standard implementation in every measured cell.** Same
   box, pinned, pooled over interleaved runs: **9 of 9** operation/size
-  cells ahead of OpenSSL 3.5.9 ML-KEM as shipped (**0.43×–0.66×**).
-  KEM keygen/encaps/decaps: **10.3 / 8.0 / 10.2 µs** at k=2.
+  cells ahead of OpenSSL 3.5.9 ML-KEM as shipped (**0.45×–0.66×**).
+  KEM keygen/encaps/decaps: **10.2 / 8.0 / 10.5 µs** at k=2.
 - **One shared codebase.** The entire primitives stack — ring arithmetic,
   NTT, symmetric layer — serves the KEM, is **constant-time by default**,
   ships a byte-identical **AVX2** backend, and fits a **7.3 KiB / 24.1 KiB**
@@ -174,7 +174,7 @@ interleaved runs; evidence
 [`docs/audit/evidence/k15-e2e-repin.log`](docs/audit/evidence/k15-e2e-repin.log)
 (K15 re-pin; harness committed at `docs/audit/parity_repin.c`):
 
-- **Ahead in 9 of 9 operation/size cells (0.43×–0.66× of OpenSSL)** —
+- **Ahead in 9 of 9 operation/size cells (0.45×–0.66× of OpenSSL)** —
   keygen, encaps, and decaps at all three sizes.
 - Precise scope: RMD-Q uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses
   Keccak — a cross-primitive reference; OpenSSL's ML-KEM internals were
@@ -242,7 +242,7 @@ Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
 |---|---|
 | NTT multiply (n=256, portable C90) | 4.2 µs (~12× over 49.6–50.0 µs schoolbook) |
 | Matrix-vector (k=2, n=256, portable C90) | 15.1 µs cold / 9.4 µs Ahat-hot; 13.2–13.8 µs NTT |
-| KEM keygen/encap/decap (AVX2 API, pinned) | k=2 10.3/8.0/10.2 µs, k=3 17.3/13.1/16.3 µs, k=4 25.5/19.1/22.7 µs (K15 re-pin) |
+| KEM keygen/encap/decap (AVX2 API, pinned) | k=2 10.2/8.0/10.5 µs, k=3 17.1/13.1/16.4 µs, k=4 25.0/18.9/22.8 µs (K15c re-pin) |
 | AVX2 NTT forward / inverse (n=256) | 0.13 µs / 0.12 µs (16-bit Montgomery throughout) |
 | CT twins (portable) | n=256: 1.12× (NTT), ≤1.16× (poly-mul); sign-jump-free |
 | SIG4 verify / sign (k=2, host, pinned) | verify 37.3 µs content-flat (honest vs late-fail ≤0.09%); sign 45–103 µs, variable-time by design (rejection loop) |

@@ -104,7 +104,10 @@ shipped AVX2 build runs `rmdq_ntt_*_avx2` through the KEM API.
   re-pin after the Track 5 levers (same protocol): k=2 10.3/8.0/10.2,
   k=3 17.3/13.1/16.3, k=4 25.5/19.1/22.7 µs, 9 of 9 at 0.43×-0.66× —
   `docs/audit/evidence/k15-e2e-repin.log` (keygen cells −5..−11% vs K12
-  from the sparse-sampler sweep and the ChaCha 16-block streams). K11 cut K10 by keygen −10..−15%, encaps −20..−24%,
+  from the sparse-sampler sweep and the ChaCha 16-block streams).
+  K15c re-pin after the idiv removal + declass rewrites (same protocol,
+  appended): k=2 10.2/8.0/10.5, k=3 17.1/13.1/16.4, k=4 25.0/18.9/22.8 µs,
+  9 of 9 at 0.45×-0.66× (keygen −1..−2% vs K15). K11 cut K10 by keygen −10..−15%, encaps −20..−24%,
   decaps −23..−27% (per-cell minima; the 512 keygen/decaps cells were
   bimodal this session — see evidence); cumulative since K7 (k=2
   baseline 24.6/35.4/49.1): keygen ~2.1×, encaps ~4.3×, decaps ~4.4×.

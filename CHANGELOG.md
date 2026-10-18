@@ -10,7 +10,7 @@ v0.4.0 is the current release.
     coefficient (a provable `% q` no-op for deployed q, plus
     `% (2*eta+1)`, div-by-non-constant) replaced by public-divisor
     multiply-shift magics (`rmdq_val_mod`, D ∈ {3,5,7}); interleaved A/B
-    −6.4% median cycles/call, KEM keygen −2..−4% e2e; disassembly now
+    −6.4% median cycles/call, pooled-repin KEM keygen −1..−2% e2e; disassembly now
     shows zero executed idivs on deployed parameters.
   - Exact shipped-value law: the model used `uniform in {-eta..eta}`,
     but modulated secret bytes give counts (52,51,51,51,51) at eta=2
@@ -35,7 +35,7 @@ v0.4.0 is the current release.
   16-block 2×8 interleaved kernel (217 vs 265 ns/512 B, −18% per byte;
   KEM-768 keygen −2%); sparse-sampler 4-way batched rank sweep
   (2631→2102 ns/call; KEM-768 keygen −11%, sparse-e decaps −11%).
-  KEM re-pin vs OpenSSL 3.5.9: 9/9 cells ahead at 0.43–0.66×.
+  KEM re-pin vs OpenSSL 3.5.9: 9/9 cells ahead at 0.45–0.66×.
 - Cryptanalysis (Track 3): MITM-pruned harness re-baselined as an 8-seed
   × 4M battery with artifact/forgery separation (0 forgeries; the old
   single-instance row had gone stale after the K5 stream swap); nightly
