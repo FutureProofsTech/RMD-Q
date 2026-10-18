@@ -10,20 +10,20 @@ Toy: n=16 tau=2 => lattice |C|=480 (~9 bits demo). Prod: n=256 tau=39+.
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import Params, mat_vec_mul, poly_add, poly_sub, poly_mul_negacyclic, shake256, shake128, flatten, eval_mq, norm_inf_poly
+from rmdq_toy import Params, mat_vec_mul, poly_add, poly_sub, poly_mul_negacyclic, hash_xof, prf_stream, flatten, eval_mq, norm_inf_poly
 from rmdq_sig import _pk_hash, _serialize_poly, _linear_opening, _poly_scalar_mul
 
 def sample_poly_challenge(seed: bytes, n: int, tau: int, q: int):
     """Deterministic sparse poly: tau distinct positions +-1 from SHAKE stream.
     Refills as needed (correct for large tau, unlike the first version which
     could return short challenges -- fixed 2026-10-16, caught by tau=39 test)."""
-    buf = shake128(b"\x02sig-cpoly" + seed, 64)
+    buf = prf_stream(b"\x02sig-cpoly" + seed, 64)
     # choose tau distinct positions + signs from stream
     pos, signs, i = [], [], 0
     used = set()
     while len(pos) < tau:
         if i + 2 > len(buf):
-            buf += shake128(buf + bytes([len(pos), len(buf) & 0xFF]), 64)
+            buf += prf_stream(buf + bytes([len(pos), len(buf) & 0xFF]), 64)
             continue
         p = buf[i] % n
         s = 1 if buf[i + 1] % 2 == 0 else q - 1
@@ -40,19 +40,19 @@ def sample_poly_challenge(seed: bytes, n: int, tau: int, q: int):
 
 def challenge_scalars(mu, w_vec, py, q, tau=2):
     # c_poly from hash, c_scalar bound to it (so both parts commit to same Fiat-Shamir hash)
-    c_poly_seed = shake256(b"\x02sig-cpoly-hash" + mu + b"".join(_serialize_poly(p) for p in w_vec), 32)
+    c_poly_seed = hash_xof(b"\x02sig-cpoly-hash" + mu + b"".join(_serialize_poly(p) for p in w_vec), 32)
     c_poly = sample_poly_challenge(c_poly_seed, len(w_vec[0]), tau, q)
-    c_scalar = (int.from_bytes(shake256(b"\x02sig-cscal" + c_poly_seed, 2), "little") % 2) + 1
+    c_scalar = (int.from_bytes(hash_xof(b"\x02sig-cscal" + c_poly_seed, 2), "little") % 2) + 1
     return c_poly, c_scalar, c_poly_seed
 
 def sig_sign_v1(sk, msg: bytes, params: Params, gamma=6, max_tries=50, tau=2):
     A, P = sk["pk"]["A"], sk["pk"]["P"]
     s_flat = flatten(sk["s"])
-    mu = shake256(b"\x02sig-mu" + sk["pk_hash"] + msg, 32)
+    mu = hash_xof(b"\x02sig-mu" + sk["pk_hash"] + msg, 32)
     for attempt in range(max_tries):
         y = []
         for i in range(params.k):
-            rb = shake128(mu + bytes([attempt, i]), max(64, params.n))
+            rb = prf_stream(mu + bytes([attempt, i]), max(64, params.n))
             y.append([((rb[j] % (2 * gamma + 1)) - gamma) % params.q for j in range(params.n)])
         y_flat = flatten(y)
         w = mat_vec_mul(A, y, params.q)
@@ -87,7 +87,7 @@ def sig_verify_v1(pk, msg: bytes, sig, params: Params, slack=8, tau=2):
     A, P = pk["A"], pk["P"]
     from rmdq_sig import _pk_hash
     pk_hash = _pk_hash(pk, params)
-    mu = shake256(b"\x02sig-mu" + pk_hash + msg, 32)
+    mu = hash_xof(b"\x02sig-mu" + pk_hash + msg, 32)
     if mu != sig["mu"]:
         return False, "mu"
     c_poly, c_scalar = sig["c_poly"], sig["c_scalar"]

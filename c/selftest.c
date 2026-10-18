@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include "rmdq.h"
 #include "ntt.h"
-#include "fips202.h"
 
 static int fails = 0;
 #define CHECK(cond, msg) do { if (!(cond)) { printf("FAIL %s\n", msg); fails++; } } while (0)
@@ -187,18 +186,6 @@ int main(void) {
         rmdq_poly_mul_ntt_avx2(x, s, o2, 256, 3329);
         for (t = 0; t < 256; t++) if (o1[t] != o2[t]) { bad = 1; break; }
         CHECK(!bad, "avx2 polymul equiv");
-        {
-            static unsigned char in4[4 * 24], o4[4 * 1024], ref4[1024];
-            int s3, q3;
-            for (t = 0; t < 4 * 24; t++) { s2 = s2 * 1103515245u + 12345u; in4[t] = (unsigned char)(s2 >> 24); }
-            rmdq_shake128x4_1024(o4, in4);
-            bad = 0;
-            for (s3 = 0; s3 < 4 && !bad; s3++) {
-                rmdq_shake128(ref4, 1024, in4 + 24 * s3, 24);
-                for (q3 = 0; q3 < 1024; q3++) if (ref4[q3] != o4[1024 * s3 + q3]) { bad = 1; break; }
-            }
-            CHECK(!bad, "avx2 shake128x4 equiv");
-        }
     }
 #endif
     /* Ahat-precomputed matvec */

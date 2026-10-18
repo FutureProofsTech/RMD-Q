@@ -8,7 +8,7 @@
  *
  * Build (from repo root):
  *   gcc -O3 -mavx2 -I c docs/audit/bench_parity.c c/rmdq_api.c c/rmdq.c \
- *       c/ntt.c c/ntt_avx2.c c/keccak4x_avx2.c c/fips202.c -lcrypto -o /tmp/opencode/bench_parity
+ *       c/ntt.c c/ntt_avx2.c c/blake3.c c/chacha20.c -lcrypto -o /tmp/opencode/bench_parity
  * Run:
  *   /tmp/opencode/bench_parity 300      # reps per op (default 300)
  * Evidence log: docs/audit/evidence/k4-parity-bench.log

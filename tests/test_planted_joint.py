@@ -1,7 +1,7 @@
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
-from rmdq_toy import Params, flatten, eval_mq, shake256
+from rmdq_toy import Params, flatten, eval_mq, hash_xof
 from rmdq_planted import keygen_planted
 import rmdq_kem as K
 
@@ -14,9 +14,9 @@ def test_planted_joint_256():
     assert all(len(e) == p.m for e in kg["P"]), "constant term count"
     pk = {"A": kg["A"], "P": kg["P"], "b": kg["b"],
           "seed_A": b"PJ-A-0000000000", "seed_P": b"PJ-P-0000000000"}
-    pk_hash = shake256(K._pk_bytes(pk, p) + pk["seed_A"] + pk["seed_P"], 32)
+    pk_hash = hash_xof(K._pk_bytes(pk, p) + pk["seed_A"] + pk["seed_P"], 32)
     sk = {"s": kg["s"], "pk": pk, "pk_hash": pk_hash,
-          "sigma": shake256(b"implicit-reject" + b"PJ-S-0000000000", 32)}
+          "sigma": hash_xof(b"implicit-reject" + b"PJ-S-0000000000", 32)}
     m = bytes(range(32))
     KK, ct, _ = K.kem_encaps(pk, p, m32=m)
     K2, ok = K.kem_decaps(sk, ct, p)

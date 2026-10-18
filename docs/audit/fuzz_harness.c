@@ -1,6 +1,6 @@
-/* libFuzzer harness: pack/unpack roundtrip + shake + poly NTT equivalence.
+/* libFuzzer harness: pack/unpack roundtrip + BLAKE3/PRF + poly NTT equivalence.
  * Build: clang -std=c90 -O1 -g -fsanitize=fuzzer,address -I c -o /tmp/fuzz \
- *   docs/audit/fuzz_harness.c c/rmdq.c c/ntt.c c/fips202.c
+ *   docs/audit/fuzz_harness.c c/rmdq.c c/ntt.c c/blake3.c c/chacha20.c
  * Run: /tmp/fuzz -max_total_time=120
  */
 #include <stdint.h>
@@ -8,7 +8,8 @@
 #include <string.h>
 #include "rmdq.h"
 #include "ntt.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *d, size_t n) {
     if (n < 64) return 0;
@@ -30,10 +31,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *d, size_t n) {
     }
     if (n < 256) return 0;
     {
-        /* shake determinism + avalanche sanity */
+        /* BLAKE3/prf determinism + avalanche sanity */
         unsigned char o1[32], o2[32];
-        rmdq_shake256(o1, 32, d, 64);
-        rmdq_shake256(o2, 32, d, 64);
+        rmdq_blake3_xof(o1, 32, d, 64);
+        rmdq_blake3_xof(o2, 32, d, 64);
         if (memcmp(o1, o2, 32) != 0) abort();
     }
     if (n < 600) return 0;

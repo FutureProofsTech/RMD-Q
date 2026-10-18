@@ -1,12 +1,12 @@
 /* CBMC harness: sigprod_sample_challenge (c/sig_prod.c) index safety + shape
- * FOR ALL POSSIBLE BYTE STREAMS (SHAKE stubbed to nondet bytes).
+ * FOR ALL POSSIBLE BYTE STREAMS (PRF stubbed to nondet bytes).
  *
  * What this proves: no out-of-bounds read/write on buf/used/c for any
  * stream, exactly tau nonzero coeffs, values in {0,1,q-1} -- i.e. the
  * sampler cannot corrupt memory regardless of hash output.
  * What it does NOT prove: termination on adversarial streams (the
- * distinct-position loop is a while loop, same as Python; real SHAKE
- * output terminates w.h.p.). SHAKE itself is covered by KAT
+ * distinct-position loop is a while loop, same as Python; real PRF
+ * output terminates w.h.p.). The primitives themselves are covered by KAT
  * byte-exactness + the core CBMC harness.
  *
  * Run: cbmc --bounds-check --pointer-check --unwind 80
@@ -22,9 +22,9 @@ int sigprod_sample_challenge(const unsigned char *seed, int tau, int n, int q, i
 int nondet_int(void);
 unsigned char nondet_uchar(void);
 
-/* SHAKE stub: arbitrary stream bytes (proves sampler for every stream) */
-void rmdq_shake128(unsigned char *out, unsigned long outlen,
-                   const unsigned char *in, unsigned long inlen) {
+/* PRF stub: arbitrary stream bytes (proves sampler for every stream) */
+void rmdq_prf_stream(unsigned char *out, unsigned long outlen,
+                     const unsigned char *in, unsigned long inlen) {
     unsigned long k;
     (void)in;
     (void)inlen;

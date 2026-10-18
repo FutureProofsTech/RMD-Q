@@ -1,16 +1,17 @@
 /* C KEM toy path cross-check vs Python KAT (tests/kat_toy16.json, n=16 q=17 k=1).
- * Checks: (1) matrix expansion byte-exact vs Python shake128(tag+seed+i+j),
+ * Checks: (1) matrix expansion byte-exact vs Python BLAKE3-XOF(tag+seed+i+j),
  * (2) b = A*s+e, (3) u = A^T*r+e1 recomputed... here e1 folded: checks b,u,v
  * recomputation from KAT s,e,r vectors.
  * Minimal JSON parsing (whitespace-tolerant, fixed schema only).
- * Build: gcc -std=c90 -Wall -Wextra -O2 -o kem_toy kem_toy.c rmdq.c fips202.c
+ * Build: gcc -std=c90 -Wall -Wextra -O2 -o kem_toy kem_toy.c rmdq.c blake3.c chacha20.c
  * Run from c/: ./kem_toy ../tests/kat_toy16.json
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "rmdq.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 static int N = 16, Q = 17;
 
@@ -121,11 +122,11 @@ int main(int argc, char **argv) {
     }
 
     /* 1. matrix expansion check: first poly of A via SHAKE128(tag+seed+[0,0]) */
-    /* Python: shake128(tag + seed + bytes([i,j]), 4*n), 2 bytes/coeff LE % q */
+    /* Python: hash_xof(tag + seed + bytes([i,j]), 4*n), 2 bytes/coeff LE % q */
     memcpy(xof_in, tagbytes, 6);
     memcpy(xof_in + 6, seed_A, (size_t)seedlen);
     xof_in[6 + seedlen] = 0; xof_in[6 + seedlen + 1] = 0;
-    rmdq_shake128(xof_out, 4 * 16, xof_in, (unsigned long)(6 + seedlen + 2));
+    rmdq_blake3_xof(xof_out, 4 * 16, xof_in, (unsigned long)(6 + seedlen + 2));
     for (i = 0; i < 16; i++) {
         unsigned int w = (unsigned int)xof_out[2*i] | ((unsigned int)xof_out[2*i+1] << 8);
         if ((int)(w % 17) != A[i]) {

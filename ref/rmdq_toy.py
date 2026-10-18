@@ -3,7 +3,6 @@
 Implements docs/00 + docs/02 for tiny params so tests break it fast.
 NOT constant-time, NOT production. For correctness + KAT + attack calibration only.
 """
-import hashlib
 
 # ---------------- ring utils (naive, toy only) ----------------
 
@@ -63,20 +62,24 @@ def norm_inf_poly(p, q):
 def weight_poly(p):
     return sum(1 for c in p if c != 0)
 
-# ---------------- SHAKE expansion (FIPS 202 only) ----------------
+# ---------------- K5 primitives: BLAKE3 (hash/XOF) + ChaCha20 (PRF streams) ----------------
 
-def shake128(data: bytes, outlen: int) -> bytes:
-    return hashlib.shake_128(data).digest(outlen)
+from rmdq_primitives import blake3 as _b3, rmdq_prf_stream as _prf
 
-def shake256(data: bytes, outlen: int) -> bytes:
-    return hashlib.shake_256(data).digest(outlen)
+def hash_xof(data: bytes, outlen: int) -> bytes:
+    """Hash/XOF role (replaces SHAKE128/256 hash squeezes)."""
+    return _b3(data, outlen)
+
+def prf_stream(data: bytes, outlen: int) -> bytes:
+    """Stream/PRF role (replaces SHAKE stream squeezes for s/e/CBD/coins/sig)."""
+    return _prf(data, outlen)
 
 def expand_matrix(seed: bytes, k: int, n: int, q: int, tag: bytes) -> list:
     A = [[None] * k for _ in range(k)]
     for i in range(k):
         for j in range(k):
             # enough bytes for n coeffs < q (simple rej sampling)
-            buf = shake128(tag + seed + bytes([i, j]), 4 * n)
+            buf = hash_xof(tag + seed + bytes([i, j]), 4 * n)
             poly = []
             idx = 0
             while len(poly) < n:
@@ -85,7 +88,7 @@ def expand_matrix(seed: bytes, k: int, n: int, q: int, tag: bytes) -> list:
                 poly.append(v)
                 idx += 2
                 if idx + 2 > len(buf):
-                    buf += shake128(buf + bytes([len(poly)]), 4 * n)
+                    buf += hash_xof(buf + bytes([len(poly)]), 4 * n)
             A[i][j] = poly
     return A
 
@@ -98,7 +101,7 @@ def expand_mq(seed: bytes, t: int, N: int, m: int, q: int):
     """
     import random
     # deterministic PRNG from SHAKE for reproducibility (not secure RNG, just expand)
-    seed_int = int.from_bytes(shake128(b"mq-deterministic" + seed, 16), "little")
+    seed_int = int.from_bytes(hash_xof(b"mq-deterministic" + seed, 16), "little")
     rnd = random.Random(seed_int)
     eqs = []
     for _ in range(t):
@@ -216,7 +219,7 @@ def decompress_poly(comp, d, q):
 def sample_vec(k, n, q, eta, w, seed, nonce):
     vec = []
     for i in range(k):
-        rb = shake128(seed + bytes([nonce, i]), _rb_len_ct(n))
+        rb = prf_stream(seed + bytes([nonce, i]), _rb_len_ct(n))
         vec.append(sample_sparse_poly_ct(n, q, eta, w, rb))
     return vec
 
@@ -242,7 +245,7 @@ def _cbd_len(n, eta):
 def sample_cbd_vec(k, n, q, eta, seed, nonce):
     vec = []
     for i in range(k):
-        rb = shake128(seed + bytes([nonce, i]), _cbd_len(n, eta))
+        rb = prf_stream(seed + bytes([nonce, i]), _cbd_len(n, eta))
         vec.append(cbd_poly(rb, n, eta, q))
     return vec
 
@@ -297,13 +300,13 @@ def encrypt(pk, msg32: bytes, params: Params, seed_r: bytes, cbd=False):
         # hardened path: dense CBD randomness (fixed-shape sampling)
         r = sample_cbd_vec(params.k, params.n, params.q, params.eta, seed_r, 0)
         e1 = sample_cbd_vec(params.k, params.n, params.q, params.eta_e, seed_r, 1)
-        e2 = cbd_poly(shake128(seed_r + b"e2", _cbd_len(params.n, params.eta_e)),
+        e2 = cbd_poly(prf_stream(seed_r + b"e2", _cbd_len(params.n, params.eta_e)),
                       params.n, params.eta_e, params.q)
     else:
         r = sample_vec(params.k, params.n, params.q, params.eta, params.w, seed_r, 0)
         e1 = sample_vec(params.k, params.n, params.q, params.eta_e, params.n, seed_r, 1)
         e2 = sample_sparse_poly_ct(params.n, params.q, params.eta_e, params.n,
-                                   shake128(seed_r + b"e2", _rb_len_ct(params.n)))
+                                   prf_stream(seed_r + b"e2", _rb_len_ct(params.n)))
     # u = A^T r + e1 (toy symmetric, use A directly since k=1; general transpose below)
     AT = [[A[j][i] for j in range(params.k)] for i in range(params.k)]
     u = mat_vec_mul(AT, r, params.q)

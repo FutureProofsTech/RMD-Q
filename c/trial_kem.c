@@ -10,7 +10,8 @@
 #include <math.h>
 #include "rmdq.h"
 #include "ntt.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 #define N 256
 #define Q 3329
@@ -28,7 +29,7 @@ static void expand_A(int *A, const unsigned char *seed) {
             memcpy(in, tag, 6);
             memcpy(in + 6, seed, 16);
             in[22] = (unsigned char)i; in[23] = (unsigned char)j;
-            rmdq_shake128(out, 1024, in, 24);
+            rmdq_blake3_xof(out, 1024, in, 24);
             for (t = 0; t < 256; t++) {
                 unsigned int wv = (unsigned int)out[2*t] | ((unsigned int)out[2*t+1] << 8);
                 A[(i*2+j)*N+t] = (int)(wv % Q);
@@ -65,13 +66,13 @@ int main(int argc, char **argv) {
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 16; j++) in[j] = (unsigned char)(rand() & 0xFF);
             in[14] = 0; in[15] = (unsigned char)i;
-            rmdq_shake128(rb, 3 * N, in, 16);
+            rmdq_prf_stream(rb, 3 * N, in, 16);
             rmdq_sample_sparse_ct(rb, N, Q, ETA, WGT, s + i * N);
             if (cbd) {
-                rmdq_shake128(rb, 128, in, 16);
+                rmdq_prf_stream(rb, 128, in, 16);
                 rmdq_cbd(rb, N, ETAE, Q, e + i * N);
             } else {
-                rmdq_shake128(rb, 3 * N, in, 16);
+                rmdq_prf_stream(rb, 3 * N, in, 16);
                 rmdq_sample_sparse_ct(rb, N, Q, ETAE, N, e + i * N);
             }
         }
@@ -85,7 +86,7 @@ int main(int argc, char **argv) {
             memcpy(cin + 10, m32, 32);
             /* pk_hash shortcut: hash b (test-only simplification, documented) */
             for (i = 0; i < 2 * N; i++) cin[42 + (i % 32)] ^= (unsigned char)(b[i] & 0xFF);
-            rmdq_shake256(coins, 32, cin, 74);
+            rmdq_blake3_xof(coins, 32, cin, 74);
         }
         {
             int AT[4*N], uu[2*N], vv[N], su[N], mp[N];
@@ -100,21 +101,21 @@ int main(int argc, char **argv) {
                 memcpy(rin, coins, 32); rin[32] = 0; rin[33] = (unsigned char)i;
                 if (cbd) {
                     unsigned char rrb[128];
-                    rmdq_shake128(rrb, 128, rin, 34);
+                    rmdq_prf_stream(rrb, 128, rin, 34);
                     rmdq_cbd(rrb, N, ETA, Q, r + i * N);
                 } else {
                     unsigned char rrb[3 * N];
-                    rmdq_shake128(rrb, 3 * N, rin, 34);
+                    rmdq_prf_stream(rrb, 3 * N, rin, 34);
                     rmdq_sample_sparse_ct(rrb, N, Q, ETA, WGT, r + i * N);
                 }
                 memcpy(rin, coins, 32); rin[32] = 1; rin[33] = (unsigned char)i;
                 if (cbd) {
                     unsigned char rrb[128];
-                    rmdq_shake128(rrb, 128, rin, 34);
+                    rmdq_prf_stream(rrb, 128, rin, 34);
                     rmdq_cbd(rrb, N, ETAE, Q, e1 + i * N);
                 } else {
                     unsigned char rrb[3 * N];
-                    rmdq_shake128(rrb, 3 * N, rin, 34);
+                    rmdq_prf_stream(rrb, 3 * N, rin, 34);
                     rmdq_sample_sparse_ct(rrb, N, Q, ETAE, N, e1 + i * N);
                 }
             }
@@ -123,11 +124,11 @@ int main(int argc, char **argv) {
                 memcpy(ein, coins, 32); memcpy(ein + 32, "e2", 2);
                 if (cbd) {
                     unsigned char rrb[128];
-                    rmdq_shake128(rrb, 128, ein, 34);
+                    rmdq_prf_stream(rrb, 128, ein, 34);
                     rmdq_cbd(rrb, N, ETAE, Q, e2);
                 } else {
                     unsigned char rrb[3 * N];
-                    rmdq_shake128(rrb, 3 * N, ein, 34);
+                    rmdq_prf_stream(rrb, 3 * N, ein, 34);
                     rmdq_sample_sparse_ct(rrb, N, Q, ETAE, N, e2);
                 }
             }

@@ -13,7 +13,8 @@
  */
 #include "rmdq.h"
 #include "ntt.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 static const void *volatile sinks[16];
 static unsigned idx;
@@ -34,8 +35,8 @@ int main(void)
     use((const void *)rmdq_poly_mul_ntt_ct);
     use((const void *)rmdq_poly_sub);
     use((const void *)rmdq_sample_sparse_ct);
-    use((const void *)rmdq_shake128);
-    use((const void *)rmdq_shake256);
+    use((const void *)rmdq_blake3_xof);
+    use((const void *)rmdq_prf_stream);
     use((const void *)rmdq_unpack);
     return (int)(sinks[0] != 0);
 }

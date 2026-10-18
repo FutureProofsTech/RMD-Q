@@ -6,7 +6,8 @@
 #include "rmdq_api.h"
 #include "rmdq.h"
 #include "ntt.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 #define N RMDQ_N
 #define Q RMDQ_Q
@@ -42,8 +43,8 @@ int rmdq_kem_ctlen(int k) { return rmdq_kem_ctlen_mode(k, 1); }
 
 static void expand_A(const unsigned char *seedA, int k, int *A) {
     /* K4.3: the k^2 matrix-entry squeezes are independent and same-length;
-     * on x86_64 they run through the 4-way AVX2 SHAKE (groups of 4, leftover
-     * scalar). Byte-identical to the scalar loop (selftest equiv + KATs). */
+     * K5: BLAKE3-XOF replaces SHAKE128 (hash/XOF role). Same input
+     * layout and 1024-byte squeeze per entry; byte-exact vs ref model. */
     static const unsigned char tag[6] = {0x00, 'k', 'e', 'm', '-', 'a'};
     int e, nent = k * k, t;
     unsigned char in[4 * 24], out[4 * 1024];
@@ -56,15 +57,8 @@ static void expand_A(const unsigned char *seedA, int k, int *A) {
             in[24 * g + 22] = (unsigned char)(idx / k);
             in[24 * g + 23] = (unsigned char)(idx % k);
         }
-        if (grp == 4) {
-#ifdef __AVX2__
-            rmdq_shake128x4_1024(out, in);
-#else
-            for (g = 0; g < 4; g++) rmdq_shake128(out + 1024 * g, 1024, in + 24 * g, 24);
-#endif
-        } else {
-            for (g = 0; g < grp; g++) rmdq_shake128(out + 1024 * g, 1024, in + 24 * g, 24);
-        }
+        for (g = 0; g < grp; g++)
+            rmdq_blake3_xof(out + 1024 * g, 1024, in + 24 * g, 24);
         for (g = 0; g < grp; g++) {
             for (t = 0; t < N; t++) {
                 unsigned int wv = (unsigned int)out[1024 * g + 2 * t] |
@@ -83,7 +77,7 @@ static void pk_hash_of(const int *b, int k, const unsigned char *seedA,
     for (i = 0; i < k * N; i++) buf[i] = (unsigned char)(b[i] & 0xFF);
     memcpy(buf + k * N, seedA, 16);
     memcpy(buf + k * N + 16, seedP, 16);
-    rmdq_shake256(out, 32, buf, (unsigned long)(k * N + 32));
+    rmdq_blake3_xof(out, 32, buf, (unsigned long)(k * N + 32));
 }
 
 int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
@@ -106,7 +100,7 @@ int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
         unsigned char in[18], rb[3 * N];
         memcpy(in, seedS, 16);
         in[16] = 0; in[17] = (unsigned char)i;
-        rmdq_shake128(rb, 3 * N, in, 18);
+        rmdq_prf_stream(rb, 3 * N, in, 18);
         rmdq_sample_sparse_ct(rb, N, Q, ETA, w, s + i * N);
     }
     /* e: sparse (w=n, nonce=100) or CBD (nonce=100) */
@@ -116,10 +110,10 @@ int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
         memcpy(in, seedS, 16);
         in[16] = 100; in[17] = (unsigned char)i;
         if (cbd) {
-            rmdq_shake128(rb, (unsigned long)lr, in, 18);
+            rmdq_prf_stream(rb, (unsigned long)lr, in, 18);
             rmdq_cbd(rb, N, eta_e, Q, e + i * N);
         } else {
-            rmdq_shake128(rb, 3 * N, in, 18);
+            rmdq_prf_stream(rb, 3 * N, in, 18);
             rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e + i * N);
         }
     }
@@ -132,7 +126,7 @@ int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
     pk_hash_of(b, k, seedA, seedP, pk_hash);
     memcpy(rej, "implicit-reject", 15);
     memcpy(rej + 15, seedS, 16);
-    rmdq_shake256(sigma, 32, rej, 31);
+    rmdq_blake3_xof(sigma, 32, rej, 31);
     memcpy(pk, seedA, 16);
     memcpy(pk + 16, seedP, 16);
     rmdq_pack(b, k * N, 12, pk + 32);
@@ -156,10 +150,10 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
         unsigned char in[34], rb[3 * N];
         memcpy(in, coins, 32); in[32] = 0; in[33] = (unsigned char)kk;
         if (cbd) {
-            rmdq_shake128(rb, (unsigned long)lr, in, 34);
+            rmdq_prf_stream(rb, (unsigned long)lr, in, 34);
             rmdq_cbd(rb, N, ETA, Q, r + kk * N);
         } else {
-            rmdq_shake128(rb, 3 * N, in, 34);
+            rmdq_prf_stream(rb, 3 * N, in, 34);
             rmdq_sample_sparse_ct(rb, N, Q, ETA, w, r + kk * N);
         }
     }
@@ -169,10 +163,10 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
             unsigned char in[34], rb[3 * N];
             memcpy(in, coins, 32); in[32] = 1; in[33] = (unsigned char)kk;
             if (cbd) {
-                rmdq_shake128(rb, (unsigned long)le, in, 34);
+                rmdq_prf_stream(rb, (unsigned long)le, in, 34);
                 rmdq_cbd(rb, N, eta_e, Q, e1 + kk * N);
             } else {
-                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_prf_stream(rb, 3 * N, in, 34);
                 rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e1 + kk * N);
             }
         }
@@ -180,10 +174,10 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
             unsigned char in[34], rb[3 * N];
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
             if (cbd) {
-                rmdq_shake128(rb, (unsigned long)le, in, 34);
+                rmdq_prf_stream(rb, (unsigned long)le, in, 34);
                 rmdq_cbd(rb, N, eta_e, Q, e2);
             } else {
-                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_prf_stream(rb, 3 * N, in, 34);
                 rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e2);
             }
         }
@@ -265,14 +259,14 @@ int rmdq_kem_encaps(int k, int cbd, int w, int eta_e, int comp,
     memcpy(in, "\x01kem-coins", 10);
     memcpy(in + 10, m, 32);
     memcpy(in + 42, pk_hash, 32);
-    rmdq_shake256(coins, 32, in, 74);
+    rmdq_blake3_xof(coins, 32, in, 74);
     encaps_uv(k, cbd, w, eta_e, A, b, coins, m, u, v);
     nb = wire_of(k, comp, u, v, wire, kdf, &kdflen);
     if (nb < 0 || nb != rmdq_kem_ctlen_mode(k, comp)) return -1;
     memcpy(kin, "\x01kem-shared", 11);
     memcpy(kin + 11, m, 32);
     memcpy(kin + 43, kdf, (size_t)kdflen);
-    rmdq_shake256(Ko, 32, kin, (unsigned long)(43 + kdflen));
+    rmdq_blake3_xof(Ko, 32, kin, (unsigned long)(43 + kdflen));
     memcpy(ct, wire, (size_t)nb);
     (void)pp;
     (void)i;
@@ -348,7 +342,7 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
     memcpy(in, "\x01kem-coins", 10);
     memcpy(in + 10, mrec, 32);
     memcpy(in + 42, pk_hash, 32);
-    rmdq_shake256(coins, 32, in, 74);
+    rmdq_blake3_xof(coins, 32, in, 74);
     encaps_uv(k, cbd, w, eta_e, A, b, coins, mrec, uu, vv);
     nb2 = wire_of(k, comp, uu, vv, wire2, kdf2, &kdflen2);
     ok = (nb2 == nb && kdflen2 == kdflen);
@@ -357,12 +351,12 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
         memcpy(kin, "\x01kem-shared", 11);
         memcpy(kin + 11, mrec, 32);
         memcpy(kin + 43, kdf, (size_t)kdflen);
-        rmdq_shake256(Ko, 32, kin, (unsigned long)(43 + kdflen));
+        rmdq_blake3_xof(Ko, 32, kin, (unsigned long)(43 + kdflen));
     } else {
         memcpy(kin, "reject", 6);
         memcpy(kin + 6, sigma, 32);
         memcpy(kin + 38, kdf, (size_t)kdflen);
-        rmdq_shake256(Ko, 32, kin, (unsigned long)(38 + kdflen));
+        rmdq_blake3_xof(Ko, 32, kin, (unsigned long)(38 + kdflen));
     }
     (void)pp;
     return ok;
@@ -402,7 +396,7 @@ int sigprod_sample_challenge(const unsigned char *seed, int tau, int n, int q, i
         unsigned char ib[10 + 32];
         memcpy(ib, tag, 10);
         memcpy(ib + 10, seed, 32);
-        rmdq_shake128(buf, 64, ib, 42);
+        rmdq_prf_stream(buf, 64, ib, 42);
     }
     for (kk = 0; kk < n; kk++) c[kk] = 0;
     while (npos < tau) {
@@ -420,7 +414,7 @@ int sigprod_sample_challenge(const unsigned char *seed, int tau, int n, int q, i
                 memcpy(scratch, buf, (size_t)buflen);
                 scratch[buflen] = (unsigned char)npos;
                 scratch[buflen + 1] = (unsigned char)(buflen & 0xFF);
-                rmdq_shake128(ob, 64, scratch, (unsigned long)buflen + 2);
+                rmdq_prf_stream(ob, 64, scratch, (unsigned long)buflen + 2);
                 memcpy(rb, ob, 64);
             }
             buflen += 64;
@@ -468,7 +462,7 @@ static void stream_refill(sig_stream *st, int need) {
         in[28] = (unsigned char)((st->ctr >> 8) & 0xFF);
         in[29] = (unsigned char)((st->ctr >> 16) & 0xFF);
         in[30] = (unsigned char)((st->ctr >> 24) & 0xFF);
-        rmdq_shake128(st->buf + st->len, 64, in, 31);
+        rmdq_prf_stream(st->buf + st->len, 64, in, 31);
         st->len += 64;
         st->ctr++;
     }
@@ -641,7 +635,7 @@ int rmdq_sig_keygen(int k, int t, int m, int w, int eta_e,
         si[16] = (unsigned char)nonce; si[17] = 0;
         for (i = 0; i < k; i++) {
             si[17] = (unsigned char)i;
-            rmdq_shake128(rb, 3 * N, si, 18);
+            rmdq_prf_stream(rb, 3 * N, si, 18);
             rmdq_sample_sparse_ct(rb, N, Q, ETA, w, s + i * N);
         }
         for (i = 0; i < kN; i++) if (s[i] % Q != 0) nnz++;
@@ -653,7 +647,7 @@ int rmdq_sig_keygen(int k, int t, int m, int w, int eta_e,
         unsigned char rb[3 * N], si[18];
         memcpy(si, seedS, 16);
         si[16] = 1; si[17] = (unsigned char)i;
-        rmdq_shake128(rb, 3 * N, si, 18);
+        rmdq_prf_stream(rb, 3 * N, si, 18);
         rmdq_sample_sparse_ct(rb, N, Q, eta_e, N, e + i * N);
     }
     /* P: stream-planted around s */
@@ -672,7 +666,7 @@ int rmdq_sig_keygen(int k, int t, int m, int w, int eta_e,
     for (i = 0; i < kN; i++) in[6 + i] = (unsigned char)(b[i] & 0xFF);
     memcpy(in + 6 + kN, seedA, 16);
     memcpy(in + 6 + kN + 16, seedP, 16);
-    rmdq_shake256(pk_hash, 32, in, (unsigned long)(6 + kN + 32));
+    rmdq_blake3_xof(pk_hash, 32, in, (unsigned long)(6 + kN + 32));
     memcpy(pk, seedA, 16);
     memcpy(pk + 16, seedP, 16);
     rmdq_pack(b, kN, 12, pk + 32);
@@ -742,14 +736,14 @@ int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
         memcpy(m2, "\x02sig-mu", 7);
         memcpy(m2 + 7, pk_hash, 32);
         memcpy(m2 + 39, msg, (size_t)msglen);
-        rmdq_shake256(mu, 32, m2, (unsigned long)(39 + msglen));
+        rmdq_blake3_xof(mu, 32, m2, (unsigned long)(39 + msglen));
     }
     if (rnd_or_null) {
         unsigned char ri[8 + 32 + 32];
         memcpy(ri, "\x02sig-rnd", 8);
         memcpy(ri + 8, mu, 32);
         memcpy(ri + 40, rnd_or_null, 32);
-        rmdq_shake256(seed, 32, ri, 72);
+        rmdq_blake3_xof(seed, 32, ri, 72);
     } else {
         memcpy(seed, mu, 32);
     }
@@ -760,7 +754,7 @@ int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
         unsigned char ib[42];
         memcpy(ib, mkey, 41);
         ib[41] = (unsigned char)kk;
-        rmdq_shake128(mbuf, (unsigned long)(2 * N + 16), ib, 42);
+        rmdq_prf_stream(mbuf, (unsigned long)(2 * N + 16), ib, 42);
         for (i = 0; i < N; i++) {
             unsigned int wv = (unsigned int)mbuf[2 * i] | ((unsigned int)mbuf[2 * i + 1] << 8);
             y[kk * N + i] = (int)(wv % Q);
@@ -780,7 +774,7 @@ int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
         p2 += 32;
         for (i = 0; i < kN; i++) ci[p2++] = (unsigned char)((w[i] >> 10) & 0x03);
         for (i = 0; i < t; i++) ci[p2++] = (unsigned char)(py[i] & 0xFF);
-        rmdq_shake256(cseed, 32, ci, (unsigned long)p2);
+        rmdq_blake3_xof(cseed, 32, ci, (unsigned long)p2);
     }
     if (sigprod_sample_challenge(cseed, tau, N, Q, cpoly) != 0) return -1;
     {
@@ -789,7 +783,7 @@ int rmdq_sig_sign(int k, int t, int m, const unsigned char *sk,
         int cscalar;
         memcpy(ib, pre, 10);
         memcpy(ib + 10, cseed, 32);
-        rmdq_shake256(ob, 2, ib, 42);
+        rmdq_blake3_xof(ob, 2, ib, 42);
         cscalar = (((int)ob[0] | ((int)ob[1] << 8)) % 2) + 1;
         /* z_lat, z_mq */
         for (kk = 0; kk < k; kk++) {
@@ -909,13 +903,13 @@ int rmdq_sig_verify(int k, int t, int m, const unsigned char *pk,
     for (i = 0; i < kN; i++) in[6 + i] = (unsigned char)(b[i] & 0xFF);
     memcpy(in + 6 + kN, seedA, 16);
     memcpy(in + 6 + kN + 16, seedP, 16);
-    rmdq_shake256(pk_hash, 32, in, (unsigned long)(6 + kN + 32));
+    rmdq_blake3_xof(pk_hash, 32, in, (unsigned long)(6 + kN + 32));
     {
         unsigned char m2[7 + 32 + 4096];
         memcpy(m2, "\x02sig-mu", 7);
         memcpy(m2 + 7, pk_hash, 32);
         memcpy(m2 + 39, msg, (size_t)msglen);
-        rmdq_shake256(mu2, 32, m2, (unsigned long)(39 + msglen));
+        rmdq_blake3_xof(mu2, 32, m2, (unsigned long)(39 + msglen));
     }
     /* parse wire with bounds */
     if (pos + kN > siglen) return -1;
@@ -1002,7 +996,7 @@ int rmdq_sig_verify(int k, int t, int m, const unsigned char *pk,
         p2 += 32;
         for (i = 0; i < kN; i++) ci[p2++] = (unsigned char)(w1[i] & 0x03);
         for (i = 0; i < t; i++) ci[p2++] = (unsigned char)(py[i] & 0xFF);
-        rmdq_shake256(cseed, 32, ci, (unsigned long)p2);
+        rmdq_blake3_xof(cseed, 32, ci, (unsigned long)p2);
     }
     if (sigprod_sample_challenge(cseed, tau, N, Q, cpoly2) != 0) return -1;
     for (i = 0; i < N; i++) if (cpoly2[i] != cpoly[i]) return 0;
@@ -1012,7 +1006,7 @@ int rmdq_sig_verify(int k, int t, int m, const unsigned char *pk,
         int cs2;
         memcpy(ib, pre, 10);
         memcpy(ib + 10, cseed, 32);
-        rmdq_shake256(ob, 2, ib, 42);
+        rmdq_blake3_xof(ob, 2, ib, 42);
         cs2 = (((int)ob[0] | ((int)ob[1] << 8)) % 2) + 1;
         if (cs2 != cscalar) return 0;
     }

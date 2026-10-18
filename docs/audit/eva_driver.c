@@ -4,7 +4,7 @@
  *
  * Run:
  *   frama-c -eva -eva-precision 2 -cpp-extra-args="-I c" \
- *     docs/audit/eva_driver.c c/rmdq.c c/ntt.c c/fips202.c
+ *     docs/audit/eva_driver.c c/rmdq.c c/ntt.c c/blake3.c c/chacha20.c
  *
  * Goal: 0 alarms. Sampling uses the production CT sampler only (legacy
  * is not reachable from this driver).
@@ -13,10 +13,10 @@
 #include "../../c/rmdq.h"
 #include "../../c/ntt.h"
 
-void rmdq_shake128(unsigned char *out, unsigned long outlen,
-                   const unsigned char *in, unsigned long inlen);
-void rmdq_shake256(unsigned char *out, unsigned long outlen,
-                   const unsigned char *in, unsigned long inlen);
+void rmdq_blake3_xof(unsigned char *out, unsigned long outlen,
+                     const unsigned char *in, unsigned long inlen);
+void rmdq_prf_stream(unsigned char *out, unsigned long outlen,
+                     const unsigned char *in, unsigned long inlen);
 
 static int rint12(void) { return Frama_C_interval(0, 3328); }
 static int rcbd(void) { return Frama_C_interval(0, 2); }
@@ -34,8 +34,8 @@ int main(void) {
     p.n = 256; p.q = 3329; p.k = 2; p.eta = 2; p.w = 4; p.eta_e = 2; p.t = 0;
 
     for (i = 0; i < 32; i++) shin[i] = rbyte();
-    rmdq_shake128(shout, 64, shin, 32);
-    rmdq_shake256(shout, 64, shin, 32);
+    rmdq_blake3_xof(shout, 64, shin, 32);
+    rmdq_prf_stream(shout, 64, shin, 32);
 
     /* schoolbook / stream paths at n=16 */
     fill(a, 16); fill(b, 16);

@@ -18,12 +18,12 @@ Distribution v2 (analyzed in docs/07-planted-keygen.md):
 import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import shake128, sample_vec, mat_vec_mul, poly_add, eval_mq, flatten
+from rmdq_toy import hash_xof, prf_stream, sample_vec, mat_vec_mul, poly_add, eval_mq, flatten
 
 
 def _stream(seed: bytes):
     import random
-    seed_int = int.from_bytes(shake128(b"planted-mq" + seed, 16), "little")
+    seed_int = int.from_bytes(hash_xof(b"planted-mq" + seed, 16), "little")
     return random.Random(seed_int)
 
 
@@ -106,9 +106,9 @@ def keygen_planted(params, seed_A: bytes, seed_P: bytes, seed_s: bytes):
 
 
 class ShakeStream:
-    """Deterministic SHAKE128 stream RNG with an exact, portable draw
+    """Deterministic K5 PRF stream RNG with an exact, portable draw
     discipline (mirrored byte-for-byte in c/rmdq_api.c):
-      blocks: shake128(b"planted-mqs" + seed + le32(counter), 64)
+      blocks: prf_stream(b"planted-mqs" + seed + le32(counter), 64)
       randrange(n): k = bit_length(n); take ceil(k/8) bytes -> int masked
         to k bits; reject (consume onward, no rewind) while >= n.
       choice(seq) = seq[randrange(len(seq))].
@@ -127,8 +127,8 @@ class ShakeStream:
         while len(self.buf) - self.pos < need:
             self.buf = self.buf[self.pos:]
             self.pos = 0
-            self.buf += shake128(b"planted-mqs" + self.seed +
-                                 self.ctr.to_bytes(4, "little"), 64)
+            self.buf += prf_stream(b"planted-mqs" + self.seed +
+                                   self.ctr.to_bytes(4, "little"), 64)
             self.ctr += 1
 
     def randrange(self, n):
@@ -149,7 +149,7 @@ class ShakeStream:
 
 def plant_mq_stream(seed: bytes, s_flat, t: int, m: int, q: int,
                     resample_zero=True):
-    """SHAKE-stream twin of plant_mq: identical structure and contract,
+    """PRF-stream twin of plant_mq: identical structure and contract,
     different randomness source (C-portable; no Mersenne Twister)."""
     N = len(s_flat)
     nz = [i for i, x in enumerate(s_flat) if x % q != 0]

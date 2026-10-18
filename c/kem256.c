@@ -10,7 +10,8 @@
 #include <string.h>
 #include "rmdq.h"
 #include "ntt.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 #define N 256
 #define Q 3329
@@ -167,7 +168,7 @@ int main(int argc, char **argv) {
             memcpy(in, tag, 6);
             memcpy(in + 6, seed_A, 16);
             in[22] = (unsigned char)i; in[23] = (unsigned char)j;
-            rmdq_shake128(out, 1024, in, 24);
+            rmdq_blake3_xof(out, 1024, in, 24);
             for (t = 0; t < 256; t++) {
                 unsigned int wv = (unsigned int)out[2*t] | ((unsigned int)out[2*t+1] << 8);
                 if ((int)(wv % Q) != A[(i*K+j)*N+t]) {
@@ -309,7 +310,7 @@ int main(int argc, char **argv) {
             memcpy(in, "\x01kem-coins", 10);
             memcpy(in + 10, m32, 32);
             memcpy(in + 42, pk_hash, 32);
-            rmdq_shake256(coins, 32, in, 74);
+            rmdq_blake3_xof(coins, 32, in, 74);
         }
         /* sample r/e1/e2 */
         if (use_cbd) {
@@ -319,16 +320,16 @@ int main(int argc, char **argv) {
             int kk;
             for (kk = 0; kk < K; kk++) {
                 memcpy(in, coins, 32); in[32] = 0; in[33] = (unsigned char)kk;
-                rmdq_shake128(rb, (unsigned long)lr, in, 34);
+                rmdq_prf_stream(rb, (unsigned long)lr, in, 34);
                 rmdq_cbd(rb, N, ETA, Q, r + kk * N);
             }
             for (kk = 0; kk < K; kk++) {
                 memcpy(in, coins, 32); in[32] = 1; in[33] = (unsigned char)kk;
-                rmdq_shake128(rb, (unsigned long)le, in, 34);
+                rmdq_prf_stream(rb, (unsigned long)le, in, 34);
                 rmdq_cbd(rb, N, ETAE, Q, e1 + kk * N);
             }
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
-            rmdq_shake128(rb, (unsigned long)le, in, 34);
+            rmdq_prf_stream(rb, (unsigned long)le, in, 34);
             rmdq_cbd(rb, N, ETAE, Q, e2);
         } else {
             /* sparse: fixed-schedule CT sampler (K2.3), 3N-byte stream;
@@ -338,16 +339,16 @@ int main(int argc, char **argv) {
             int kk;
             for (kk = 0; kk < K; kk++) {
                 memcpy(in, coins, 32); in[32] = 0; in[33] = (unsigned char)kk;
-                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_prf_stream(rb, 3 * N, in, 34);
                 rmdq_sample_sparse_ct(rb, N, Q, ETA, WGT, r + kk * N);
             }
             for (kk = 0; kk < K; kk++) {
                 memcpy(in, coins, 32); in[32] = 1; in[33] = (unsigned char)kk;
-                rmdq_shake128(rb, 3 * N, in, 34);
+                rmdq_prf_stream(rb, 3 * N, in, 34);
                 rmdq_sample_sparse_ct(rb, N, Q, ETAE, N, e1 + kk * N);
             }
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
-            rmdq_shake128(rb, 3 * N, in, 34);
+            rmdq_prf_stream(rb, 3 * N, in, 34);
             rmdq_sample_sparse_ct(rb, N, Q, ETAE, N, e2);
         }
         /* transpose A blocks, u = AT*r + e1 (NTT path) */
@@ -406,7 +407,7 @@ int main(int argc, char **argv) {
             memcpy(in, "\x01kem-shared", 11);
             memcpy(in + 11, m32, 32);
             memcpy(in + 43, ctb, (K + 1) * N);
-            rmdq_shake256(Kgot, 32, in, 43 + (K + 1) * N);
+            rmdq_blake3_xof(Kgot, 32, in, 43 + (K + 1) * N);
             if (memcmp(Kgot, Kexp, 32) != 0) { printf("FAIL K\n"); fails++; }
             else printf("K ok\n");
         }
@@ -445,7 +446,7 @@ int main(int argc, char **argv) {
             memcpy(in, "reject", 6);
             memcpy(in + 6, sigma, 32);
             memcpy(in + 38, ctbad, (K + 1) * N);
-            rmdq_shake256(Kr, 32, in, 38 + (K + 1) * N);
+            rmdq_blake3_xof(Kr, 32, in, 38 + (K + 1) * N);
             if (memcmp(Kr, Krejexp, 32) != 0) { printf("FAIL K_reject\n"); fails++; }
             else printf("K_reject ok\n");
         }
@@ -477,7 +478,7 @@ int main(int argc, char **argv) {
             memcpy(in2, "\x01kem-shared", 11);
             memcpy(in2 + 11, m32, 32);
             memcpy(in2 + 43, pwire, (size_t)wirebytes);
-            rmdq_shake256(Kgc, 32, in2, (unsigned long)(43 + wirebytes));
+            rmdq_blake3_xof(Kgc, 32, in2, (unsigned long)(43 + wirebytes));
             if (memcmp(Kgc, Kexp, 32) != 0) { printf("FAIL K (compressed)\n"); fails++; }
             else printf("K ok (compressed)\n");
             /* decaps: decompress -> decrypt -> m_rec */
@@ -518,7 +519,7 @@ int main(int argc, char **argv) {
                 memcpy(in3, "reject", 6);
                 memcpy(in3 + 6, sigma, 32);
                 memcpy(in3 + 38, pwt, (size_t)pwb);
-                rmdq_shake256(Kr2, 32, in3, (unsigned long)(38 + pwb));
+                rmdq_blake3_xof(Kr2, 32, in3, (unsigned long)(38 + pwb));
                 if (memcmp(Kr2, Krejexp, 32) != 0) { printf("FAIL K_reject (compressed)\n"); fails++; }
                 else printf("K_reject ok (compressed)\n");
             }

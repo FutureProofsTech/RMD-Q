@@ -1,6 +1,6 @@
 # Build artifacts: compiled C test/bench binaries (no extension)
 c/selftest
-c/fips202_test
+c/primitives_test
 c/kem_toy
 c/kem_fo
 c/sig_v1

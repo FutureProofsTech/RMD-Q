@@ -5,7 +5,7 @@ Built on ref/rmdq_toy CPA-PKE. SHAKE only. Toy correctness measured, not claimed
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-from rmdq_toy import Params, keygen, encrypt, shake256
+from rmdq_toy import Params, keygen, encrypt, hash_xof
 
 def _pack_ct(u, v, du, dv):
     # canonical compressed wire bytes (lossless packing of compressed coeffs)
@@ -50,8 +50,8 @@ def kem_keygen(params: Params, seed_A: bytes, seed_P: bytes, seed_s: bytes,
                cbd_err=False):
     kg = keygen(params, seed_A, seed_P, seed_s, cbd_err=cbd_err)
     pk = {"A": kg["A"], "P": kg["P"], "b": kg["b"], "seed_A": seed_A, "seed_P": seed_P}
-    pk_hash = shake256(_pk_bytes(pk, params) + seed_A + seed_P, 32)
-    sigma = shake256(b"implicit-reject" + seed_s, 32)  # secret reject seed
+    pk_hash = hash_xof(_pk_bytes(pk, params) + seed_A + seed_P, 32)
+    sigma = hash_xof(b"implicit-reject" + seed_s, 32)  # secret reject seed
     sk = {"s": kg["s"], "pk": pk, "pk_hash": pk_hash, "sigma": sigma}
     return pk, sk
 
@@ -66,16 +66,16 @@ def kem_encaps(pk, params: Params, m32: bytes = None, cbd=False,
     if m32 is None:
         m32 = os.urandom(32)
     m32 = m32[:core] + b"\x00" * (32 - core)
-    pk_hash = shake256(_pk_bytes(pk, params) + pk["seed_A"] + pk["seed_P"], 32)
-    coins = shake256(b"\x01kem-coins" + m32 + pk_hash, 32)
+    pk_hash = hash_xof(_pk_bytes(pk, params) + pk["seed_A"] + pk["seed_P"], 32)
+    coins = hash_xof(b"\x01kem-coins" + m32 + pk_hash, 32)
     ct = encrypt(pk, m32, params, coins, cbd=cbd)
     if du is not None:
         cu = [compress_poly(p, du, params.q) for p in ct["u"]]
         cv = compress_poly(ct["v"], dv, params.q)
         ct = {"u": cu, "v": cv, "compressed": (du, dv)}
-        K = shake256(b"\x01kem-shared" + m32 + _pack_ct(cu, cv, du, dv), 32)
+        K = hash_xof(b"\x01kem-shared" + m32 + _pack_ct(cu, cv, du, dv), 32)
     else:
-        K = shake256(b"\x01kem-shared" + m32 + _ct_bytes(ct), 32)
+        K = hash_xof(b"\x01kem-shared" + m32 + _ct_bytes(ct), 32)
     return K, ct, m32
 
 def kem_decaps(sk, ct, params: Params, cbd=False, du=None, dv=None):
@@ -97,17 +97,17 @@ def kem_decaps(sk, ct, params: Params, cbd=False, du=None, dv=None):
     m_rec = bytes(m_rec)
     # re-encrypt check (re-compress to compare on the wire format)
     pk_hash = sk["pk_hash"]
-    coins = shake256(b"\x01kem-coins" + m_rec + pk_hash, 32)
+    coins = hash_xof(b"\x01kem-coins" + m_rec + pk_hash, 32)
     ct2 = encrypt(pk, m_rec, params, coins, cbd=cbd)
     if du is not None:
         from rmdq_toy import compress_poly
         ct2 = {"u": [compress_poly(p, du, params.q) for p in ct2["u"]],
                "v": compress_poly(ct2["v"], dv, params.q)}
         if ct2["u"] == ct["u"] and ct2["v"] == ct["v"]:
-            return shake256(b"\x01kem-shared" + m_rec +
+            return hash_xof(b"\x01kem-shared" + m_rec +
                             _pack_ct(ct["u"], ct["v"], du, dv), 32), True
-        return shake256(b"reject" + sk["sigma"] +
+        return hash_xof(b"reject" + sk["sigma"] +
                         _pack_ct(ct["u"], ct["v"], du, dv), 32), False
     if _ct_bytes(ct2) == _ct_bytes(ct):
-        return shake256(b"\x01kem-shared" + m_rec + _ct_bytes(ct), 32), True
-    return shake256(b"reject" + sk["sigma"] + _ct_bytes(ct), 32), False
+        return hash_xof(b"\x01kem-shared" + m_rec + _ct_bytes(ct), 32), True
+    return hash_xof(b"reject" + sk["sigma"] + _ct_bytes(ct), 32), False

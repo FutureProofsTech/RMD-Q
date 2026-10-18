@@ -1,6 +1,6 @@
 /* CBMC harness: memory safety of pack/unpack/cbd/compress + mq_eval.
  * Build: cbmc --bounds-check --pointer-check docs/audit/cbmc_harness.c rmdq-core...
- * NOTE: compile rmdq.c ntt.c fips202.c WITHOUT -Werror issues; CBMC parses C90 mostly.
+ * NOTE: compile rmdq.c ntt.c blake3.c chacha20.c WITHOUT -Werror issues; CBMC parses C90 mostly.
  */
 #include <assert.h>
 
@@ -61,10 +61,10 @@ int main(void) {
 /* second entry: exercise via --function main2 when needed */
 void rmdq_ntt_fwd(int *a);
 void rmdq_ntt_inv(int *a);
-void rmdq_shake128(unsigned char *out, unsigned long outlen,
-                   const unsigned char *in, unsigned long inlen);
-void rmdq_shake256(unsigned char *out, unsigned long outlen,
-                   const unsigned char *in, unsigned long inlen);
+void rmdq_blake3_xof(unsigned char *out, unsigned long outlen,
+                     const unsigned char *in, unsigned long inlen);
+void rmdq_prf_stream(unsigned char *out, unsigned long outlen,
+                     const unsigned char *in, unsigned long inlen);
 
 int main2(void) {
     int i, a[256];
@@ -74,7 +74,7 @@ int main2(void) {
     for (i = 0; i < 32; i++) in[i] = nondet_uchar();
     rmdq_ntt_fwd(a);
     rmdq_ntt_inv(a);
-    rmdq_shake128(out, 64, in, 32);
-    rmdq_shake256(out, 64, in, 32);
+    rmdq_blake3_xof(out, 64, in, 32);
+    rmdq_prf_stream(out, 64, in, 32);
     return 0;
 }

@@ -11,7 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "rmdq.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 static int N, Q, ETA, W, ETAE;
 
@@ -149,7 +150,7 @@ int main(int argc, char **argv) {
         memcpy(in, tag, 6);
         memcpy(in + 6, seed_A, 16);
         in[22] = 0; in[23] = 0;
-        rmdq_shake128(out, 64, in, 24);
+        rmdq_blake3_xof(out, 64, in, 24);
         for (i = 0; i < 16; i++) {
             unsigned int wv = (unsigned int)out[2*i] | ((unsigned int)out[2*i+1] << 8);
             A[i] = (int)(wv % (unsigned int)Q);
@@ -160,7 +161,7 @@ int main(int argc, char **argv) {
     memcpy(buf, "\x01kem-coins", 10);
     memcpy(buf + 10, m32, 32);
     memcpy(buf + 42, pk_hash, 32);
-    rmdq_shake256(coins, 32, buf, 74);
+    rmdq_blake3_xof(coins, 32, buf, 74);
 
     /* r = sample(coins||0||0), e1 = sample(coins||1||0).
      * Sparse fixed-schedule sampler by default; CBD when KAT says so. */
@@ -170,25 +171,25 @@ int main(int argc, char **argv) {
             int lr = (N * ETA * 2 + 7) / 8;
             int le = (N * ETAE * 2 + 7) / 8;
             memcpy(in, coins, 32); in[32] = 0; in[33] = 0;
-            rmdq_shake128(rb, (unsigned long)lr, in, 34);
+            rmdq_prf_stream(rb, (unsigned long)lr, in, 34);
             rmdq_cbd(rb, N, ETA, Q, r);
             in[32] = 1;
-            rmdq_shake128(rb, (unsigned long)le, in, 34);
+            rmdq_prf_stream(rb, (unsigned long)le, in, 34);
             rmdq_cbd(rb, N, ETAE, Q, e1);
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
-            rmdq_shake128(e2rb, (unsigned long)le, in, 34);
+            rmdq_prf_stream(e2rb, (unsigned long)le, in, 34);
             rmdq_cbd(e2rb, N, ETAE, Q, e2);
             printf("sampling: cbd\n");
         } else {
             memcpy(in, coins, 32); in[32] = 0; in[33] = 0;
-            rmdq_shake128(rb, 3 * N, in, 34);
+            rmdq_prf_stream(rb, 3 * N, in, 34);
             sample_poly(rb, N, Q, ETA, W, r);
             in[32] = 1;
-            rmdq_shake128(rb, 3 * N, in, 34);
+            rmdq_prf_stream(rb, 3 * N, in, 34);
             sample_poly(rb, N, Q, ETAE, N, e1);
             /* e2 = sample(SHAKE128(coins||"e2", 3*N)) */
             memcpy(in, coins, 32); memcpy(in + 32, "e2", 2);
-            rmdq_shake128(e2rb, 3 * N, in, 34);
+            rmdq_prf_stream(e2rb, 3 * N, in, 34);
             sample_poly(e2rb, N, Q, ETAE, N, e2);
         }
     }
@@ -265,7 +266,7 @@ int main(int argc, char **argv) {
     memcpy(buf + 11, m32, 32);
     memcpy(buf + 43, ctb, 32);
     (void)pkbe;
-    rmdq_shake256(Kgot, 32, buf, 75);
+    rmdq_blake3_xof(Kgot, 32, buf, 75);
     if (memcmp(Kgot, Kexp, 32) != 0) {
         printf("FAIL K mismatch\n exp: ");
         for (i = 0; i < 8; i++) printf("%02x", Kexp[i]);
@@ -327,7 +328,7 @@ int main(int argc, char **argv) {
         memcpy(in, "reject", 6);
         memcpy(in + 6, sigma, 32);
         memcpy(in + 38, ctbad, 2 * 16);
-        rmdq_shake256(Krej, 32, in, 38 + 2 * 16);
+        rmdq_blake3_xof(Krej, 32, in, 38 + 2 * 16);
         if (memcmp(Krej, Krejexp, 32) != 0) {
             printf("FAIL K_reject mismatch\n");
             fails++;

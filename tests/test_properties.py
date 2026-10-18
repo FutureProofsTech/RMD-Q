@@ -4,7 +4,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ref"))
 from hypothesis import given, settings, strategies as st
-from rmdq_toy import (Params, shake128,
+from rmdq_toy import (Params, hash_xof,
                       compress_poly, decompress_poly)
 
 q = 3329
@@ -50,8 +50,8 @@ def test_compress_bound_prop(a, b):
 @given(st.binary(min_size=16, max_size=16))
 @settings(max_examples=20, deadline=None)
 def test_shake_deterministic_prop(seed):
-    assert shake128(seed, 64) == shake128(seed, 64)
-    assert shake128(seed + b"\x00", 64) != shake128(seed + b"\x01", 64)
+    assert hash_xof(seed, 64) == hash_xof(seed, 64)
+    assert hash_xof(seed + b"\x00", 64) != hash_xof(seed + b"\x01", 64)
 
 
 @given(st.binary(min_size=2, max_size=2))

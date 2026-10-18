@@ -8,7 +8,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 from rmdq_toy import (
-    Params, keygen, mat_vec_mul, poly_add, poly_sub, shake256, shake128,
+    Params, keygen, mat_vec_mul, poly_add, poly_sub, hash_xof, prf_stream,
     flatten, unflatten, eval_mq, norm_inf_poly,
 )
 
@@ -17,7 +17,7 @@ def _pk_hash(pk, params):
     for vec in [pk["b"]]:
         for poly in vec:
             out += bytes([(c & 0xFF) for c in poly])
-    return shake256(out + pk["seed_A"] + pk["seed_P"], 32)
+    return hash_xof(out + pk["seed_A"] + pk["seed_P"], 32)
 
 def _serialize_poly(poly):
     return bytes([(c & 0xFF) for c in poly])
@@ -26,7 +26,7 @@ def _challenge_scalar(mu, w_vec, py, q):
     # TOY ONLY: tiny challenge space {1,2} to keep ||c*e|| within slack.
     # Prod will use weight-tau sparse poly challenge like FIPS 204. Insecure here by design.
     data = mu + b"".join(_serialize_poly(p) for p in w_vec) + bytes([v & 0xFF for v in py])
-    d = shake256(b"\x02sig-chal" + data, 2)
+    d = hash_xof(b"\x02sig-chal" + data, 2)
     return (int.from_bytes(d, "little") % 2) + 1  # 1 or 2
 
 def _poly_scalar_mul(poly, c, q):
@@ -56,14 +56,14 @@ def sig_keygen(params: Params, seed_A: bytes, seed_P: bytes, seed_s: bytes):
 def sig_sign(sk, msg: bytes, params: Params, gamma=6, max_tries=50):
     A, P = sk["pk"]["A"], sk["pk"]["P"]
     s_flat = flatten(sk["s"])
-    mu = shake256(b"\x02sig-mu" + sk["pk_hash"] + msg, 32)
+    mu = hash_xof(b"\x02sig-mu" + sk["pk_hash"] + msg, 32)
     z_bound = gamma + 2  # matches verifier default scale; pass explicitly at scale
     for attempt in range(max_tries):
         # masking y: bound gamma, dense (fixed-shape loops; attempt count varies
         # by design, as in Dilithium-style rejection sampling)
         y = []
         for i in range(params.k):
-            rb = shake128(mu + bytes([attempt, i]), max(64, params.n))
+            rb = prf_stream(mu + bytes([attempt, i]), max(64, params.n))
             # coeffs in [-gamma, gamma]
             poly = [((rb[j] % (2 * gamma + 1)) - gamma) % params.q for j in range(params.n)]
             y.append(poly)
@@ -93,7 +93,7 @@ def sig_sign(sk, msg: bytes, params: Params, gamma=6, max_tries=50):
 def sig_verify(pk, msg: bytes, sig, params: Params, slack=4, z_bound=8):
     A, P = pk["A"], pk["P"]
     pk_hash = _pk_hash(pk, params)
-    mu = shake256(b"\x02sig-mu" + pk_hash + msg, 32)
+    mu = hash_xof(b"\x02sig-mu" + pk_hash + msg, 32)
     if mu != sig["mu"]:
         return False, "mu mismatch"
     c, z, h, w, py = sig["c"], sig["z"], sig["h"], sig["w"], sig["py"]

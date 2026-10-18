@@ -15,7 +15,7 @@ def build():
     r = subprocess.run(
         ["gcc", "-std=c90", "-Wall", "-Wextra", "-O2", "-Werror",
          "-DSIGPROD_NO_MAIN", "-o", BIN, "chal_test.c", "rmdq_api.c",
-         "rmdq.c", "ntt.c", "fips202.c", "-I."],
+         "rmdq.c", "ntt.c", "blake3.c", "chacha20.c", "-I."],
         cwd=C, capture_output=True, text=True)
     assert r.returncode == 0, f"chal_test build failed:\n{r.stderr}"
 

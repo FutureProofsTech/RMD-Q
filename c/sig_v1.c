@@ -7,7 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "rmdq.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 static int N, Q;
 
@@ -148,7 +149,7 @@ int main(int argc, char **argv) {
         memcpy(in, "\x02sig-mu", 7);
         memcpy(in + 7, pk_hash, 32);
         memcpy(in + 39, msg, (size_t)msglen);
-        rmdq_shake256(mu, 32, in, (unsigned long)(39 + msglen));
+        rmdq_blake3_xof(mu, 32, in, (unsigned long)(39 + msglen));
         if (memcmp(mu, mu_exp, 32) != 0) { printf("FAIL mu\n"); fails++; }
         else printf("mu ok\n");
     }
@@ -158,7 +159,7 @@ int main(int argc, char **argv) {
         unsigned char pre[34], rb[64];
         int y[16];
         memcpy(pre, mu, 32); pre[32] = (unsigned char)attempt; pre[33] = 0;
-        rmdq_shake128(rb, 64, pre, 34);
+        rmdq_prf_stream(rb, 64, pre, 34);
         for (i = 0; i < N; i++) {
             int v = (int)(rb[i] % (unsigned)(2 * gamma + 1)) - gamma;
             v %= Q;
@@ -181,13 +182,13 @@ int main(int argc, char **argv) {
         memcpy(in, "\x02sig-cpoly-hash", 15);
         memcpy(in + 15, mu, 32);
         memcpy(in + 47, wbytes, 16);
-        rmdq_shake256(seed, 32, in, 63);
+        rmdq_blake3_xof(seed, 32, in, 63);
         /* sample tau=2 like python */
         {
             unsigned char pre[64];
             memcpy(pre, "\x02sig-cpoly", 10);
             memcpy(pre + 10, seed, 32);
-            rmdq_shake128(stream, 64, pre, 42);
+            rmdq_prf_stream(stream, 64, pre, 42);
         }
         {
             int got[16] = {0};
@@ -215,7 +216,7 @@ int main(int argc, char **argv) {
             (void)pos;
             memcpy(in2, "\x02sig-cscal", 10);
             memcpy(in2 + 10, seed, 32);
-            rmdq_shake256(d, 2, in2, 42);
+            rmdq_blake3_xof(d, 2, in2, 42);
             cs = ((int)d[0] | ((int)d[1] << 8)) % 2 + 1;
             if (cs != c_scalar) { printf("FAIL c_scalar: C=%d py=%d\n", cs, c_scalar); fails++; }
             else printf("c_scalar ok (%d)\n", cs);

@@ -31,7 +31,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 from rmdq_toy import (Params, mat_vec_mul, poly_add, poly_sub,
-                      poly_mul_negacyclic, shake256, shake128, flatten,
+                      poly_mul_negacyclic, hash_xof, prf_stream, flatten,
                       eval_mq)
 from rmdq_sig import _pk_hash, _serialize_poly, _linear_opening, _poly_scalar_mul
 from rmdq_sig_v1 import sample_poly_challenge
@@ -81,7 +81,7 @@ def _mask_vec(stream_seed: bytes, k: int, n: int, q: int):
     documented in v2; ZK needs only that the shift hides s)."""
     y = []
     for i in range(k):
-        buf = shake128(stream_seed + bytes([i]), 2 * n + 16)
+        buf = prf_stream(stream_seed + bytes([i]), 2 * n + 16)
         y.append([int.from_bytes(buf[2 * j:2 * j + 2], "little") % q
                   for j in range(n)])
     return y
@@ -91,18 +91,18 @@ def sig_sign_prod(sk, msg: bytes, params: Params, tau=None, rnd=None):
     A, P = sk["pk"]["A"], sk["pk"]["P"]
     s_flat = flatten(sk["s"])
     tau = TAU_BY_K.get(params.k, 39) if tau is None else tau
-    mu = shake256(b"\x02sig-mu" + sk["pk_hash"] + msg, 32)
-    seed = mu if rnd is None else shake256(b"\x02sig-rnd" + mu + rnd, 32)
+    mu = hash_xof(b"\x02sig-mu" + sk["pk_hash"] + msg, 32)
+    seed = mu if rnd is None else hash_xof(b"\x02sig-rnd" + mu + rnd, 32)
     y = _mask_vec(b"\x02sig-mask" + seed, params.k, params.n, params.q)
     y_flat = flatten(y)
     w = mat_vec_mul(A, y, params.q)
     py = eval_mq(P, y_flat, params.q)
     w1 = [high_bits(p) for p in w]
-    c_seed = shake256(b"\x02sig-cpoly-hash" + mu +
+    c_seed = hash_xof(b"\x02sig-cpoly-hash" + mu +
                       b"".join(bytes(v & 0x03 for v in p) for p in w1) +
                       b"".join(_serialize_poly([v]) for v in py), 32)
     c_poly = sample_poly_challenge(c_seed, params.n, tau, params.q)
-    c_scalar = (int.from_bytes(shake256(b"\x02sig-cscal" + c_seed, 2),
+    c_scalar = (int.from_bytes(hash_xof(b"\x02sig-cscal" + c_seed, 2),
                                "little") % 2) + 1
     # lattice + MQ openings (same as v2)
     z_lat = [poly_add(yi, poly_mul_negacyclic(c_poly, si, params.q), params.q)
@@ -136,7 +136,7 @@ def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
     A, P = pk["A"], pk["P"]
     tau = TAU_BY_K.get(params.k, 39) if tau is None else tau
     pk_hash = _pk_hash(pk, params)
-    mu = shake256(b"\x02sig-mu" + pk_hash + msg, 32)
+    mu = hash_xof(b"\x02sig-mu" + pk_hash + msg, 32)
     if mu != sig["mu"]:
         return False, "mu"
     c_poly, c_scalar = sig["c_poly"], sig["c_scalar"]
@@ -168,13 +168,13 @@ def sig_verify_prod(pk, msg: bytes, sig, params: Params, tau=None):
     pz = eval_mq(P, flatten(z_mq), params.q)
     pyprime = [(pz_j - c_scalar * h_j) % params.q for pz_j, h_j in zip(pz, h)]
     # challenge binding: re-derive from (mu, w1, py')
-    c_seed2 = shake256(b"\x02sig-cpoly-hash" + mu +
+    c_seed2 = hash_xof(b"\x02sig-cpoly-hash" + mu +
                        b"".join(bytes(v & 0x03 for v in p) for p in w1) +
                        b"".join(_serialize_poly([v]) for v in pyprime), 32)
     c_poly2 = sample_poly_challenge(c_seed2, params.n, tau, params.q)
     if c_poly2 != c_poly:
         return False, "challenge binding"
-    c_scalar2 = (int.from_bytes(shake256(b"\x02sig-cscal" + c_seed2, 2),
+    c_scalar2 = (int.from_bytes(hash_xof(b"\x02sig-cscal" + c_seed2, 2),
                                 "little") % 2) + 1
     if c_scalar2 != c_scalar:
         return False, "c_scalar binding"

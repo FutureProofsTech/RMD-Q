@@ -11,7 +11,8 @@
 #include "rmdq.h"
 #include "rmdq_api.h"
 #include "ntt.h"
-#include "fips202.h"
+#include "blake3.h"
+#include "chacha20.h"
 
 #define N 256
 #define Q 3329
