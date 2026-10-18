@@ -105,3 +105,59 @@ implementation; direction pinned).
 Residual (kept open): no BKW/quantum-walk implementations in-repo
 (analysis-level, like the sieve models); larger-scale regularity study
 (N3a).
+
+## Planted-MQ distinguishability at n=32/64 (K14) --- evidence `k14-planted-dist.jsonl`
+
+Track 3 extends the n=16 toy result (finding 3 above) into regimes with
+meaningful lattice hardness: the msolve dreg protocol at identical shape
+(`ulimit -v` hard caps; ref/k14_planted_dist.py), plus an exact
+degree-3 XL Macaulay rank invariant (pure Python, GF(q)), planted-RMD-Q
+vs uniform-random twins, 2 trials per class per size:
+
+| instance (q,t,m) | class | pure MQ | + cubic bounds (12 GB cap, 120 s) | XL rank3 |
+|---|---|---|---|---|
+| n=32 (97,3,6) | planted | 0.02 s | 74 s -> realloc (cap hit) | 99/99 |
+| n=32 (97,3,6) | random | 0.02 s | 24 s -> realloc (cap hit) | 99/99 |
+| n=64 (193,4,8) | planted | 0.02-0.05 s | killed at 120 s budget | 260/260 |
+| n=64 (193,4,8) | random | 0.02-0.05 s | killed at 120 s budget | 260/260 |
+
+Findings:
+1. No planted non-genericity measurable at n=32/64 under this battery:
+   solver behavior is symmetric class-for-class (both classes hit the
+   memory/budget wall; neither completes), and the degree-3 XL matrix
+   attains exact full row rank in every instance of both classes --- no
+   low-degree rank-defect distinguisher.
+2. Bardet d_reg for the bounded systems is 27 (n=32) / 53 (n=64), far
+   outside any local budget; the symmetric infeasibility is the
+   bounds-driven blowup (finding 2 above) extended to n=32/64.
+3. Method hazards caught during K14 (documented because they silently
+   trivialize results): msolve 0.10.1 mis-parses parenthesized products
+   (`x*(x - 1)*(x + 1)` keeps only the last factor -> instant bogus GB);
+   bound polynomials are now emitted in expanded power form by
+   ref/dreg_study.py. msolve also rejects zero coefficients (support
+   draws can be 0 mod q, ref/msolve_toy.py + k14 serializer filter them).
+   Prior n=16/24/28/32 evidence already used the safe power form.
+
+## fpylll BKZ ladder dim 128/160/192 (K14) --- evidence `k14-dual-ladder.jsonl`
+
+Bounded local run (240 s/point, 8 loops, per-point clean kill via
+`timeout -s KILL`; full-budget points run in the nightly workflow). Same
+dual-lattice protocol as the dim-128 section above:
+
+| dim (N) | beta | status | wall | L_meas/L_pred | eps_gauss | |Phi_s||Phi_e| |
+|---|---|---|---|---|---|---|
+| 128 (64) | 40 | done | 113 s | 1.05x | 2^-0.2 | 2^-0.3 |
+| 128 (64) | 50 | killed at 240 s | - | - | - | - |
+| 160 (80) | 40 | done | 190 s | 1.215x | 2^-0.7 | 2^-1.0 |
+| 160 (80) | 50 | killed at 240 s | - | - | - | - |
+| 192 (96) | 40 | done | 239 s | 1.424x | 2^-2.1 | 2^-3.1 |
+| 192 (96) | 50 | killed at 240 s | - | - | - | - |
+
+Interpretation: at fixed beta=40 / 8 loops, GSA convergence degrades with
+dimension (1.05x -> 1.22x -> 1.42x) --- BKZ-40 is increasingly
+under-converged relative to delta(40), so these points bound the measured
+side honestly but do not validate the model at dim 160/192. That is what
+the nightly 3600 s points (beta up to 70) are for. Where completed, the
+exact |Phi_s|*|Phi_e| advantage tracks the Gaussian estimate within ~1 bit
+(2^-0.2/2^-0.3, 2^-0.7/2^-1.0, 2^-2.1/2^-3.1) --- G-A2 holds where
+measured.

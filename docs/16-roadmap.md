@@ -140,12 +140,21 @@ production**, not further patching of the q = 3329 mask.
 ## Track 3 — Cryptanalysis campaigns (K14)
 
 - Planted-MQ distinguishability at n=32 and n=64 (extends the n=16
-  toy to regimes with meaningful lattice hardness).
+  toy to regimes with meaningful lattice hardness). DONE locally:
+  symmetric infeasibility in both classes, degree-3 XL full row rank
+  everywhere, no distinguisher signal; method hazards caught (msolve
+  parenthesized-bounds mis-parse, zero-coefficient rejection) and the
+  serializers fixed — evidence `docs/audit/evidence/k14-planted-dist.jsonl`,
+  write-up in `docs/results/cryptanalysis.md`.
 - fpylll BKZ ladder at dim 128/160/192 with recorded β schedules and
-  wall budgets.
+  wall budgets. Started locally at bounded budgets
+  (`docs/audit/evidence/k14-dual-ladder.jsonl`: dim-128 β=40 reproduces
+  1.05x; dim-160/192 β=40 under-converged at 1.22x/1.42x; β=50 killed
+  at 240 s); full-budget points run nightly.
 - Nightly scheduled CI for full-budget runs (`test_sig256`,
-  `mitm_pruned`, `grobner_gf`), logs attached as artifacts. These stay
-  out of the push gate — budgets are hours, not minutes.
+  `mitm_pruned`, `grobner_gf`, BKZ ladder), logs attached as artifacts
+  (`.github/workflows/nightly.yml`). These stay out of the push gate —
+  budgets are hours, not minutes.
 
 ## Track 5 — Performance levers (K15, only after tracks above)
 

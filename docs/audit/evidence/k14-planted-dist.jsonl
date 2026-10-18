@@ -1,0 +1,12 @@
+{"n": 32, "q": 97, "t": 3, "m": 6, "tag": "K14n32P0", "class": "planted", "bounds": false, "xl_rank3": 99, "xl_rows3": 99, "status": "done", "time": 0.01892685890197754, "rc": 0, "maxdeg": 2, "maxmat": 0}
+{"n": 32, "q": 97, "t": 3, "m": 6, "tag": "K14n32R0", "class": "random", "bounds": false, "xl_rank3": 99, "xl_rows3": 99, "status": "done", "time": 0.01914238929748535, "rc": 0, "maxdeg": 2, "maxmat": 0}
+{"n": 32, "q": 97, "t": 3, "m": 6, "tag": "K14n32P1", "class": "planted", "bounds": false, "xl_rank3": 99, "xl_rows3": 99, "status": "done", "time": 0.017274141311645508, "rc": 0, "maxdeg": 2, "maxmat": 0}
+{"n": 32, "q": 97, "t": 3, "m": 6, "tag": "K14n32R1", "class": "random", "bounds": false, "xl_rank3": 99, "xl_rows3": 99, "status": "done", "time": 0.019514799118041992, "rc": 0, "maxdeg": 2, "maxmat": 0}
+{"n": 32, "q": 97, "t": 3, "m": 6, "tag": "K14n32bP", "class": "planted", "bounds": true, "xl_rank3": 99, "xl_rows3": 99, "status": "error", "time": 73.97640252113342, "rc": 1, "err": "Issue with realloc"}
+{"n": 32, "q": 97, "t": 3, "m": 6, "tag": "K14n32bR", "class": "random", "bounds": true, "xl_rank3": 99, "xl_rows3": 99, "status": "error", "time": 24.104453802108765, "rc": 1, "err": "Issue with realloc"}
+{"n": 64, "q": 193, "t": 4, "m": 8, "tag": "K14n64P0", "class": "planted", "bounds": false, "xl_rank3": 260, "xl_rows3": 260, "status": "done", "time": 0.020360469818115234, "rc": 0, "maxdeg": 4, "maxmat": 1120}
+{"n": 64, "q": 193, "t": 4, "m": 8, "tag": "K14n64R0", "class": "random", "bounds": false, "xl_rank3": 260, "xl_rows3": 260, "status": "done", "time": 0.034620046615600586, "rc": 0, "maxdeg": 4, "maxmat": 945}
+{"n": 64, "q": 193, "t": 4, "m": 8, "tag": "K14n64P1", "class": "planted", "bounds": false, "xl_rank3": 260, "xl_rows3": 260, "status": "done", "time": 0.05486464500427246, "rc": 0, "maxdeg": 4, "maxmat": 945}
+{"n": 64, "q": 193, "t": 4, "m": 8, "tag": "K14n64R1", "class": "random", "bounds": false, "xl_rank3": 260, "xl_rows3": 260, "status": "done", "time": 0.05560016632080078, "rc": 0, "maxdeg": 2, "maxmat": 0}
+{"n": 64, "q": 193, "t": 4, "m": 8, "tag": "K14n64bP", "class": "planted", "bounds": true, "xl_rank3": 260, "xl_rows3": 260, "status": "timeout", "time": 120}
+{"n": 64, "q": 193, "t": 4, "m": 8, "tag": "K14n64bR", "class": "random", "bounds": true, "xl_rank3": 260, "xl_rows3": 260, "status": "timeout", "time": 120}

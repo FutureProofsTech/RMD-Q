@@ -14,6 +14,8 @@ def to_msolve(P, N, q, bounds=True):
     for terms in P:
         parts = []
         for c, vi, vj in terms:
+            if c % q == 0:  # msolve rejects zero coefficients
+                continue
             if vj == -1:
                 parts.append(f"{c}*x{vi}")
             else:

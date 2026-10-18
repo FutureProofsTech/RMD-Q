@@ -1,0 +1,6 @@
+{"n": 64, "d": 128, "beta": 40, "loops": 8, "budget": 240, "wall": 113.1, "lll_bkz_time": 113.0, "L_meas": 299, "L_pred": 284, "ratio": 1.05, "eps_gauss_log2": -0.2, "exact_log2": -0.3, "phi_s": 0.923, "phi_e": 0.8541, "status": "done"}
+{"n": 64, "d": 128, "beta": 50, "loops": 8, "budget": 240, "wall": 240.0, "status": "killed"}
+{"n": 80, "d": 160, "beta": 40, "loops": 8, "budget": 240, "wall": 189.5, "lll_bkz_time": 189.5, "L_meas": 514, "L_pred": 424, "ratio": 1.215, "eps_gauss_log2": -0.7, "exact_log2": -1.0, "phi_s": 0.7856, "phi_e": 0.6303, "status": "done"}
+{"n": 80, "d": 160, "beta": 50, "loops": 8, "budget": 240, "wall": 240.0, "status": "killed"}
+{"n": 96, "d": 192, "beta": 40, "loops": 8, "budget": 240, "wall": 238.5, "lll_bkz_time": 238.5, "L_meas": 899, "L_pred": 631, "ratio": 1.424, "eps_gauss_log2": -2.1, "exact_log2": -3.1, "phi_s": 0.4856, "phi_e": 0.2356, "status": "done"}
+{"n": 96, "d": 192, "beta": 50, "loops": 8, "budget": 240, "wall": 240.0, "status": "killed"}

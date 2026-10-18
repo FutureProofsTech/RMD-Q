@@ -21,16 +21,41 @@ def to_msolve(P, N, q, bounds=True, eta=1):
     for terms in P:
         parts = []
         for c, vi, vj in terms:
+            # msolve rejects zero coefficients ("coefficient cannot be 0
+            # modulo q"): planted/random support draws can yield c % q == 0.
+            if c % q == 0:
+                continue
             parts.append(f"{c}*x{vi}" if vj == -1 else f"{c}*x{vi}*x{vj}")
         lines.append((" + ".join(parts) if parts else "0") + ",")
     if bounds:
         # sparse value bounds: x(x-1)...(x-eta)(x+1)...(x+eta) = 0
+        # NOTE: emitted in expanded power form. msolve 0.10.1 mis-parses
+        # parenthesized products ("x*(x - 1)*(x + 1)" silently keeps only
+        # the last factor), which silently trivializes the system; K14
+        # caught this. Expanded form is parsed correctly.
+        coeffs = [1, 0]  # x
+        for v in range(1, eta + 1):
+            new = [0] * (len(coeffs) + 2)
+            for d, c in enumerate(coeffs):
+                new[d] += c
+                new[d + 2] -= c * v * v
+            coeffs = new
         for i in range(N):
-            fac = [f"x{i}"]
-            for v in range(1, eta + 1):
-                fac.append(f"(x{i} - {v})")
-                fac.append(f"(x{i} + {v})")
-            lines.append(("*".join(fac)) + ",")
+            parts = []
+            deg = len(coeffs) - 1
+            for d, c in enumerate(coeffs):
+                if c == 0:
+                    continue
+                p = deg - d
+                term = f"{abs(c)}" if p == 0 else f"{abs(c)}*x{i}^{p}"
+                sign = "+" if c > 0 else "-"
+                parts.append((sign, term))
+            expr = parts[0][1]
+            if parts[0][0] == "-":
+                expr = "-" + expr
+            for sign, term in parts[1:]:
+                expr += f" {sign} {term}"
+            lines.append(expr + ",")
     return "\n".join(lines) + "\n"
 
 
