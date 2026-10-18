@@ -125,6 +125,7 @@ int main(int argc, char **argv) {
     js[len] = 0; fclose(f);
 
     N = extract_int(js, "n"); Q = extract_int(js, "q");
+    if (N != 16) { free(js); printf("FAIL harness is n=16 only (got %d)\n", N); return 2; }
     ETA = extract_int(js, "eta"); W = extract_int(js, "w"); ETAE = extract_int(js, "eta_e");
     extract_hex(js, "seed_A_hex", seed_A, 64);
     extract_hex(js, "m_hex", m32, 32);
@@ -318,15 +319,15 @@ int main(int argc, char **argv) {
     /* IMPLICIT-REJECT path: K_reject = SHAKE256("reject"||sigma||ct_bad) where
        ct_bad = valid ct with v[0]+1 (matches Python kat_fo_gen tamper). */
     {
-        unsigned char ctbad[32], in[80];
+        unsigned char ctbad[2 * 16], in[6 + 32 + 2 * 16];
         int vb[16];
         memcpy(vb, v, sizeof(vb));
         vb[0] = (vb[0] + 1) % Q;
-        for (i = 0; i < N; i++) { ctbad[i] = (unsigned char)(u[i] & 0xFF); ctbad[N+i] = (unsigned char)(vb[i] & 0xFF); }
+        for (i = 0; i < 16; i++) { ctbad[i] = (unsigned char)(u[i] & 0xFF); ctbad[16+i] = (unsigned char)(vb[i] & 0xFF); }
         memcpy(in, "reject", 6);
         memcpy(in + 6, sigma, 32);
-        memcpy(in + 38, ctbad, 32);
-        rmdq_shake256(Krej, 32, in, 70);
+        memcpy(in + 38, ctbad, 2 * 16);
+        rmdq_shake256(Krej, 32, in, 38 + 2 * 16);
         if (memcmp(Krej, Krejexp, 32) != 0) {
             printf("FAIL K_reject mismatch\n");
             fails++;

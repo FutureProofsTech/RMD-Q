@@ -4,15 +4,16 @@
  * must be compiled with -mavx2 (see Makefile: x86_64 only, m4-check
  * untouched). Dispatch in ntt.h selects these when __AVX2__ is defined.
  *
- * Arithmetic: exact 32/64-bit Barrett (MU=20158, SHIFT=26), value-preserving
+ * Arithmetic: exact Barrett (MU=20158, SHIFT=26), value-preserving
  * drop-in for the scalar _ct twins -- all KATs and selftest equivalence
  * checks prove byte-identical outputs. All ops are data-independent
  * integer SIMD (no table lookups, no branches on secrets).
  *
  * Barrett-AVX2 design (all inputs < q < 2^12, products < 2^24):
- *   full 64-bit products via mul_epu32 even+odd dance, then t = p*MU>>26
- *   via 16-bit split (exact in 32-bit lanes), r = p - t*Q in 32-bit range,
- *   two masked corrections. ~20 uops per 8 butterflies.
+ *   8x32-bit products via vpmulld (one uop; no 64-bit lane dance needed
+ *   because every product is < 2^24), then t = p*MU>>26 via 16-bit split
+ *   (exact in 32-bit lanes: low16*MU < 2^31, high8*MU < 2^23), r = p - t*Q
+ *   in 32-bit range, two masked 32-bit corrections. ~16 uops per 8 values.
  */
 #ifdef __AVX2__
 #include <immintrin.h>
@@ -23,51 +24,29 @@
 #define Q 3329
 #define NTT_MU 20158
 
-/* Barrett-reduce 8 lanes: v = 8x32b values < 2^24 times broadcast z < 2^12.
- * Returns 8x32b in [0,Q). Exact: matches scalar barrett_u32 bit-for-bit. */
-/* Barrett-reduce 8 lanes: v = 8x32b values < 2^24 times broadcast z < 2^12.
- * Returns 8x32b in [0,Q). Exact: matches scalar barrett_u32 bit-for-bit.
- * Layout note: even/odd products live in separate 64-bit-lane vectors;
- * each side is reduced independently and the odd side is shifted down
- * (srli_epi64 32) BEFORE the 32-bit blend -- blending unshifted 64-bit
- * lanes would take zeroes (caught by selftest avx2-equiv, fixed). */
-static __m256i barrett8_side(__m256i p) {
+/* Barrett-reduce 8 lanes: v = 8x32b values < Q (< 2^12) times broadcast
+ * z < 2^12. Returns 8x32b in [0,Q). Exact: matches scalar barrett_u32
+ * bit-for-bit (vpmulld low-32 is exact for products < 2^24; the 16-bit
+ * split keeps every intermediate < 2^31). */
+static __m256i barrett8(__m256i v, __m256i z) {
     __m256i mu = _mm256_set1_epi32(NTT_MU);
     __m256i qv = _mm256_set1_epi32(Q);
-    /* 64-bit Q for the corrections below: set1_epi64x gives [Q,0] per
-     * 64-bit lane. (Using the 32-bit broadcast here would subtract Q
-     * from the high half too -- caught by selftest avx2-equiv, fixed.) */
-    __m256i q64 = _mm256_set1_epi64x(Q);
+    __m256i qm1 = _mm256_set1_epi32(Q - 1);
     __m256i m16 = _mm256_set1_epi32(0xFFFF);
-    __m256i l, h, t, tq, r, m;
-    /* t = p*MU>>26 via 16-bit split (exact: l*MU < 2^31, h*MU < 2^23) */
+    __m256i p, l, h, t, r, m;
+    p = _mm256_mullo_epi32(v, z);
     l = _mm256_and_si256(p, m16);
-    h = _mm256_srli_epi64(p, 16);
+    h = _mm256_srli_epi32(p, 16);
+    /* t = p*MU>>26 via 16-bit split (exact: l*MU < 2^31, h*MU < 2^23) */
     t = _mm256_add_epi32(_mm256_srli_epi32(_mm256_mullo_epi32(l, mu), 26),
                          _mm256_srli_epi32(_mm256_mullo_epi32(h, mu), 10));
     /* r = p - t*Q (t < 2^13 so t*Q < 2^25: exact 32-bit) */
-    tq = _mm256_mullo_epi32(t, qv);
-    r = _mm256_sub_epi64(p, tq);
+    r = _mm256_sub_epi32(p, _mm256_mullo_epi32(t, qv));
     /* two masked corrections (verified max 1 needed, same as scalar) */
-    m = _mm256_cmpgt_epi64(r, _mm256_set1_epi64x(Q - 1));
-    r = _mm256_sub_epi64(r, _mm256_and_si256(m, q64));
-    m = _mm256_cmpgt_epi64(r, _mm256_set1_epi64x(Q - 1));
-    r = _mm256_sub_epi64(r, _mm256_and_si256(m, q64));
-    return r;
-}
-
-static __m256i barrett8(__m256i v, __m256i z) {
-    __m256i e, o, xs, re, ro;
-    e = _mm256_mul_epu32(v, z);
-    xs = _mm256_shuffle_epi32(v, 0xB1);
-    o = _mm256_mul_epu32(xs, z);
-    re = barrett8_side(e);
-    ro = barrett8_side(o);
-    /* odd results sit in even 32-bit lanes; swap adjacent pairs so the
-     * 0xAA blend takes result bits from both sides (garbage halves land
-     * in even lanes, discarded by the blend) */
-    ro = _mm256_shuffle_epi32(ro, 0xB1);
-    return _mm256_blend_epi32(re, ro, 0xAA);
+    m = _mm256_cmpgt_epi32(r, qm1);
+    r = _mm256_sub_epi32(r, _mm256_and_si256(m, qv));
+    m = _mm256_cmpgt_epi32(r, qm1);
+    return _mm256_sub_epi32(r, _mm256_and_si256(m, qv));
 }
 
 /* x in (-Q,Q) -> [0,Q), 8 lanes: x += Q & (x>>31) */

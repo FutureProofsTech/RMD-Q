@@ -1,5 +1,7 @@
 CC=gcc
-CFLAGS=-std=c90 -Wall -Wextra -O2 -Werror
+# -O3 (K4): -O2 left 2.2x on the table in keccakf (2344 -> ~1030 cycles/perm,
+# measured; see docs/audit/evidence/k4-parity-bench.log). KATs byte-identical.
+CFLAGS=-std=c90 -Wall -Wextra -O3 -Werror
 # AVX2 backend (x86_64 only): ntt_avx2.c joins NTT consumers; ntt.h selects
 # the avx2 twins when __AVX2__ is defined. Other platforms: empty.
 UNAME_M := $(shell uname -m)
@@ -165,8 +167,13 @@ analyze:
 	$(CC) -std=c90 -O2 -fanalyzer -c kem_fo.c -o /tmp/an_fo.o
 	$(CC) -std=c90 -O2 -fanalyzer -c sig_v1.c -o /tmp/an_sig.o
 timing-smoke:
-	$(CC) -std=c90 -O2 -c ntt.c -o /tmp/ts_ntt.o
+	$(CC) -std=c90 -O3 -c ntt.c -o /tmp/ts_ntt.o
+ifeq ($(UNAME_M),x86_64)
+	$(CC) -std=c90 -O3 -mavx2 -c ntt_avx2.c -o /tmp/ts_avx2.o
+	@./timing_smoke.sh /tmp/ts_ntt.o /tmp/ts_avx2.o
+else
 	@./timing_smoke.sh /tmp/ts_ntt.o
+endif
 m4-check:
 	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c rmdq.c -o /tmp/m4_rmdq.o
 	arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c fips202.c -o /tmp/m4_fips.o
@@ -194,7 +201,7 @@ m4-footprint:
 # Evidence: docs/audit/evidence/k4-parity-bench.log; harness header has the
 # build/run lines and caveats (as-shipped builds, single machine).
 parity-bench:
-	$(CC) -O2 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c fips202.c -lcrypto -o /tmp/bench_parity
+	$(CC) -O3 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c fips202.c -lcrypto -o /tmp/bench_parity
 	/tmp/bench_parity 300
 
 # K3 formal core evidence (manual; not part of the gate). Requires frama-c

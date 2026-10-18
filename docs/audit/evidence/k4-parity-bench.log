@@ -1,54 +1,107 @@
-# K4 same-box parity benchmark: RMD-Q (default AVX2 build) vs OpenSSL 3.5.9 ML-KEM (as-shipped)
-# build: make -C c parity-bench (gcc -O2 -mavx2, see c/Makefile); run: taskset -c 2 /tmp/bench_parity 300
-# two consecutive pinned runs; medians stable to <1% except rmdq 512 keygen (58-82 us, sampling warmup), noted
+# K4 same-box parity benchmark: RMD-Q (production build) vs OpenSSL 3.5.9 ML-KEM (as-shipped)
+# build: make -C c parity-bench (gcc -O3 -mavx2; -O3 adopted K4.2: keccakf 2344->~1030 cyc/perm,
+#   shake128 1024B squeeze 4558->2190ns; barrett8 rewritten 32-bit-lane vpmulld, timing-smoke 0 sign-jumps both backends)
+# run: taskset -c 2 /tmp/bench_parity 300, two consecutive runs (medians stable <1%)
 
 # K4 parity bench: RMD-Q (default AVX2 build) vs OpenSSL OpenSSL 3.5.9 29 Sep 2026 ML-KEM
 # reps per op: 300; wall time CLOCK_MONOTONIC; single machine
-RESULT,rmdq,512,keygen,mean_us,67.66
-RESULT,rmdq,512,keygen,median_us,58.45
-RESULT,rmdq,512,encaps,mean_us,73.98
-RESULT,rmdq,512,encaps,median_us,72.23
-RESULT,rmdq,512,decaps,mean_us,89.04
-RESULT,rmdq,512,decaps,median_us,87.05
+RESULT,rmdq,512,keygen,mean_us,36.98
+RESULT,rmdq,512,keygen,median_us,36.68
+RESULT,rmdq,512,encaps,mean_us,47.63
+RESULT,rmdq,512,encaps,median_us,46.95
+RESULT,rmdq,512,decaps,mean_us,60.91
+RESULT,rmdq,512,decaps,median_us,60.78
 SIZE,rmdq,512,pk,800
 SIZE,rmdq,512,ct,768
-RESULT,rmdq,768,keygen,mean_us,112.30
-RESULT,rmdq,768,keygen,median_us,108.34
-RESULT,rmdq,768,encaps,mean_us,123.52
-RESULT,rmdq,768,encaps,median_us,120.69
-RESULT,rmdq,768,decaps,mean_us,141.18
-RESULT,rmdq,768,decaps,median_us,138.08
+RESULT,rmdq,768,keygen,mean_us,67.02
+RESULT,rmdq,768,keygen,median_us,66.86
+RESULT,rmdq,768,encaps,mean_us,75.37
+RESULT,rmdq,768,encaps,median_us,74.54
+RESULT,rmdq,768,decaps,mean_us,89.45
+RESULT,rmdq,768,decaps,median_us,88.99
 SIZE,rmdq,768,pk,1184
 SIZE,rmdq,768,ct,1536
-RESULT,rmdq,1024,keygen,mean_us,178.05
-RESULT,rmdq,1024,keygen,median_us,173.97
-RESULT,rmdq,1024,encaps,mean_us,192.83
-RESULT,rmdq,1024,encaps,median_us,189.18
-RESULT,rmdq,1024,decaps,mean_us,215.80
-RESULT,rmdq,1024,decaps,median_us,212.30
+RESULT,rmdq,1024,keygen,mean_us,106.78
+RESULT,rmdq,1024,keygen,median_us,106.26
+RESULT,rmdq,1024,encaps,mean_us,116.20
+RESULT,rmdq,1024,encaps,median_us,115.74
+RESULT,rmdq,1024,decaps,mean_us,136.80
+RESULT,rmdq,1024,decaps,median_us,135.41
 SIZE,rmdq,1024,pk,1568
 SIZE,rmdq,1024,ct,1920
-RESULT,openssl,512,keygen,mean_us,26.43
-RESULT,openssl,512,keygen,median_us,21.94
-RESULT,openssl,512,encaps,mean_us,17.39
-RESULT,openssl,512,encaps,median_us,15.17
-RESULT,openssl,512,decaps,mean_us,24.49
-RESULT,openssl,512,decaps,median_us,23.70
+RESULT,openssl,512,keygen,mean_us,25.64
+RESULT,openssl,512,keygen,median_us,21.91
+RESULT,openssl,512,encaps,mean_us,15.77
+RESULT,openssl,512,encaps,median_us,15.15
+RESULT,openssl,512,decaps,mean_us,23.84
+RESULT,openssl,512,decaps,median_us,23.71
 SIZE,openssl,512,pk,800
 SIZE,openssl,512,ct,768
-RESULT,openssl,768,keygen,mean_us,36.52
-RESULT,openssl,768,keygen,median_us,33.73
-RESULT,openssl,768,encaps,mean_us,20.97
-RESULT,openssl,768,encaps,median_us,20.75
-RESULT,openssl,768,decaps,mean_us,33.33
-RESULT,openssl,768,decaps,median_us,32.49
+RESULT,openssl,768,keygen,mean_us,33.94
+RESULT,openssl,768,keygen,median_us,33.75
+RESULT,openssl,768,encaps,mean_us,20.83
+RESULT,openssl,768,encaps,median_us,20.78
+RESULT,openssl,768,decaps,mean_us,32.53
+RESULT,openssl,768,decaps,median_us,32.46
 SIZE,openssl,768,pk,1184
 SIZE,openssl,768,ct,1088
-RESULT,openssl,1024,keygen,mean_us,53.38
-RESULT,openssl,1024,keygen,median_us,51.18
-RESULT,openssl,1024,encaps,mean_us,29.59
-RESULT,openssl,1024,encaps,median_us,28.38
-RESULT,openssl,1024,decaps,mean_us,44.42
-RESULT,openssl,1024,decaps,median_us,43.44
+RESULT,openssl,1024,keygen,mean_us,51.18
+RESULT,openssl,1024,keygen,median_us,50.99
+RESULT,openssl,1024,encaps,mean_us,28.43
+RESULT,openssl,1024,encaps,median_us,28.34
+RESULT,openssl,1024,decaps,mean_us,43.46
+RESULT,openssl,1024,decaps,median_us,43.35
+SIZE,openssl,1024,pk,1568
+SIZE,openssl,1024,ct,1568
+
+# second run
+# K4 parity bench: RMD-Q (default AVX2 build) vs OpenSSL OpenSSL 3.5.9 29 Sep 2026 ML-KEM
+# reps per op: 300; wall time CLOCK_MONOTONIC; single machine
+RESULT,rmdq,512,keygen,mean_us,36.99
+RESULT,rmdq,512,keygen,median_us,36.68
+RESULT,rmdq,512,encaps,mean_us,47.27
+RESULT,rmdq,512,encaps,median_us,47.07
+RESULT,rmdq,512,decaps,mean_us,60.75
+RESULT,rmdq,512,decaps,median_us,60.65
+SIZE,rmdq,512,pk,800
+SIZE,rmdq,512,ct,768
+RESULT,rmdq,768,keygen,mean_us,67.11
+RESULT,rmdq,768,keygen,median_us,66.97
+RESULT,rmdq,768,encaps,mean_us,74.93
+RESULT,rmdq,768,encaps,median_us,74.72
+RESULT,rmdq,768,decaps,mean_us,90.24
+RESULT,rmdq,768,decaps,median_us,89.26
+SIZE,rmdq,768,pk,1184
+SIZE,rmdq,768,ct,1536
+RESULT,rmdq,1024,keygen,mean_us,109.57
+RESULT,rmdq,1024,keygen,median_us,105.58
+RESULT,rmdq,1024,encaps,mean_us,115.82
+RESULT,rmdq,1024,encaps,median_us,114.98
+RESULT,rmdq,1024,decaps,mean_us,135.11
+RESULT,rmdq,1024,decaps,median_us,134.73
+SIZE,rmdq,1024,pk,1568
+SIZE,rmdq,1024,ct,1920
+RESULT,openssl,512,keygen,mean_us,25.62
+RESULT,openssl,512,keygen,median_us,21.86
+RESULT,openssl,512,encaps,mean_us,15.49
+RESULT,openssl,512,encaps,median_us,15.20
+RESULT,openssl,512,decaps,mean_us,23.90
+RESULT,openssl,512,decaps,median_us,23.66
+SIZE,openssl,512,pk,800
+SIZE,openssl,512,ct,768
+RESULT,openssl,768,keygen,mean_us,34.09
+RESULT,openssl,768,keygen,median_us,33.72
+RESULT,openssl,768,encaps,mean_us,20.80
+RESULT,openssl,768,encaps,median_us,20.75
+RESULT,openssl,768,decaps,mean_us,32.93
+RESULT,openssl,768,decaps,median_us,32.47
+SIZE,openssl,768,pk,1184
+SIZE,openssl,768,ct,1088
+RESULT,openssl,1024,keygen,mean_us,51.23
+RESULT,openssl,1024,keygen,median_us,51.13
+RESULT,openssl,1024,encaps,mean_us,29.03
+RESULT,openssl,1024,encaps,median_us,28.43
+RESULT,openssl,1024,decaps,mean_us,44.63
+RESULT,openssl,1024,decaps,median_us,43.45
 SIZE,openssl,1024,pk,1568
 SIZE,openssl,1024,ct,1568

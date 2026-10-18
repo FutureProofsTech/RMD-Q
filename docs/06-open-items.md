@@ -88,19 +88,27 @@
    NOTE: ntt.o bss dieted to 24KB shared workspace (was 60KB per-function
    statics); still too fat for small MCUs — streaming path or
    caller-provided buffers required first (`make m4-check` pins).
-6. **Perf [Ahat MEASURED; K4 same-box parity MEASURED 2026-10-18]**:
-   taskset-pinned medians, 300 reps, default build vs OpenSSL 3.5.9
-   ML-KEM as-shipped (evidence `docs/audit/evidence/k4-parity-bench.log`):
-   keygen/encap/decap us — k=2 58/72/87 vs 22/15/24; k=3 108/121/138 vs
-   34/21/32; k=4 174/189/212 vs 51/28/43. We trail ~3-7x on this box;
-   OpenSSL ML-KEM internals not audited. Ahat: hot 25.6us vs cold 32us
-   (~20%; pointwise+inverse dominate — honest, smaller than hoped). Montgomery:
-   EVALUATED AND DEFERRED (Barrett exhaustive-proven, covers all hot
-   products; ~10-15% projected gain vs conversion complexity). M4 DSP
-   assembly after C freeze.
+ 6. **Perf [Ahat MEASURED; K4 same-box parity MEASURED 2026-10-18;
+    K4.2 optimizations LANDED]**: taskset-pinned medians, 300 reps,
+    production build vs OpenSSL 3.5.9 ML-KEM as-shipped (evidence
+    `docs/audit/evidence/k4-parity-bench.log`): keygen/encap/decap us —
+    k=2 37/47/61 vs 22/15/24; k=3 67/75/89 vs 34/21/32;
+    k=4 106/115/135 vs 51/28/43 (was 58/72/87, 108/121/138, 174/189/212
+    before K4.2: -O3 build + 32-bit-lane barrett8; keccakf now ~1030
+    cyc/perm, reference-C quality). We trail ~1.7-3.6x on this box;
+    OpenSSL ML-KEM internals not audited. Remaining levers, in order:
+    x86-64 Keccak asm (~24% of runtime, biggest single item), lazy
+    NTT reduction (drop butterfly corrections, ~5% overall, needs a
+    bound analysis), AVX2 vectorization of the matvec/poly-mul pointwise
+    loops (~9%). Ahat: hot 25.6us vs cold 32us (~20%; pointwise+inverse
+    dominate — honest, smaller than hoped). Montgomery: EVALUATED AND
+    DEFERRED (Barrett exhaustive-proven; K4.2 got the cheap factor
+    without touching semantics). M4 DSP assembly after C freeze.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers
    (-Warray-bounds), Sig linear-term defect (homogeneous-quad restriction),
    KAT generators hardcoding params instead of emitting `p.*` (caught by
-   wt=192 alignment; `tests/test_kat_meta.py` guards required fields).
+   wt=192 alignment; `tests/test_kat_meta.py` guards required fields);
+   kem_fo tamper buffers sized for n=16 but indexed by runtime n
+   (-Wstringop-overflow at -O3; harness now load-guards n==16).

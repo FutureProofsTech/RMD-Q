@@ -1,0 +1,15 @@
+# K4.2 timing-smoke: sign-jump audit of CT NTT entry points, both backends
+# build: make -C c timing-smoke (gcc -O3; avx2 object with -mavx2); reference line proves check sensitivity
+# (script now FAILs if the branching twin shows no js instead of only warning)
+
+gcc -std=c90 -O3 -c ntt.c -o /tmp/ts_ntt.o
+gcc -std=c90 -O3 -mavx2 -c ntt_avx2.c -o /tmp/ts_avx2.o
+rmdq_ntt_fwd_ct: sign-jumps=0
+rmdq_ntt_inv_ct: sign-jumps=0
+rmdq_poly_mul_ntt_ct: sign-jumps=0
+rmdq_mat_vec_mul_ntt_ct: sign-jumps=0
+rmdq_ntt_fwd reference js-count=2 (expect >=1)
+rmdq_ntt_fwd_avx2: sign-jumps=0
+rmdq_ntt_inv_avx2: sign-jumps=0
+rmdq_poly_mul_ntt_avx2: sign-jumps=0
+rmdq_mat_vec_mul_ntt_avx2: sign-jumps=0

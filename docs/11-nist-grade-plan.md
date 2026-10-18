@@ -39,7 +39,7 @@
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 1727 / 2573 / 3429 B (v3 hints) | MEASURED, ahead everywhere |
-| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 108/121/138 µs k=3 keygen/encap/decap | MEASURED; trails ~3-7x (K4 note) |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 67/75/89 µs k=3 keygen/encap/decap | MEASURED; trails 2.0/3.6/2.7x (K4 note) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.2 KiB linked core (M4 -Os); raw 8.2 KiB (K4 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
@@ -50,11 +50,21 @@
 - Speed, same-box (`taskset -c 2` pinned medians, 300 reps; RMD-Q
   default build vs OpenSSL 3.5.9 ML-KEM as-shipped; evidence
   `docs/audit/evidence/k4-parity-bench.log`): keygen/encap/decap µs —
-  k=2 58/72/87 vs 22/15/24; k=3 108/121/138 vs 34/21/32;
-  k=4 174/189/212 vs 51/28/43. RMD-Q trails OpenSSL here by ~3-7x;
+  k=2 37/47/61 vs 22/15/24; k=3 67/75/89 vs 34/21/32;
+  k=4 106/115/135 vs 51/28/43. RMD-Q trails OpenSSL here by ~1.7-3.6x;
   OpenSSL's ML-KEM internals (possible platform-optimized paths) were
   not audited, and the old "0.16 ms" figure was ours alone — the row is
   now a real same-box comparison, honest about the direction.
+  Two measured K4.2 wins cut our side 30-40% (all KATs byte-identical,
+  `timing-smoke` 0 sign-jumps on both NTT backends): (1) `-O3` for the
+  production build — `-O2` was leaving 2.2x in `keccakf` (2344 -> ~1030
+  cycles/permutation, reference-C quality; SHAKE128/1024B squeeze
+  4558 -> 2190 ns) and catches a latent buffer bug in the legacy toy
+  harness (fixed); (2) `barrett8` rewritten to 32-bit lanes (`vpmulld`
+  one-uop products; all NTT operands < q so every product < 2^24) —
+  halves the AVX2 Barrett cost. Remaining gap is mostly Keccak (no asm
+  yet) and honest rejection-sampling work; next levers recorded in
+  docs/06 item 6.
 - Object size (`make -C c m4-check m4-footprint`; evidence
   `docs/audit/evidence/k4-m4-size.log`): linked core footprint 6360 B
   text at Cortex-M4 -Os with `--gc-sections` (production entry set of
