@@ -42,18 +42,18 @@ enumeration validated empirically. Perfect-hints curve: $\approx$10 bits
 lost per 32 leaked coordinates; K7 pins the remaining corners at analysis
 level (\texttt{ref/hints\_variants.py}, \texttt{ref/bkw\_estimate.py};
 evidence \texttt{k7-*.log}). Value- and zero-hint curves at all frozen
-sets; \emph{exact-support} knowledge --- not values --- is the side-channel
-crown jewel ($2^{42}/2^{113}/2^{170}$ classical on the known-support dense
-subproblem). MQ planting is a free verifier (pass $q^{-t}$), not a
-generator. BKW (ACFFP constants~\cite{ACFFP15}): $2^{296.7}/2^{437.7}/
+sets; \emph{exact-support} knowledge --- not coefficient values --- is the
+critical side-channel leakage ($2^{42}/2^{113}/2^{170}$ classical on the
+known-support dense subproblem). MQ planting acts as a free verifier (pass
+probability $q^{-t}$) rather than a generator. BKW (ACFFP constants~\cite{ACFFP15}): $2^{296.7}/2^{437.7}/
 2^{578.5}$ with mandatory samples $2^{284}/2^{425}/2^{565}$, modulus
 switching inapplicable ($p_{\mathrm{naive}}\ge q$), and even an
 exponent-halving sensitivity stays at/above the lattice legs at I/III and
 above $2^{256}$ at V. Quantum combinatorial state of the art on ternary
 LWE ($S^{0.225}$) gives a directional envelope
 $2^{229}/2^{380}/2^{507}$; the 2024 polynomial-time quantum LWE claim was
-withdrawn and its 2025 repair rebutted. No K7 close undercuts the lattice
-numbers; no BKW/quantum implementations exist (directional, as with the
+withdrawn and its 2025 repair rebutted. No K7 result undercuts the lattice numbers; no BKW/quantum implementations
+exist (directional, as with the
 sieve models).
 
 \paragraph{Joint lattice+MQ.} XL with field equations counted
@@ -72,9 +72,11 @@ weights, recorded as final in the plan scoreboard. Planted-structure-specific at
 cryptanalytic question.
 
 \paragraph{Gr\"obner/msolve kill-phase.} Planted n=16: basis 0.3--2s;
-full \emph{solve} $>$300\,s even at n=16 (bases cheap, solutions hard).
+full \emph{solve} $>$300\,s even at n=16 (the basis is inexpensive; the
+solutions are hard).
 n=24 basis 180\,s, n=28 basis $>$1200\,s (bounded, unfinished), n=32 basis
-exhausts 114\,GB on 16 cores (kernel-logged OOM -- memory wall, not timeout). Pure-MQ
+exhausts 114\,GB on 16 cores (kernel-logged out-of-memory --- a memory
+wall rather than a timeout). Pure-MQ
 (no bounds) terminates trivially everywhere but recovers nothing
 (positive-dimensional variety). Planted vs.\ random show no measurable
 non-genericity at n=16; Bardet bounds uninformative for this shape
@@ -99,8 +101,8 @@ brute force, MITM (exact key, 23M checks in C), and LLL+Babai hybrids.
 \end{tikzpicture}
 \caption{Gr\"obner-basis wall on planted instances: 0.4\,s at $n=16$,
 180\,s at $n=24$, unfinished past 1200\,s at $n=28$, out-of-memory at
-$n=32$. Bases stay cheap; the blowup sits in solution-finding, exactly
-where the bounds force zero-dimensionality.}
+$n=32$. The basis remains inexpensive; the blowup occurs in solution
+finding, precisely where the bounds enforce zero-dimensionality.}
 \label{fig:wall}
 \end{figure}
 

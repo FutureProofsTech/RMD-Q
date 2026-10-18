@@ -52,13 +52,14 @@ sub-model attack (open research, not a theorem).
 \subsection{Plantable key generation}
 
 Rejection-sampling $s$ until $P(s)=0$ succeeds with probability $\approx
-q^{-t}$ per try -- impossible at scale. Our planted distributions sample
+q^{-t}$ per attempt --- infeasible at production scale. Our planted
+distributions sample
 $s$ first, then per equation take $m{-}1$ free terms (uniform supports
 and coefficients over $[0,q)$, independent of $s$) plus one fix monomial
 on $\mathrm{support}(s)$ with solved coefficient
 $c_{\mathrm{fix}} = -\mathrm{rest}\cdot \mathrm{ev}^{-1} \bmod q$, inserted
 at a uniform slot; free coefficients are resampled (bounded, 16 tries)
-until $c_{\mathrm{fix}}\ne 0$, with a pure-random escape hatch when all
+until $c_{\mathrm{fix}}\ne 0$, with a pure-random fallback when all
 free monomials vanish at $s$ (then uniform-random, no conditioning at
 all). Given supports and $s$, coefficients are uniform over the hyperplane
 $\{c : \langle c,\mathrm{evals}\rangle = 0\}$ minus a $1/q$ slice.
@@ -67,9 +68,11 @@ Two randomness sources share this structure: a v2 Mersenne-Twister stream
 ChaCha20 keyed by BLAKE3, counter mode with bit-length rejection,
 C-portable by construction, byte-exact in both languages). Measured: fix-coefficient $\chi^2 = 17.4$ on 209 samples over
 $\mathbb{Z}_{17}^*$ (null mean 15); positions spread over
-$\mathrm{supp}(s)$; planting at $(256,t{=}8)$ runs instantly.
+$\mathrm{supp}(s)$; planting at $(256,t{=}8)$ completes in negligible
+time.
 Accepted residual leakage (pad terms on zero coordinates, $1/q$
-conditioning mass, participation bias $+14\%$/0.316) is documented, not
-claimed away. This shifts random-MQ to \emph{planted}-MQ -- same family as
-planted instances in MPCitH/code-based designs, but our sparse-planted
-distribution needs dedicated analysis (Section~\ref{sec:analysis}).
+conditioning mass, participation bias $+14\%$/0.316) is documented rather
+than dismissed. This shifts random-MQ to \emph{planted}-MQ --- planted
+instances appear in MPCitH and code-based designs, but our sparse-planted
+distribution requires dedicated analysis
+(Section~\ref{sec:analysis}).

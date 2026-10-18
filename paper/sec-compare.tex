@@ -17,13 +17,17 @@ FIPS values. Marks compare RMD-Q against the standard in that row.
 \midrule
 Public key & 800\,B & 800\,B & 1184\,B & 1184\,B & 1568\,B & 1568\,B \\
 Ciphertext & 768\,B & 768\,B & 1088\,B & 1248\,B & 1568\,B & 1664\,B \\
-Secret key & 1632\,B & $\approx$250\,B & 1632\,B & $\approx$430\,B & 3168\,B & $\approx$670\,B \\
+Secret key & 1632\,B & 1632\,B & 1632\,B & 2400\,B & 3168\,B & 3168\,B \\
 Lattice leg & $2^{115}$ & $2^{115}$ & $2^{203}$ & $2^{207}$ & $2^{298}$ & $2^{304}$ \\
 Failures & $<2^{-138}$ & $2^{-184.9}$ & $<2^{-138}$ & $2^{-192.7}$ & $<2^{-138}$ & $2^{-205.3}$ \\
 \bottomrule
 \end{tabular}
 }
 \end{center}
+
+RMD-Q secret keys embed the full public key by design, as ML-KEM secret
+keys do; a seed-only re-derivation variant would reach
+$\approx$250/430/670\,B but is not implemented.
 
 \subsection[Signatures vs ML-DSA/Falcon/SLH-DSA]{Signatures vs ML-DSA, Falcon, SLH-DSA}
 
@@ -38,10 +42,14 @@ Cat V & ML-DSA-87: 4627\,B & \textbf{4275\,B} \\
 Cat I & Falcon-512: $\approx$666\,B & 2158\,B \\
 Cat V & Falcon-1024: $\approx$1280\,B & 4275\,B \\
 Cat I & SLH-DSA-128s: 7856\,B & \textbf{2158\,B} \\
-One codebase & No (separate stacks) & Yes (6.6\,KiB linked core) \\
+One codebase & No (separate stacks) & Yes (7.3\,KiB linked core) \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+The signature track is suspended following the forgery described in
+Section~\ref{sec:sig}; the table above is retained as the redesign
+record.
 
 \begin{figure}[h]
 \centering
@@ -66,11 +74,12 @@ three levels. Scale: 500 bytes per horizontal unit.}
 \label{fig:sizes}
 \end{figure}
 
-\subsection{The row that dwarfs the tables}
+\subsection{The dominating consideration: external review}
 
 The standards carry years of hostile third-party review, certified
 implementations, and hardware-backed side-channel study. RMD-Q carries a
 self-audit, self-models with stated tolerances, and zero external review.
-A 5-bit in-model lead means nothing until strangers fail to break it.
-That is what milestone M6 exists to change --- and this report publishes
+A five-bit in-model lead is insignificant until independent parties have
+failed to break it. That is what milestone M6 exists to change --- and
+this report publishes
 everything needed to attempt it.

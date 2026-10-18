@@ -155,9 +155,11 @@ Wire rule (measured): the smallest wires whose exact per-KEM failure
 clears $2^{-160}$ with margin (full $(d_u,d_v)$ sweep). $(10,3)$ fails at
 $k=2$ ($2^{-137.3}$); $(12,2)$ at $k=3$ ($2^{-88.3}$) and $(12,3)$ at
 $k=4$ ($2^{-152.6}$); Category~III/V ciphertexts trail ML-KEM by
-160/96\,B (structural at these weights, final). Secret keys:
-$\approx$250/430/670\,B sparse (flat-packed API form larger; see
-Section~\ref{sec:api}). The sig column above is the shipped C serializer;
+160/96\,B (structural at these weights, final). Secret keys: the API form
+measures 1632/2400/3168\,B (it embeds $pk$ by design;
+Section~\ref{sec:api}); a seed-only re-derivation variant would reach
+$\approx$250/430/670\,B but is not implemented. The sig column above is
+the shipped C serializer;
 the 2-bit $w_1$ projection is 1727/2573/3429\,B (\texttt{docs/12}).
 
 \section{CPA-PKE (the foundation)}

@@ -8,7 +8,7 @@ all KATs (matrix expansion, sampling, ciphertexts, shared secrets,
 implicit-reject keys, planted systems, signature vectors, hints). Sparse
 sampling is a fixed-schedule rank-count selector over 16-bit stream keys
 (branch-free, fixed access pattern, byte-exact twin; replaced the
-Fisher-Yates subsetter and, before it, an O($n{\cdot}w$) sorter). NTT backend for
+Fisher-Yates subsetter and, prior to it, an O($n{\cdot}w$) sorter). NTT backend for
 $(256,3329)$ (verified schedule): 11.7$\times$ multiply (4.3\,$\mu$s),
 13.0\,$\mu$s matrix-vector at $k{=}2$ (15.4$\times$ over the stream path);
 full-trial CBD 0.10\,ms host; NTT-KEM projection $\approx$1.36M Cortex-M4
@@ -31,7 +31,7 @@ checks (memory safety and shape over all byte streams; termination
 excluded as documented); 900-vector C/Python differential; Frama-C EVA
 safety campaign (48 alarms, all triaged; 90\% of statements reached);
 strict warnings plus analyzer silent; Cortex-M4 \texttt{-Werror} clean
-(linked crypto core 6{,}784\,B; 24\,KB shared NTT scratch with streaming
+(linked crypto core 7{,}456\,B; 24\,KB shared NTT scratch with streaming
 fallback). Public KEM and signature API proven blind against every vector
 (\texttt{kat\_verify}, 12/12 production KEM vectors; API-driven signature
 checks at all three sets); proof sketches carry explicit gap tables.
@@ -52,7 +52,8 @@ ChaCha20 keyed by BLAKE3 for \texttt{rmdq\_prf\_stream}; strict C90, no
 retired in the swap, formats unchanged. \texttt{ntt.c} is the scalar CT backend
 (precomputed tables, ZINVW, Ahat hot-cache, 24\,KB shared workspace,
 $4\times$ unrolling); \texttt{ntt\_avx2.c} the x86-64 SIMD twin (exact
-Barrett via the even/odd \texttt{mul\_epu32} dance, empty TU elsewhere).
+Barrett via the even/odd \texttt{mul\_epu32} construction, empty
+translation unit elsewhere).
 Cross-check harnesses recompute every KAT byte-for-byte:
 \texttt{kem\_toy}, \texttt{kem\_fo}, \texttt{kem256/768/1024} (compile-time
 $K$, sparse+CBD+compressed branch), \texttt{sig\_v1} (regression),
