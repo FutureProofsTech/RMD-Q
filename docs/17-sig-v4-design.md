@@ -205,19 +205,22 @@ pack23(b) ∥ P` with 7 B per triple (3 B c + 2 B v_i + 2 B v_j) =
 
 ## 9. What v4 does NOT settle (stated, not hidden)
 
-- **The P1 question stays open for signatures too.** With `P` planted
-  (non-load-bearing after P0), what the MQ leg buys unforgeability-wise
-  is not assumed by the mechanics. v4 makes the transcript binding
-  exact, which makes the question *well-posed* (unlike v3, where the
-  forgery bypassed `P` entirely). The re-derivation is DONE (G4.5):
-  `docs/14-proof-sketches.md` Section B now carries the v4 extraction
-  argument (exact `s` recovery from `z_lat - z_lat' = (c-c')*s` under
-  the new bounds; the v3 low-part noise term is gone) and names the
-  single open assumption **P1** — planted-MQ response unforgeability —
-  as the load-bearing part of the joint claim, which is stated
-  disjunctively. "Joint hardening" language for signatures stays out of
-  the papers until P1 has a reduction or a documented cryptanalysis
-  campaign (Track 3).
+- **The P1 question is settled for signatures (K15e: dissolved).** With
+  `P` planted (non-load-bearing after P0), what the MQ leg buys
+  unforgeability-wise is nothing, and K15e makes this exact: the
+  verifier re-derives `py' = P(z_mq) - c_scalar*h` from attacker-chosen
+  wire data, and for any target `T` the free half
+  `(z_mq = 0, h = (P(0) - T)/c_scalar)` satisfies the identity exactly —
+  the response map is onto, so no witness is ever required. The v4
+  re-derivation (G4.5) in `docs/14-proof-sketches.md` Section B carries
+  the extraction argument (exact `s` recovery from
+  `z_lat - z_lat' = (c-c')*s` under the new bounds; the v3 low-part
+  noise term is gone), and its extractor reads only the lattice halves.
+  The joint claim is therefore **retracted** outright (not conditioned):
+  security reduces to the lattice leg + standard ingredients. "Joint
+  hardening" language for signatures stays out of the papers
+  permanently. Evidence: `docs/audit/evidence/k15-p1-closure.log`,
+  `ref/p1_closure.py`, `tests/test_p1_closure.py`.
 - Rejection-sampling ZK (Rényi) analysis is a new proof obligation
   (v3's OTP argument died with the parameters); gap G-B2' in
   `docs/14-proof-sketches.md`.

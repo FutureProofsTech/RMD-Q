@@ -62,7 +62,7 @@ Verified in code, with measured timing evidence (details:
 
 * Hardening-plan item 2 above ("prod path = dense CBD, toy sparse sampler
   stays test-only") is contradicted by the frozen scheme: sparse `s`
-  (w=128/160 per poly) is the load-bearing secret (P1 joint-hardness), and
+  (w=128/160 per poly) is the load-bearing secret (docs/15), and
   `rmdq_kem_keygen` samples it with the variable-time sampler in **both**
   flavors (c/rmdq_api.c:78). There is no production keygen that avoids it;
   `kem256.c` has no keygen, and `RMDQ_NO_LEGACY` is not applied to the API

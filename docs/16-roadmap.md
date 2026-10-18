@@ -110,8 +110,9 @@ text + ~196 KB static scratch, verifier stack 1256 B) — evidence in
 `docs/audit/evidence/k13-g44-*.log`. G4.5 re-derived the v4 signature
 proof sketch (`docs/14-proof-sketches.md` Section B): responses are now
 exact and bounded, extraction recovers `s` cleanly under the new range
-checks, and the single open assumption is named **P1** (planted-MQ
-response unforgeability) with the joint claim stated disjunctively.
+checks, and P1 was dissolved (K15e): the MQ response map is onto and the
+extractor reads only the lattice halves, so the joint claim is retracted
+rather than conditioned.
 G4.6 synced README, papers (sec-constructions/analysis/compare/
 implementation, whitepaper, yellowpaper), `docs/12/14/15/17`, and the
 P0 checklist to v4, and shipped the v0.4.0 release.

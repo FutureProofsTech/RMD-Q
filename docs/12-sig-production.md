@@ -10,8 +10,8 @@
 > `tests/test_forge_rejected.py`). Sizes: wire **2362 / 3520 / 4678 B**
 > (≈3 B/hint) ≈ **0.98× / 1.06× / 1.01×** ML-DSA-44/65/87; `pk`
 > 2240 / 3176 / 4448 B; `sk` 5312 / 7784 / 10592 B. The joint claim
-> rests on **P1** (planted-MQ response unforgeability), an openly named
-> assumption (`docs/14-proof-sketches.md` §B).
+> reduces to the lattice leg (K15e): the MQ response map is onto, so the
+> MQ leg carries no soundness and P1 is dissolved (`docs/14-proof-sketches.md` §B).
 >
 > **v3 (below) is BROKEN AS SPECIFIED (P0, 2026-10-17) and is kept as
 > the redesign record.** v3 verification has no response-norm bound on
@@ -121,8 +121,8 @@ assumptions (rnd only rerandomizes the mask).
 ## Open items (M4) — v3-era, superseded by v4
 
 The v3 C port, KATs, and CBMC below were completed; the formal proof
-sketch landed as `docs/14` §B (v4 re-derivation, P1 named open). v4's
-own open items (P1, G-B2' Rényi constants) live in `docs/14` §B and
+sketch landed as `docs/14` §B (v4 re-derivation; P1 dissolved K15e). v4's
+remaining analysis items (G-B2' Rényi constants) live in `docs/14` §B and
 `docs/17` §9. Historical v3 list: C port with byte-exact KATs
 (`kat_sigprod_*.json` ready), CBMC on the new code, formal proof sketch,
 rounded-commitment compression study, rejection-rate... none (zero

@@ -43,8 +43,8 @@ OpenSSL 3.5.9 ML-KEM operation measured.*
   accepted public-data forgeries; v4 (large-q, verifier range-checks
   first, full-width binding) is implemented, KAT-pinned byte-exact,
   CBMC-checked, ML-DSA-comparable in size (**2362 / 3520 / 4678 B**), and
-  the retargeted forgery is rejected in CI. The joint claim names its one
-  open assumption (P1) instead of hiding it.
+  the retargeted forgery is rejected in CI. The earlier joint claim is
+  retracted: its MQ leg carries no soundness (K15e).
 - **Independently cross-checked.** C and Python implementations agree
   byte-for-byte on every known-answer test: matrix expansion, sampling,
   ciphertexts, shared secrets, implicit-reject keys.
@@ -120,9 +120,10 @@ untouched — every v0.3.2 number on this page still stands.
   vectors and a κ>0 rejection-loop case; ASan/UBSan, valgrind, clang,
   `-m32`, and strict `-Wconversion` all green.
 - **Proof status, stated plainly**: the joint signature claim is
-  conditioned on **P1 (planted-MQ response unforgeability)**, an openly
-  named research assumption; the v4 extraction argument is re-derived in
-  [`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B. No
+  retracted (K15e): the MQ leg is exactly bound per transcript but its
+  response map is onto, so it carries no soundness; the v4 extraction
+  argument reads only the lattice halves
+  ([`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B). No
   category is claimed for the signature, as for the KEM.
 - **KEM unchanged**: five gating CI jobs, CT-by-default internals, AVX2
   byte-identical backend, `run_all.sh` → `ALL_OK`. Full history in
@@ -201,12 +202,13 @@ interleaved runs; evidence
   retargeted forgery is **rejected and gating**:
   [`tests/test_forge_rejected.py`](tests/test_forge_rejected.py) +
   [`attack/forge_sig4.py`](attack/forge_sig4.py) run in `run_all.sh`.
-- **Honest caveat.** The joint signature claim is conditioned on **P1
-  (planted-MQ response unforgeability)** — an openly named research
-  assumption with quantified attack evidence and no reduction yet
-  ([`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B); no
-  category is claimed. The KEM rows everywhere on this page are
-  independent of P1.
+- **Honest caveat.** The joint signature claim is retracted (K15e):
+  the MQ leg is exactly bound per transcript but carries no soundness
+  (its response map is onto), so security reduces to the lattice leg and
+  stated standard ingredients
+  ([`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B item 4;
+  evidence `docs/audit/evidence/k15-p1-closure.log`); no category is
+  claimed.
 - Key formats: `pk = seed_A ‖ seed_P ‖ pack23(b) ‖ P-triples` (2240 /
   3176 / 4448 B — the planted-system triples are public data but only
   derivable from `seed_P` together with the secret, so they travel in
@@ -222,7 +224,7 @@ interleaved runs; evidence
 |---|---|---|
 | Specification | repo spec + paper / whitepaper / yellowpaper | FIPS 203 / 204 / 205 / 206 |
 | Independent review | invited (milestone M6); **none to date** | years of hostile public review |
-| Formal assurance | proof sketches with explicit gap tables (P1 named); CBMC on the KEM core + the v4 serializer/bounds foundations | formal analyses + long study (varies by standard) |
+| Formal assurance | proof sketches with explicit gap tables (P1 dissolved; G-B2' named); CBMC on the KEM core + the v4 serializer/bounds foundations | formal analyses + long study (varies by standard) |
 | Implementations | one codebase (C + independent Python), CT by default; v4 signatures KAT-pinned at k=2/3/4; M4 footprint + AVX2 + 32-bit portable CI | large certified-implementation ecosystem (ACVP/CMVP) |
 | Deployment posture | research prototype; no category claimed | standardized; deployable |
 

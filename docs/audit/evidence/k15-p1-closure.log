@@ -1,0 +1,29 @@
+# K15e -- P1 closure evidence
+# Date: 2026-10-19
+# Repo: /home/workstation/Documents/try  (HEAD 89526d0 at time of run)
+# Command: python3 ref/p1_closure.py
+#
+# Establishes (exact, shipped k=2 parameters):
+#   A. The v4 MQ step is a deterministic re-derivation, not a check:
+#      for any target T in Z_q^t and c_scalar in {1,2} the free MQ half
+#      (z_mq = 0, h = (P(0) - T) * c_scalar^{-1}) satisfies
+#      P(z_mq) - c_scalar*h == T exactly (ditto any bounded nonzero z_mq).
+#      No witness, transcript, or PoSSo solve involved.
+#   B. The extractor reads only lattice halves: z - z' == (c - c')*s in
+#      R_q holds exactly for two responses to the same mask under distinct
+#      challenges; MQ halves are never used.
+#   => P1 ("planted-MQ response unforgeability") is not a hardness
+#      assumption; it is dissolved (docs/14 Sec B item 4, K15e). The
+#      signature claim reduces to the lattice leg + standard ingredients.
+#
+# $ python3 ref/p1_closure.py
+[C] k=2: (t,m)=(8,12) N=512 q=8380417  tau=39
+[C] k=3: (t,m)=(10,12) N=768 q=8380417  tau=49
+[C] k=4: (t,m)=(12,16) N=1024 q=8380417  tau=60
+[C] accounting: ref/joint_hardness.py; planted-vs-uniform diagnostics: docs/audit/evidence/k14-planted-dist.jsonl
+[A] MQ response freedom: P(z_mq) - c*h == T for ANY T, c_scalar in {1,2} (z_mq=0 and bounded z_mq): OK
+[B] Lattice-only extraction: z - z' == (c - c')*s in R_q exactly (MQ halves unused): OK
+P1 closure OK (K15e)
+#
+# $ python3 tests/test_p1_closure.py
+PASS p1-closure

@@ -31,6 +31,15 @@ If verify() REJECTS:
 
 ## P1. Resolve the "joint hardness" claim
 
+**Resolved (K15e, 2026-10-19): dissolved, not assumed** — the MQ
+response map `(z_mq, h) -> P(z_mq) - c_scalar*h` is onto (`h` free per
+equation), verification re-derives rather than checks, no proof step
+reads the MQ halves, and the joint claim is retracted. See
+docs/14 §B item 4; evidence
+`docs/audit/evidence/k15-p1-closure.log` (`ref/p1_closure.py`,
+`tests/test_p1_closure.py`). The bullets below are the historical
+worklist.
+
 - Compute, at production parameters, whether (A, b) already determine the sparse
   secret s uniquely (expected number of sparse-short solutions vs. the noise bound).
 - If yes, the MQ constraint P(s)=0 is redundant information for the attacker and

@@ -4,8 +4,9 @@
 > production track is **v4** (`ref/rmdq_sig4.py`, `c/sig4.c`,
 > `docs/17-sig-v4-design.md`; KAT/wire/perf rows in `docs/12` and the
 > tables below where marked v4). No security level is claimed until
-> plan M6; the joint claim is conditioned on P1
-> (`docs/14-proof-sketches.md` §B). The v3 track was forged
+> plan M6; the joint claim is retracted (K15e: P1 dissolved — MQ leg
+> carries no soundness; lattice-only extraction;
+> `docs/14-proof-sketches.md` §B). The v3 track was forged
 > (`docs/audit/P0-signature-forgery.md`) and is kept as the regression
 > record.
 
@@ -20,7 +21,7 @@
 | CBMC serializer/bounds foundations | 4×1740 checks, 0 failed (`c/cbmc_sig4.c`) |
 | Verify timing shape | Content-flat ≤0.09% honest-vs-late-fail at 37.3 µs (host); sign 45–103 µs variable-time by design |
 | M4 footprint | `sig4.o` 7,139 B text + ~196 KB static scratch; verify stack 1,256 B |
-| Proof status | v4 extraction re-derived; joint claim conditioned on **P1** (open) |
+| Proof status | v4 extraction re-derived (lattice-only); **P1 dissolved** (K15e), joint claim retracted |
 
 ## v2/v3: historical record (2026-10-16/17)
 

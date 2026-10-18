@@ -52,10 +52,13 @@ gone), so extraction of $s$ from a difference of two sparse challenges
 (equivalently
 $A(z{-}z')-(c{-}c')b = (c{-}c')e$ with tiny $e$) is exact; both
 transcripts also satisfy the MQ identity
-$P(z_{\mathrm{mq}}) = \mathit{py} + c_s h$ over the same $P$. What the
-MQ leg buys unforgeability-wise beyond the lattice leg is the single open
-assumption \textbf{P1} (planted-MQ response unforgeability); the joint
-claim is stated disjunctively (\texttt{docs/14-proof-sketches.md}~\S B).
+$P(z_{\mathrm{mq}}) = \mathit{py} + c_s h$ over the same $P$. The MQ leg
+buys nothing unforgeability-wise beyond the lattice leg: its response map
+is onto ($h$ is free per equation, $z_{\mathrm{mq}}=0$ is legal), so the
+verifier re-derives an attacker-controlled value rather than checking a
+witness, and the extractor reads only the lattice halves
+(\textbf{K15e}; \texttt{docs/14-proof-sketches.md}~\S B item 4). The
+joint claim is retracted, not conditioned.
 Fiat-Shamir in the ROM lifts this to unforgeability via the forking lemma
 at the outer query $H(\mu,\mathrm{com})$: equal commitments mean equal
 $(w_1,\mathit{py})$ up to hash collision (G-B1$'$: formalize hinted
@@ -67,8 +70,8 @@ auxiliary binding only and never standalone soundness.
 
 \begin{theorem}[Signature sketch, conditional]
 Assuming G-B1$'$ (hinted special soundness), G-B2$'$ (rejection-sampling
-ZK), G-B3$'$ ($=$ G-A3 for signing keys), and P1 (planted-MQ response
-unforgeability, named open in \texttt{docs/14} \S B), the v4 signature
-scheme is unforgeable in the ROM.
+ZK), and G-B3$'$ ($=$ G-A3 for signing keys, reduced in K15e to named
+standard assumptions: sparse-MQ/PoSSo solving or search MLWE), the v4
+signature scheme is unforgeable in the ROM.
 QROM lifting is explicitly out of scope (G-B4).
 \end{theorem}

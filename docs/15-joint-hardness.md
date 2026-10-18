@@ -1,6 +1,9 @@
 # 15 — Joint hardness (P1): what the MQ leg actually contributes
 
-Status: **analysis finding** (P1 of the discovery worklist). Reproduce:
+Status: **analysis finding** (P1 of the discovery worklist; P1 itself
+was dissolved in K15e — the MQ leg carries no soundness, see
+`docs/14-proof-sketches.md` §B item 4 — and this document is the
+accounting behind that). Reproduce:
 `python3 ref/joint_hardness.py` (exact counting), `--toy` for the
 enumeration calibration. No claims beyond the accounting below.
 
@@ -26,10 +29,11 @@ assumption honestly.
    `P(z_mq')`), so the planted `P` was not load-bearing for
    unforgeability either. The v4 redesign (shipped v0.4.0) makes the MQ
    binding exact per transcript, but what the planted `P` buys
-   unforgeability-wise is exactly the open assumption **P1**
-   (planted-MQ response unforgeability,
-   `docs/14-proof-sketches.md` §B); this document is about the
-   assumption as stated in the papers and does not claim P1.
+   unforgeability-wise is nothing: the MQ response map is onto, so the
+   verifier re-derives an attacker-controlled value rather than checking
+   a witness (K15e, `docs/14-proof-sketches.md` §B item 4 — "P1"
+   dissolved, not assumed). This document is about the "joint hardness"
+   claim as stated in the earlier papers and does not claim it.
 
 ## Exact accounting (`ref/joint_hardness.py`)
 
@@ -95,10 +99,11 @@ where enumeration is exhaustive.
 > distribution and small uniform error. `(A, b)` determines the secret
 > uniquely with ~3.8-7.4 *thousand* bits of slack. The planted quadratic
 > system, present only in the signature construction (v4; exact binding
-> per transcript, with P1 named open in `docs/14` §B), is a
-> public auxiliary structure; it is not claimed to multiply hardness.
-> Lattice estimates are the binding ones, corrected for the measured
-> model deviations (see docs/results/security-estimates.md).
+> per transcript, response map onto — K15e, `docs/14` §B item 4), is a
+> public auxiliary structure; it is not claimed to multiply hardness,
+> and no hardness assumption about it is needed. Lattice estimates are
+> the binding ones, corrected for the measured model deviations (see
+> docs/results/security-estimates.md).
 
 ## Artifacts updated with this finding
 

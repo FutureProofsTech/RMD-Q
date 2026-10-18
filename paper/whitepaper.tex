@@ -283,8 +283,8 @@ infeasibility at production scale. Resulting sizes: public keys
 
 For signatures, the v4 redesign is \emph{done} (large-$q$ bounded
 responses, range-checked first; implemented and KAT-pinned at all three
-sets); what remains open is P1 (planted-MQ response unforgeability) and
-the R\'enyi constants for the rejection sampler. Also not specified: the
+sets); what remains open is the R\'enyi constants for the rejection
+sampler (P1 was dissolved in K15e: the MQ leg carries no soundness). Also not specified: the
 formal proof sketches, the degree-of-regularity study at
 scale, and external review (the hints-variant, BKW, and quantum-walk
 analyses were pinned in a dedicated analysis round). The blocking list is
@@ -361,8 +361,9 @@ $\|z_{\mathrm{mq}}\|_\infty \le \gamma_1-4$; and \textbf{the verifier
 range-checks both responses first} --- the root-cause P0 fix. The
 wire measures \textbf{2362 / 3520 / 4678\,B} ($+\approx$3\,B/hint):
 ML-DSA-comparable ($0.98\times/1.06\times/1.01\times$), $3.3$--$6.4\times$
-below the SLH-DSA small-signature sets. The joint claim is conditioned
-on P1 (planted-MQ response unforgeability), named openly. The v4
+below the SLH-DSA small-signature sets. The earlier joint claim is
+retracted (K15e): the MQ leg carries no soundness; security reduces to
+the lattice leg. The v4
 implementation lives in \texttt{sig4.c} + \texttt{ntt32.c}, driven
 byte-exact by \texttt{sig4\_kat.c} against the Python KAT bundle
 (including a $\kappa>0$ rejection-loop case and hint-bearing vectors);
@@ -412,7 +413,7 @@ tests (drop/flip/reorder all rejected) and the response bounds checked
 first; C signing is byte-exact through the public API at all three sets,
 including a $\kappa>0$ rejection-loop vector. The v3 wire sizes
 (2158/3208/4275\,B) and the 2-bit-$w_1$ projection are retired with the
-v3 structure; the proof-sketch gap tables (P1 named open) are the
+v3 structure; the proof-sketch gap tables (P1 dissolved, K15e) are the
 remaining redesign items.
 
 %=====================================================================
@@ -822,8 +823,8 @@ are unstudied. Category III/V ciphertext parity remains out of reach
 (160/96\,B trail; structural at the frozen weights). Falcon-class
 signature sizes are structurally out of reach (recorded). The v3
 signature forgery was found by this project's own review and fixed at
-the root cause in v4; the joint signature claim is conditioned on P1
-(planted-MQ response unforgeability), stated openly and unreduced
+the root cause in v4; the joint signature claim is retracted (K15e):
+the MQ leg carries no soundness, so security reduces to the lattice leg
 (signature section above).
 Rounded-commitment studies beyond hints, the degree-of-regularity study
 at scale, and external review remain open
@@ -841,7 +842,7 @@ Section~6, states the same non-claims.
   and sig API DONE; v3 forged (own review) and \textbf{v4 shipped}:
   bounded large-$q$ responses range-checked first, KAT-pinned C+Python at
   k=2/3/4, CBMC-checked, retargeted forgery rejected in CI; proof
-  sketches with gap tables re-derived (P1 named open).
+  sketches with gap tables re-derived (P1 dissolved, K15e).
 \item \textbf{M5 submission package} --- DONE (public KEM+sig API, blind
   KAT bundle 12/12 via API, stranger's guide, fresh-clone green).
 \item \textbf{M6 external review} --- queued; the only milestone that
@@ -901,8 +902,8 @@ One codebase, KEM + sig & No (separate stacks) & Yes (7.3\,KiB linked core) \\
 
 v4 signatures are ML-DSA-comparable at all three levels rather than
 uniformly smaller (the v3 forgery and the v4 fix are described in the
-constructions part); the joint signature claim is conditioned on P1
-(planted-MQ response unforgeability). The KEM rows are unaffected.
+constructions part); the joint signature claim is retracted (K15e; the
+MQ leg carries no soundness). The KEM rows are unaffected.
 
 \section{The dominating consideration: external review}
 

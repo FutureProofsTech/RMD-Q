@@ -30,6 +30,21 @@ v0.4.0 is the current release.
   - WP evidence regenerated on current sources: codec 209/209 (per-helper
     contracts after K8 fast paths; the committed 147/147 log was stale),
     core 118/118, ntt 1975/1975, zero timeouts; CBMC 4/4 successful.
+- Claim surgery (K15e, closes P1 — docs/14 §B item 4): **P1
+  dissolved, not assumed.** The v4 MQ response map
+  `(z_mq, h) -> P(z_mq) - c_scalar*h` is onto (`h` free per equation,
+  `z_mq = 0` legal), so the verifier re-derives an attacker-controlled
+  value rather than checking a witness; no proof step reads the MQ
+  halves, and the extractor recovers exact `s` from the lattice halves
+  alone. The joint signature claim is **retracted** (not conditioned):
+  security reduces to the lattice leg + standard ingredients
+  (fixed-weight-secret MLWE search, ROM forking, hash binding, Rényi
+  ZK per G-B2'). Planted-P key indistinguishability (G-B3') reduced to
+  named standard assumptions (sparse-MQ/PoSSo solving or search MLWE)
+  with the k14 diagnostics. Reproduce: `python3 ref/p1_closure.py`,
+  gated by `tests/test_p1_closure.py` (run_all.sh); evidence
+  `docs/audit/evidence/k15-p1-closure.log`. Docs/02/04/06/11/12/13/14/
+  15/16/17, `spec/06`, papers, README synced.
 - Performance (Track 5, all byte-exact and same-box measured): BLAKE3
   XOF tail batching (784 B sig4 squeeze 607→471 ns, −22%); ChaCha20
   16-block 2×8 interleaved kernel (217 vs 265 ns/512 B, −18% per byte;

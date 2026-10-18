@@ -6,9 +6,10 @@
 >
 > Section B was **re-derived for v4** on 2026-10-18 (gate G4.5); the
 > v3 text it replaces (and the P0 break that voided it) is in git
-> history and `docs/audit/P0-signature-forgery.md`. The single
-> load-bearing open assumption of the v4 signature claim is named
-> **P1** in Section B.
+> history and `docs/audit/P0-signature-forgery.md`. The v4 signature
+> claim's former single open assumption **P1** was **dissolved** in
+> K15e (Section B item 4): the MQ leg carries no soundness and no proof
+> step depends on it; the joint claim is retracted, not conditioned.
 
 ## A. FO-KEM IND-CCA (RMD-Q CPA-PKE + Fujisaki-Okamoto + implicit rejection)
 
@@ -89,32 +90,34 @@ Hop outline:
    `z_lat - z_lat' = (c - c')*s` invert `c - c'` in `R_q`
    (tau-sparse +-1; invertibility probability standard, G-B5) and give
    **exact** `s` — the ML-DSA-style extractor, no noise discipline
-   needed. The dual leg then requires the MQ side as well: two MQ
-   transcripts force a response pair
-   `(z_mq, c_scalar)`, `(z_mq', c_scalar')` satisfying
-   `P(z_mq) - P(z_mq') = (c_scalar - c_scalar')*h` with `z_mq` from the
-   same masked `y`; producing such a pair without the trapdoor `s` is
-   assumption P1 below.
-4. **P1 (planted-MQ response unforgeability — the load-bearing open
-   assumption).** For the shipped planted systems
-   (`(t,m) = (8,12)/(10,12)/(12,16)`, `N = 256`, `q = 8380417`,
-   sparse-witness planting as in keygen): no probabilistic
-   polynomial-time adversary, given
-   `pk = (seed_A, seed_P, b, P)` and oracle access to honest signing
-   transcripts, can output `(T, c_scalar, z_mq, h)` with
-   `c_scalar in {1,2}`, `||z_mq||_inf <= gamma1 - beta_mq`, and
-   `P(z_mq) - c_scalar*h = T`, unless `(T, c_scalar, h)` derives from
-   an honest transcript or the adversary solves the planted
-   homogeneous-quadratic system (PoSSo) at these parameters. Status:
-   **OPEN.** This is the v3-era G-A3 openness carried forward exactly;
-   quantified support (attack ladder, planted-vs-uniform diagnostics,
-   participation bias) exists, no reduction. The unforgeability claim
-   the papers will make is therefore *disjunctive*: a forgery yields
-   either lattice-witness extraction (standard module-LWE-style
-   hardness) **or** an MQ-leg witness (breaks P1) — and both branches
-   must be named explicitly. Until P1 gets either a reduction or a
-   documented cryptanalysis campaign (Track 3), "joint hardening"
-   language stays out of the papers.
+   needed. The extractor reads only the two lattice halves of the forked
+   transcripts; the MQ halves are never used by any step. (The v3-era
+   claim that "the dual leg then requires the MQ side as well" was
+   retracted in K15e — see item 4.)
+4. **P1 is dissolved, not assumed (K15e; supersedes the v3-era open
+   item).** The MQ step of verification is a *deterministic
+   re-derivation*, not a check: the verifier computes
+   `py' = P(z_mq) - c_scalar*h` from wire data the forger controls. For
+   the shipped systems (`(t,m) = (8,12)/(10,12)/(12,16)`, `N = 256`,
+   `q = 8380417`) and for **any** target `T in Z_q^t` and any
+   `c_scalar in {1,2}`, the free MQ half
+   `z_mq = 0`, `h = (P(0) - T) * c_scalar^{-1}` satisfies
+   `P(z_mq) - c_scalar*h == T` exactly (and likewise for any bounded
+   nonzero `z_mq`); the response map `(z_mq, h) -> P(z_mq) - c_scalar*h`
+   is onto. No witness, honest transcript, or PoSSo solve is ever
+   needed. Consequences: (i) "planted-MQ response unforgeability" cannot
+   be a hardness assumption — as stated it is unsatisfiable, so it is
+   retracted rather than weakened; (ii) no step of hops 1–6 uses the MQ
+   halves of the forked transcripts, so extraction of `s` is complete
+   from the lattice halves alone. The signature claim therefore reduces
+   to the v4 response bounds + exact extraction + standard ingredients
+   (search module-LWE-style hardness for fixed-weight secrets, ROM
+   forking, full-width hash binding, rejection-sampling ZK per G-B2').
+   "Joint hardening" is retracted as a security claim (matching
+   docs/15: P is an auxiliary public structure, not claimed to multiply
+   hardness). Reproduce: `python3 ref/p1_closure.py`; gated by
+   `tests/test_p1_closure.py`; evidence
+   `docs/audit/evidence/k15-p1-closure.log`.
 5. Zero-knowledge: v4 does not inherit the v3 OTP language. The
    response distributions are `y + c*s` / `y + c_scalar*s` conditioned
    on the range bounds; ZK rests on the ML-DSA-style rejection-sampling
@@ -131,10 +134,10 @@ Hop outline:
 
 | Gap | Statement needed | Status |
 |-----|------------------|--------|
-| P1 | Planted-MQ response unforgeability (statement above) | **OPEN** — the single load-bearing assumption behind the joint claim; research (Track 3) or reduction needed |
+| P1 | Planted-MQ response unforgeability | **CLOSED / dissolved (K15e)** — the MQ response map is onto (`h` free per equation), verification re-derives rather than checks, and no proof step reads the MQ halves; not an assumption (item 4 above) |
 | G-B1' | Hint-assisted commitment determinism for extraction (public-data step) | Routine; sketch in hop 6; formalize + CBMC the canonicality checks (partial: cbmc_sig4) |
 | G-B2' | Renyi constants for v4 rejection sampling (per leg, exact gamma1/beta) | Open analysis: adaptation of the published ML-DSA lemma to our parameters + hint-window rejection; no new cryptanalysis |
-| G-B3' | Planted-P key indistinguishability for signing keys | Same as G-A3 (open, quantified not bounded) |
+| G-B3' | Planted-P key indistinguishability for signing keys | Reduced (K15e) to named standard assumptions: distinguishing the planted `P` requires either recovering a sparse witness of `P` (sparse-MQ/PoSSo solving) or testing candidates against `(A, b)` (search fixed-weight MLWE). Quantified support: planted-vs-uniform diagnostics (`k14-planted-dist.jsonl`), accounting (`ref/joint_hardness.py`) |
 | G-B4 | Tightness / QROM lifting | Explicitly out of scope (unchanged) |
 | G-B5 | Invertibility of `c - c'` in `R_q` for tau-sparse +-1 challenges; extraction exhaustive | Standard (Dilithium-style counting); state the probability explicitly |
 | G-B6' | No cross-protocol seam: same `s` in KEM and sig tracks | Joint KEM+sig security NOT claimed (unchanged stance); documented caveat in README/docs/17 |
@@ -144,8 +147,11 @@ Hop outline:
 G-A1, G-B2', G-B5, G-B1': analysis and formalization tasks
 (spreadness counting, Renyi constants, invertibility counting, the
 public-data extraction step) -- no new cryptanalysis needed.
-G-A2/G-A3/G-B3' and **P1**: new reductions or published analysis of
-sparse-secret MLWE and planted homogeneous-quad MQ at our parameters --
-genuine research, the M6/Track-3 program. Until then these documents
-are sketches with honest gap tables, not theorems, and the joint
-signature claim is explicitly conditioned on P1.
+**P1**: dissolved (K15e, item 4) -- the MQ leg carries no soundness and
+no proof step depends on it; nothing left to reduce or assume.
+G-A2/G-A3/G-B3': reduced (K15e) to named standard assumptions
+(sparse-secret module-LWE; sparse-MQ/PoSSo solving) with measured
+support in docs/15 and the k14 diagnostics -- no project-specific
+research remains in this list. These documents stay honest sketches
+with explicit gap tables, but no gap in the signature claim is a named
+open research assumption anymore.

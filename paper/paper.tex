@@ -397,14 +397,14 @@ stated tolerances. Milestones M1--M5 done (freeze, KEM, CT-only,
 signature+proofs, submission package with fresh-clone reproduction);
 M6 (external review) is the only milestone that confers trust. The v3
 signature forgery found by this project's own review was fixed at the
-root cause in v4 (Section~\ref{sec:sig}); the joint signature claim is
-conditioned on P1 (planted-MQ response unforgeability), stated openly;
-the KEM is unaffected.
+root cause in v4 (Section~\ref{sec:sig}); the joint signature claim was retracted
+(K15e): the MQ leg is bound per transcript but carries no soundness (its
+response map is onto), so security reduces to the lattice leg; the KEM is
+unaffected.
 
 \textbf{Blocking gaps:} sparse-secret MLWE reduction (G-A2);
-planted-MQ indistinguishability (G-A3); \textbf{P1} (planted-MQ response
-unforgeability, the single load-bearing open assumption behind the joint
-signature claim); hinted extraction formalization (G-B1$'$); R\'enyi
+planted-P indistinguishability (G-A3/G-B$3'$, reduced to named standard
+assumptions in K15e); hinted extraction formalization (G-B1$'$); R\'enyi
 constants for v4 rejection sampling (G-B2$'$); degree-of-regularity at
 scale; fpylll full-attack cross-check at
 dimension 192+; end-to-end timing theorem (the object-level timing

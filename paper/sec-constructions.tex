@@ -91,8 +91,9 @@ $\mathrm{pk} = \mathrm{seed}_A \| \mathrm{seed}_P \| \mathrm{pack}_{23}(b)
 data but derivable only from $\mathrm{seed}_P$ together with $s$, so
 they travel in $\mathrm{pk}$);
 $\mathrm{sk} = \mathrm{pack}_{23}(s) \| \mathrm{pack}_{23}(e) \| \mathrm{pk}$
-($5312/7784/10592$\,B). The joint claim is conditioned on one openly
-named assumption (P1, planted-MQ response unforgeability) stated in
+($5312/7784/10592$\,B). The signature's MQ leg is bound per
+transcript yet carries no soundness (its response map is onto); the claim
+reduces to the lattice leg and the standard ingredients stated in
 Section~\ref{sec:nonclaims}.
 
 \begin{figure}[h]

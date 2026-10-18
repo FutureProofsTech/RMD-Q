@@ -14,6 +14,11 @@ regression corpus.
 **Update 2026-10-18 (G4.6):** README, papers, docs/12/14/15/17 synced to
 v4; "ML-DSA-comparable" replaces the retracted "smaller than ML-DSA"
 claim; the joint claim is stated conditioned on P1 (docs/14 §B).
+**Update 2026-10-19 (K15e):** that conditioning is withdrawn — the MQ
+response map is onto (verification re-derives, it does not check), so P1
+is dissolved and the joint claim is retracted; the extractor reads only
+the lattice halves (docs/14 §B item 4; ref/p1_closure.py;
+tests/test_p1_closure.py).
 
 Date: 2026-10-17. Origin: external review note (docs/audit/P0-discovery-worklist.md, P0).
 Reviewers: apply the same scrutiny to the redesign before trusting it.

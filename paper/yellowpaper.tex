@@ -315,9 +315,9 @@ Measured base sizes 2362/3520/4678\,B ($+\approx$3\,B/hint:
 \texttt{kat\_sig4\_\{512,768,1024\}} pin every field (per-attempt
 $\kappa$, $w$, $w_1$, $\mathit{py}$, hints, wire hex), including
 hint-bearing and $\kappa>0$ vectors; C self-checks hint recovery and the
-MQ identity. Joint-claim status: conditioned on \textbf{P1}
-(planted-MQ response unforgeability), stated in
-\texttt{docs/14-proof-sketches.md}~\S B.
+MQ identity. Joint-claim status: retracted (\textbf{K15e}) --- the MQ
+leg is bound per transcript but carries no soundness; see
+\texttt{docs/14-proof-sketches.md}~\S B item 4.
 
 \section{Sampling (exact algorithms)}
 \label{sec:sampling}
@@ -450,7 +450,7 @@ bounds (both enforced by verification), toy
 breakability as predicted, measured hygiene, relative model estimates.
 NOT claimed: NIST categories, reductions/proofs (sketches with gap tables
 in \texttt{docs/14-proof-sketches.md}; the joint signature claim is
-conditioned on P1, planted-MQ response unforgeability, named open),
+retracted --- P1 dissolved, K15e: the MQ leg carries no soundness),
 assumption certification,
 side-channel resistance beyond timing shape, deployment readiness.
 Full gap table: \texttt{spec/07-evidence.md}; audit record:

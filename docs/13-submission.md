@@ -13,7 +13,7 @@ track (v3 was found forgeable by this project's own review and is
 redesigned as v4: large-q dual opening, verifier range-checks first,
 KAT-pinned C+Python; the retargeted forgery is rejected in CI --
 `docs/audit/P0-signature-forgery.md`, `docs/17-sig-v4-design.md` -- and
-the joint claim is labeled as conditioned on P1 everywhere).
+the joint claim is retracted in favor of the lattice-leg reduction — P1 dissolved, K15e).
 
 ## Build (POSIX + gcc + clang + Python 3)
 

@@ -54,7 +54,7 @@ make -C c analyze >/dev/null 2>&1 || fail=1
 echo "(C stages done)"
 
 echo "=== Python fast suites ==="
-for t in test_toy test_kem_sig test_sig_v1 test_sig4 test_forge_rejected test_kem_cbd test_hybrid test_estimator_pins test_kat_meta test_challenge_diff; do
+for t in test_toy test_kem_sig test_sig_v1 test_sig4 test_forge_rejected test_kem_cbd test_hybrid test_estimator_pins test_kat_meta test_challenge_diff test_p1_closure; do
   python3 tests/$t.py >/dev/null 2>&1 || { echo "PYFAIL $t"; fail=1; }
 done
 python3 ref/break_toy.py >/dev/null 2>&1 || fail=1

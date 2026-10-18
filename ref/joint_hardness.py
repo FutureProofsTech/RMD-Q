@@ -18,7 +18,9 @@ Code facts this rests on (verified in-repo):
 Conclusion (see docs/15-joint-hardness.md): the "joint hardness"
 inequality Adv_RMD-Q << min(Adv_MLWE, Adv_MQ) cannot hold as stated;
 the honest restatement is fixed-weight-secret MLWE with an auxiliary
-planted quadratic constraint.
+planted quadratic constraint. K15e closes the loop: the MQ response map
+is onto, so no MQ-side hardness assumption exists to make
+(docs/14-proof-sketches.md Sec B item 4; ref/p1_closure.py).
 
 Run: python3 ref/joint_hardness.py
 """
