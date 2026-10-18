@@ -9,9 +9,10 @@ implicit-reject keys, planted systems, signature vectors, hints). Sparse
 sampling is a fixed-schedule rank-count selector over 16-bit stream keys
 (branch-free, fixed access pattern, byte-exact twin; replaced the
 Fisher-Yates subsetter and, before it, an O($n{\cdot}w$) sorter). NTT backend for
-$(256,3329)$ (verified schedule): 12.1$\times$ multiply (4.2\,$\mu$s),
-$\approx$17\,$\mu$s matrix-vector; full-trial CBD 0.10\,ms host;
-$\approx$1.6M M4 cycles projected. Each decimation-in-time butterfly is
+$(256,3329)$ (verified schedule): 11.7$\times$ multiply (4.3\,$\mu$s),
+13.0\,$\mu$s matrix-vector at $k{=}2$ (15.4$\times$ over the stream path);
+full-trial CBD 0.10\,ms host; NTT-KEM projection $\approx$1.36M Cortex-M4
+cycles at $k{=}2$ (\texttt{ref/m4\_cycles.py}). Each decimation-in-time butterfly is
 \begin{equation}
 t = \zeta\cdot a_{j+\ell}\bmod q,\qquad
 a_{j+\ell} \gets a_j - t,\qquad
@@ -25,14 +26,18 @@ per step with exact 64-bit products and masked corrections. Constant-time
 by default since the M3 dispatch flip (only the MITM tool keeps a
 speed-path opt-in); AVX2 backend byte-identical (two SIMD bugs caught by
 equivalence checks pre-merge). CBD sampling in all FO paths. ASan/UBSan/
-valgrind clean; CBMC 772/772 core plus 827/827 on the challenge sampler;
-900-vector C/Python differential; strict warnings plus analyzer silent;
-Cortex-M4 \texttt{-Werror} clean (crypto core $\approx$3.9\,KB; 24\,KB
-shared NTT scratch with streaming fallback). Public KEM and signature API
-proven blind against every vector (\texttt{kat\_verify}, 8/8 production
-KEM; API-driven signature checks at all three sets); proof sketches carry
-explicit gap tables. Sizes: pk 800/1184/1568\,B (ML-KEM ties), ct
-768/1536/1920\,B, sig 1727/2573/3429\,B. One-command reproduction:
+valgrind clean; CBMC 821 core properties plus 3,531 challenge-sampler
+checks (memory safety and shape over all byte streams; termination
+excluded as documented); 900-vector C/Python differential; Frama-C EVA
+safety campaign (48 alarms, all triaged; 90\% of statements reached);
+strict warnings plus analyzer silent; Cortex-M4 \texttt{-Werror} clean
+(linked crypto core 6{,}784\,B; 24\,KB shared NTT scratch with streaming
+fallback). Public KEM and signature API proven blind against every vector
+(\texttt{kat\_verify}, 12/12 production KEM vectors; API-driven signature
+checks at all three sets); proof sketches carry explicit gap tables.
+Sizes: pk 800/1184/1568\,B (ML-KEM ties), ct 768/1248/1664\,B (compressed;
+raw 1152/1536/1920\,B), sig 2158/3208/4275\,B shipped in C (projected
+1727/2573/3429\,B under 2-bit $w_1$ packing, \texttt{docs/12}). One-command reproduction:
 \texttt{run\_all.sh} (fresh-clone green).
 
 \subsection{C modules (what each file does)}
@@ -40,8 +45,11 @@ explicit gap tables. Sizes: pk 800/1184/1568\,B (ML-KEM ties), ct
 The core library (\texttt{rmdq.c}) holds ring arithmetic (streaming
 schoolbook plus constant-time twins), branchless Barrett, the FY and CBD
 samplers, 12-bit packing, and $(10,4)$--$(11,5)$ compression.
-\texttt{fips202.c} is self-contained Keccak/SHAKE with lane-wise squeeze
-and fully unrolled Rho-Pi. \texttt{ntt.c} is the scalar CT backend
+\texttt{blake3.c} + \texttt{chacha20.c} are the self-contained K5
+symmetric suite (BLAKE3 hash/XOF with a two-segment streaming reader;
+ChaCha20 keyed by BLAKE3 for \texttt{rmdq\_prf\_stream}; strict C90, no
+\texttt{uint64\_t}); the v0.1 Keccak/SHAKE module (audit A-03/A-06) was
+retired in the swap, formats unchanged. \texttt{ntt.c} is the scalar CT backend
 (precomputed tables, ZINVW, Ahat hot-cache, 24\,KB shared workspace,
 $4\times$ unrolling); \texttt{ntt\_avx2.c} the x86-64 SIMD twin (exact
 Barrett via the even/odd \texttt{mul\_epu32} dance, empty TU elsewhere).
@@ -63,7 +71,8 @@ definition of done.
 implicit rejection, compressed paths), \texttt{rmdq\_sig} /
 \texttt{rmdq\_sig\_v1} (toy baseline), \texttt{rmdq\_sig\_prod} (v3:
 masking, challenges, hints, trimmed wire), \texttt{rmdq\_ntt},
-\texttt{rmdq\_planted} (MT v2 + SHAKE-stream v3 planting). Every KAT
+\texttt{rmdq\_planted} (MT v2 + PRF-stream v3 planting;
+\texttt{rmdq\_primitives} holds the BLAKE3/ChaCha20 reference). Every KAT
 family has a deterministic generator (toy, FO, codecs, production KEM at
 all sets raw and frozen-wire, v3 transcripts, attack calibration).
 The suite proves roundtrips, tamper rejection, NTT/schoolbook agreement,
@@ -73,7 +82,8 @@ all inside \texttt{run\_all.sh}.
 
 \subsection{Verification instruments}
 
-CBMC (core 772/772, challenge sampler 827/827 over all byte streams);
+CBMC (821 core properties; 3,531 challenge-sampler checks over all byte
+streams, termination excluded there as documented);
 Frama-C, cppcheck, semgrep (clean), flawfinder/bandit (High: 0, test-only
 remainder), pip-audit/trufflehog (clean), GCC analyzer (silent),
 clang-tidy over all harnesses (fixables fixed, the rest triaged with
@@ -87,11 +97,13 @@ hardware, network baselines) is recorded, not hidden.
 
 KEM: $pk=seed_A\|seed_P\|\mathrm{pack12}(b)$;
 $sk=\mathrm{pack12}(s)\|pkhash\|\sigma\|pk$;
-frozen $ct$ is $(10,4)$-packed at $k{=}2$ (768\,B) and 12-bit elsewhere
-(1536/1920\,B), with KDF bindings that mirror the reference exactly (low
-bytes raw, packed bytes compressed). Signatures concatenate the raw $w_1$
-bytes, hint count and entries, challenge count and entries, packed
-openings and $h$, and $c_s$ --- 1727/2573/3429\,B.
+frozen $ct$ is the compressed wire (768/1248/1664\,B at the three sets);
+raw 12-bit (1152/1536/1920\,B) is kept as \texttt{comp=0}; KDF bindings
+mirror the reference exactly (low bytes raw, packed bytes compressed).
+Signatures concatenate the raw $w_1$ bytes, hint count and entries,
+challenge count and entries, packed openings and $h$, and $c_s$ ---
+measured 2158/3208/4275\,B shipped in C (projected 1727/2573/3429\,B
+under 2-bit $w_1$ packing, \texttt{docs/12}).
 (\texttt{c/rmdq\_api.h}; strict C90; coins-explicit randomness.)
 
 \subsection{Milestone status}
@@ -106,7 +118,7 @@ open by design.
 
 Production KEM: \texttt{kat\_kem256}, \texttt{kat\_kem768},
 \texttt{kat\_kem1024} (each with CBD twin; raw wires) plus
-\texttt{kat\_kem256\_comp} with CBD twin (frozen wire) --- seeds, flats,
+\texttt{kat\_kem\{256,768,1024\}\_comp} with CBD twins (frozen wires) --- seeds, flats,
 $K$, $K_{\mathrm{reject}}$, wire values. Signatures:
 \texttt{kat\_sigprod\_512/768/1024} --- seeds, key flats, $P$
 triples/offsets/lengths, $w/w_1$/hints/$\mathit{py}$ expected values, both

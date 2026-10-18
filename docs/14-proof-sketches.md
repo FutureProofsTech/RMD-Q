@@ -18,7 +18,7 @@ Hop outline (standard HHK/FO modularization, adapted to sparse secrets):
 3. `G2`: replace `coins` derivation with random (plaintext awareness /
    injectivity of encryption; requires CPA ciphertexts to be
    gamma-spread -- gap G-A1, and decryption failures negligible --
-   proven: 2^-185 and below, `docs/results/failures.md`).
+   proven: 2^-184.9 and below, `docs/results/failures.md`).
 4. `G3`: CPA challenge replaces the encrypted message (IND-CPA of the
    PKE, which reduces to decisional module-LWE with sparse secrets +
    CBD/sparse errors -- gap G-A2: sparse-secret LWE with our exact

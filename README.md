@@ -88,34 +88,36 @@ and conference [paper](paper/paper.pdf).
 | | ML-KEM-512 | RMD-Q-512 | ML-KEM-768 | RMD-Q-768 | ML-KEM-1024 | RMD-Q-1024 |
 |---|---|---|---|---|---|---|
 | Public key | 800 B | **800 B** | 1184 B | **1184 B** | 1568 B | **1568 B** |
-| Ciphertext | 768 B | **768 B** | 1088 B | 1536 B | 1568 B | 1920 B |
+| Ciphertext | 768 B | **768 B** | 1088 B | 1248 B | 1568 B | 1664 B |
 | Secret key | 1632 B | **1632 B** | 1632 B | **2400 B** | 3168 B | **3168 B** |
 | Lattice leg (classical) | 2^115 | **2^115** | 2^203 | **2^207** | 2^298 | **2^304** |
-| Failure rate | < 2⁻¹³⁸ | **2⁻¹⁸⁵** | < 2⁻¹³⁸ | **2⁻³²⁹** | < 2⁻¹³⁸ | **2⁻²⁶⁰** |
+| Failure rate | < 2⁻¹³⁸ | **2^-184.9** | < 2⁻¹³⁸ | **2^-192.7** | < 2⁻¹³⁸ | **2^-205.3** |
 
 Model outputs, not claims: lattice numbers are dual-BKZ proxies; per-N
 deviations vs published references (−3/+20/+42 bits at N=512/768/1024) and
 corrected absolutes are stated in `docs/results/security-estimates.md`.
 RMD-Q secret keys embed the full public key by design (decaps re-expands);
 a seed-only re-derivation variant would reach ~250/430/670 B but is not
-implemented.
+implemented. Category I ciphertext ties ML-KEM-512 exactly; III/V trail by
+160/96 B (structural at the frozen weights, final).
 
 ### Signatures vs ML-DSA / Falcon / SLH-DSA
 
 > **SUSPENDED — P0 BREAK (2026-10-17).** The v3 signature is existentially
 > forgeable with public data only (no norm bound on the response;
 > confirmed on Python and C). The table below is kept for the redesign
-> record only; the RMD-Q column also reflects the Python size *estimate*,
-> not the C wire (see [`docs/audit/P0-signature-forgery.md`](docs/audit/P0-signature-forgery.md), P2 item).
+> record only; the RMD-Q column is the shipped C serializer (measured,
+> every field byte-exact), with the 2-bit-w1 Python projection at
+> 1727/2573/3429 B (see [`docs/audit/P0-signature-forgery.md`](docs/audit/P0-signature-forgery.md), P2 item).
 
-| Standard | RMD-Q v3 (broken, estimate) |
+| Standard | RMD-Q v3 (suspended) |
 |---|---|
-| ML-DSA-44: 2420 B | 1727 B (v3 estimate; C wire 2143 B) |
-| ML-DSA-65: 3309 B | 2573 B (estimate) |
-| ML-DSA-87: 4627 B | 3429 B (estimate) |
-| Falcon-512: ~666 B | 1727 B (structural gap, documented) |
-| Falcon-1024: ~1280 B | 3429 B (structural gap, documented) |
-| SLH-DSA-128s: 7856 B | 1727 B (estimate) |
+| ML-DSA-44: 2420 B | **2158 B** (shipped C serializer) |
+| ML-DSA-65: 3309 B | **3208 B** (shipped C serializer) |
+| ML-DSA-87: 4627 B | **4275 B** (shipped C serializer) |
+| Falcon-512: ~666 B | 2158 B (structural gap, documented) |
+| Falcon-1024: ~1280 B | 4275 B (structural gap, documented) |
+| SLH-DSA-128s: 7856 B | **2158 B** (shipped C serializer) |
 | One codebase for KEM + sig: No | KEM stands; sig suspended |
 
 > The row that dwarfs the tables: the standards carry years of hostile
@@ -167,7 +169,7 @@ make -C c ct-test hardened strict analyze timing-smoke m4-check sanitize
 
 The submission interface (`c/rmdq_api.h`, strict C90, coins-explicit
 randomness — deterministic, therefore testable). Proven blind against
-every vector by `c/kat_verify.c` (KEM 8/8) and API-driven signature
+every vector by `c/kat_verify.c` (KEM 12/12) and API-driven signature
 checks at all three sets.
 
 ```c
@@ -205,9 +207,9 @@ Full layouts: [yellowpaper](paper/yellowpaper.pdf) §API.
 
 | Set | NIST target | k | W (total weight) | t/m | Wire | Failure |
 |-----|-------------|---|------------------|-----|------|---------|
-| RMD-Q-512 | Category I | 2 | 256 | 8/12 | (10,4) | 2⁻¹⁸⁵ |
-| RMD-Q-768 | Category III | 3 | 480 | 10/12 | (12,3) | 2⁻¹⁹³ |
-| RMD-Q-1024 | Category V | 4 | 640 | 12/16 | (12,4) | 2⁻²⁰⁶ |
+| RMD-Q-512 | Category I | 2 | 256 | 8/12 | (10,4) | 2^-184.9 |
+| RMD-Q-768 | Category III | 3 | 480 | 10/12 | (12,3) | 2^-192.7 |
+| RMD-Q-1024 | Category V | 4 | 640 | 12/16 | (12,4) | 2^-205.3 |
 | TOY-16 / TOY-32 | — (attack calibration, kept permanently) | 1 | 4/6 | 2/4, 3/6 | raw | — |
 
 All share `(n,q) = (256,3329)`, `η = η_e = 2`. The wire rule is measured:
@@ -245,7 +247,7 @@ V (was 448/352 B), still recorded openly.
 | Tool | Verdict |
 |------|---------|
 | `run_all.sh` (KAT regen + all builds + all suites) | `ALL_OK`, fresh-clone green |
-| CBMC | 772/772 core, 827/827 challenge sampler |
+| CBMC | 821 core properties, 3,531 challenge-sampler checks |
 | GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
 | `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
 | ASan + UBSan / valgrind | clean, exit-code checked |

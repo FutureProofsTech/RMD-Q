@@ -47,11 +47,11 @@ frozen signature sets exact counting (companion doc 15,
 \texttt{ref/joint\_hardness.py}) shows $(A,b)$ admits a single in-class
 solution with $\ge 3700$ bits of slack, so the planted constraint removes
 no attack surface --- RMD-Q KEM security is fixed-weight-secret MLWE
-security. A full weight sweep proves no
-weight achieves compression with reference-level security at $k=3/4$ (even
-$W=320$ at $k=3$ fails failures at $2^{-117.9}$ while already below the
-reference in-model) --- the Category-III/V ciphertext trail is structural
-and final. Planted-structure-specific attacks remain unmodeled -- the open
+security. A full wire sweep now fixes the
+Pareto-optimal compressed wires ((10,4)/(12,3)/(12,4), all clearing
+$2^{-160}$ with margin; smaller candidates fail), leaving a 160/96-byte
+ciphertext trail behind ML-KEM at III/V --- structural at the frozen
+weights, recorded as final in the plan scoreboard. Planted-structure-specific attacks remain unmodeled -- the open
 cryptanalytic question.
 
 \paragraph{Gr\"obner/msolve kill-phase.} Planted n=16: basis 0.3--2s;
@@ -97,7 +97,7 @@ roundoff distributions:
 \end{equation}
 with exact roundoff pmfs by enumerating all $q$ inputs and a union bound
 over $n$ (a valid upper bound despite cross-coefficient correlation):
-$2^{-184.9}$ (512, frozen wire), $2^{-328.9}$ (768), $2^{-260.2}$ (1024)
-per KEM --- far under the $2^{-138}$ bar and the $2^{-160}$ internal
+$2^{-184.9}$ (512), $2^{-192.7}$ (768), $2^{-205.3}$ (1024)
+per KEM on the frozen compressed wires --- far under the $2^{-138}$ bar and the $2^{-160}$ internal
 target. C-speed failure trials (both flavors, compressed batch): zero
 failures.

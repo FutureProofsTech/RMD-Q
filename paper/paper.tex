@@ -33,11 +33,11 @@ solver together --- neither alone suffices. From one assumption we build
 both a Fujisaki-Okamoto key-encapsulation mechanism and a Fiat-Shamir
 signature with dual lattice/MQ openings and hint-compressed commitments,
 sharing ring arithmetic, XOF layer, and codebase (constant-time by
-default, AVX2 backend on x86-64, $\approx$3.9\,KB crypto core on
-Cortex-M4). This report documents the assumption (including two plantable
+default, AVX2 backend on x86-64, 6.6\,KiB (6{,}784\,B) linked crypto core
+on Cortex-M4). This report documents the assumption (including two plantable
 key-generation distributions with measured uniformity), exact
-decrypt-failure distributions by convolution ($2^{-185}$/$2^{-329}$/$2^{-260}$
-per KEM at the three frozen sets), dual-BKZ and hybrid cost models at or
+decrypt-failure distributions by convolution ($2^{-184.9}$/$2^{-192.7}$/$2^{-205.3}$
+per KEM on the three frozen compressed wires), dual-BKZ and hybrid cost models at or
 above the ML-KEM reference in-model ($2^{115}$/$2^{207}$/$2^{304}$,
 validated within 3 bits on ML-KEM-512), a calibrated kill-phase campaign
 (toy instances fall to brute force, MITM, LLL, Gr\"obner, and msolve;
@@ -45,7 +45,9 @@ larger instances stall or exhaust a 16-core/31\,GB box with a kernel-logged
 114\,GB out-of-memory kill), a public C API proven blind against every
 test vector, and head-to-head metric tables against ML-KEM, ML-DSA,
 Falcon, and SLH-DSA (public keys tied byte-for-byte, Category-I
-ciphertext tied, signatures ahead of ML-DSA at every level). We make
+ciphertext tied, signatures ahead of ML-DSA at every level on the shipped
+wire; the signature track is suspended after a found forgery,
+Section~\ref{sec:sig}). We make
 \emph{no} NIST category claims and \emph{no} deployment recommendation:
 the assumption is conjectured, proof sketches carry explicit gap tables,
 and Section~\ref{sec:nonclaims} lists everything this report does
@@ -146,8 +148,8 @@ Breaking either primitive requires solving \emph{both} legs jointly.}
   Search/Decision RMD-Q: sparse-short $s$ with $b=As+e$ \emph{and}
   $P(s)=0$ for a sparse homogeneous-quadratic system $P$. Two plantable
   key-generation distributions (always terminate, unlike rejection
-  sampling at scale): an MT-seeded v2 and a SHAKE-stream v3 that is
-  C-portable by construction, with measured coefficient uniformity
+  sampling at scale): an MT-seeded v2 and a PRF-stream v3 (ChaCha20,
+  keyed by BLAKE3) that is C-portable by construction, with measured coefficient uniformity
   ($\chi^2=17.4$ vs.\ null mean $15$) and a published participation-bias
   analysis ($+14\%$, 0.316 precision).
 \item \textbf{Two constructions from one assumption (Sections~\ref{sec:kem},
@@ -156,24 +158,27 @@ Breaking either primitive requires solving \emph{both} legs jointly.}
   encaps/decaps running in C) and a Fiat-Shamir signature through v3
   hints: uniform masking (zero aborts), Dilithium-tier challenges,
   signed hint recovery, exact MQ identity --- with C keygen, signing, and
-  verification byte-exact through a public API. Two found-by-testing
+  verification byte-exact through a public API (the track is suspended
+  after a found forgery, Section~\ref{sec:sig}). Two found-by-testing
   soundness restrictions (homogeneous-quadratics only; signed-not-unsigned
   hints) are documented with root causes.
 \item \textbf{Quantified analysis, no category claims
   (Section~\ref{sec:analysis}).} Exact failure distributions by
-  convolution ($2^{-185}$/$2^{-329}$/$2^{-260}$ per KEM); dual-BKZ model
+  convolution ($2^{-184.9}$/$2^{-192.7}$/$2^{-205.3}$ per KEM on the frozen
+  wires); dual-BKZ model
   validated within 3 bits on ML-KEM-512 with regression pins at all three
   sets; hybrid-guessing optimum $g=0$ everywhere; XL infeasible at every
-  degree $\le 14$; a full weight-sweep proving Category-III/V compression
-  unwinnable (structural, final); Gr\"obner/msolve scaling with the
+  degree $\le 14$; a full wire sweep fixing the compressed wires per set
+  (Category-I ciphertext ties ML-KEM; the III/V 160/96-byte trail is
+  structural, final at these weights); Gr\"obner/msolve scaling with the
   114\,GB OOM data point; C-speed failure trials with zero failures.
 \item \textbf{Cross-checked prototype plus public API (Section~\ref{sec:impl}).}
   Independent C and Python implementations cross-checked byte-for-byte;
   NTT backend (scalar CT + AVX2, exhaustively proven Barrett, branchless
   form jump-free by objdump); public KEM and signature API proven blind
   against every vector; proof sketches with explicit gap tables;
-  sanitizers, CBMC (827/827 on the challenge sampler), 900-vector
-  differential proofs, fresh-clone reproduction green.
+  sanitizers, CBMC (821 core properties; 3,531 challenge-sampler
+  checks), 900-vector differential proofs, fresh-clone reproduction green.
 \item \textbf{Head-to-head tables (Section~\ref{sec:compare}).} Every
   metric against ML-KEM, ML-DSA, Falcon, and SLH-DSA --- wins stated with
   conditions, trails stated as final where measured, and the trust row
@@ -259,7 +264,8 @@ evidence, and is published as-is.
 
 Research prototype in hand, the project froze Category-I/III/V parameter
 sets (RMD-Q-512/768/1024), brought KEM to all three sets in both languages,
-closed the compressed wire end to end (768 bytes, an exact ML-KEM-512 tie),
+closed the compressed wire end to end (768/1248/1664 bytes; Category I an
+exact ML-KEM-512 tie),
 graduated the signature from toy mechanism to hint-compressed production
 track (ahead of ML-DSA at every level), flipped the build to constant-time
 by default, and packaged it all as a public API with a blind KAT bundle an
@@ -268,7 +274,11 @@ followed (branchless Barrett, NTT unrolling, Keccak unrolling, an AVX2
 backend, a sparse-sampler rework worth +32--46\%) moved every lever
 measurement allowed --- and measured exactly where the levers stop:
 Category-III/V ciphertext parity and Falcon-class signatures are
-structurally out of reach, and the report says so in print.
+structurally out of reach, and the report says so in print. A later K5
+round retired FIPS-202 entirely: BLAKE3 (hash/XOF) and ChaCha20 (streams)
+now carry the symmetric layer behind the unchanged byte formats, every KAT
+was regenerated, and every measured KEM cell runs faster than the Keccak
+suite it replaced.
 
 \subsection[Phase 5: this report and next]{Phase 5: this report, and what comes next}
 
@@ -293,11 +303,12 @@ $S(\eta,w)$: each polynomial has at most $w$ nonzero coefficients, values
 uniform over $[-\eta,\eta]$, subset by fixed-schedule rank selection (secrets).
 $\mathrm{CBD}(\eta)$: Kyber-style centered binomial, fixed-shape sampling;
 errors and encryption randomness. $U(\mathbb{Z}_q)$: uniform; matrix $A$
-expansion. Symmetric layer is FIPS-202 SHAKE128/256 only~\cite{FIPS202},
-with fixed domain separation (matrix expand \texttt{0x00kem-a}, FO
-coins/shared-secret \texttt{0x01...}, signature hashes \texttt{0x02...},
-implicit reject \texttt{reject}, planting stream \texttt{planted-mqs};
-full table in the yellowpaper). KEM security target:
+expansion. Symmetric layer: BLAKE3 hash/XOF~\cite{BLAKE3} and ChaCha20
+streams~\cite{RFC8439} (the K5 suite swap; v0.1 used
+SHAKE128/256~\cite{FIPS202}), with fixed domain separation unchanged
+(matrix expand \texttt{0x00kem-a}, FO coins/shared-secret \texttt{0x01...},
+signature hashes \texttt{0x02...}, implicit reject \texttt{reject}, planting
+stream \texttt{planted-mqs}; full table in the yellowpaper). KEM security target:
 IND-CCA2 via the modular Fujisaki-Okamoto transform~\cite{HHK17};
 sketches with gap tables in the repository. Signatures follow Fiat-Shamir
 with uniform masking (zero aborts) and Dilithium-shaped challenges and
@@ -360,7 +371,10 @@ beyond measured timing shape; deployment readiness (variable-time Python
 reference, single-threaded statics). Model numbers are directional with
 stated tolerances. Milestones M1--M5 done (freeze, KEM, CT-only,
 signature+proofs, submission package with fresh-clone reproduction);
-M6 (external review) is the only milestone that confers trust.
+M6 (external review) is the only milestone that confers trust. The
+signature track remains suspended after the found forgery of
+Section~\ref{sec:sig}; its tables are kept as the redesign record and the
+KEM is unaffected.
 
 \textbf{Blocking gaps:} sparse-secret MLWE reduction (G-A2);
 planted-MQ indistinguishability (G-A3); hinted special soundness with
@@ -405,6 +419,13 @@ everything needed to attempt it.
 \bibitem{FIPS202} National Institute of Standards and Technology.
   \emph{SHA-3 Standard: Permutation-Based Hash and Extendable-Output
   Functions}, FIPS 202, 2015.
+
+\bibitem{BLAKE3} J.~Aumasson, J.~Neves, Z.~Wilcox-O'Hearn, C.~Winnerlein.
+  BLAKE3: one function, fast everywhere, 2020.
+  \url{https://blake3.io}
+
+\bibitem{RFC8439} Y.~Nir, A.~Langley.
+  ChaCha20 and Poly1305 for IETF Protocols, RFC 8439, 2018.
 
 \bibitem{IR8610} G.~Alagic et al.
   \emph{Status Report on the Second Round of the Additional Digital

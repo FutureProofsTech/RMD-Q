@@ -6,13 +6,19 @@ Reproduce: `make -C c m4-check` (needs `arm-none-eabi-gcc`).
 
 | Object | text | bss |
 |--------|------|-----|
-| `rmdq.o` (ring, sampling, codec) | 1550 B | 0 |
-| `fips202.o` (SHAKE) | 1368 B | 0 |
-| `ntt.o` (NTT backend) | 4464 B | 24 KB shared static |
-| **Crypto core total** | **≈3.9 KB** | — |
+| `rmdq.o` (ring, sampling, codec) | 1868 B | 0 |
+| `blake3.o` (BLAKE3 hash/XOF) | 1588 B | 0 |
+| `chacha20.o` (ChaCha20 streams) | 436 B | 0 |
+| `ntt.o` (NTT backend) | 4904 B | 24 KB shared static |
+| **Crypto core objects** | **8796 B** | — |
+| **Linked core** (`m4-footprint`, gc-sections) | **6784 B** | — |
+
+K5 suite swap (2026-10-18): +404 B vs the Keccak core (`fips202.o` was
+1620 B); evidence `docs/audit/evidence/k5-m4-size.log`.
 
 Stack frames: primitives ≤ 56 B; matrix-vector ≈ 1100 B locals. No malloc,
-no float, strict C90 core (Keccak needs C99 `uint64_t`, universal practice).
+no float, strict C90 throughout (the Keccak `uint64_t` exception retired
+with K5).
 
 ## The 24 KB honesty note
 

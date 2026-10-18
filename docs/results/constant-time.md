@@ -113,8 +113,9 @@ corner removed.
 - `make timing-smoke`: objdump scan — 0 sign-jumps in all 4 CT functions;
   reference twin still shows its jump (proves sensitivity).
 - `make ct-test`: all KATs rebuilt branch-free, byte-identical outputs.
-- `make strict`: strict-C90 + `-Wconversion -Wpedantic` clean (rmdq.c;
-  fips202 needs C99 `uint64_t` — standard Keccak practice, documented).
+- `make strict`: strict-C90 + `-Wconversion -Wpedantic` clean across the
+  suite (rmdq.c and, since K5, blake3.c/chacha20.c; the fips202 C99
+  `uint64_t` exception retired with the swap).
 - `make analyze`: GCC analyzer silent.
 - ASan + UBSan: clean on all KAT binaries. valgrind: 0 errors
   (selftest, kem_fo, kem256).

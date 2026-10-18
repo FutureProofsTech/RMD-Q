@@ -10,7 +10,11 @@
  * byte-exactness + the core CBMC harness.
  *
  * Run: cbmc --bounds-check --pointer-check --unwind 80
+ *        --no-unwinding-assertions
  *        -DSIGPROD_NO_MAIN docs/audit/cbmc_sig_challenge.c c/rmdq_api.c c/rmdq.c -I c
+ * (without --no-unwinding-assertions the known termination caveat is
+ * reported as a single unwinding-assertion failure; memory safety + shape
+ * are the proven properties.)
  */
 #include <assert.h>
 

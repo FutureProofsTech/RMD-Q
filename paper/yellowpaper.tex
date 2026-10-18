@@ -20,7 +20,7 @@
 \begin{abstract}
 Formal specification of RMD-Q: notation and domain separations, the
 search/decision assumption with both planted distributions (MT v2 and
-SHAKE-stream v3), all frozen parameter sets (toy scales plus NIST-target
+PRF-stream v3), all frozen parameter sets (toy scales plus NIST-target
 RMD-Q-512/768/1024), the CPA-PKE, the FO-KEM with frozen wire modes, the
 v3 signature with hint mechanics, exact sampling algorithms, the NTT with
 pinned constants, the public API byte layouts, the KAT inventory, measured
@@ -43,8 +43,11 @@ in $[-(q-1)/2,(q-1)/2]$; $\mathrm{wt}(\cdot)$ Hamming weight.
 \texttt{encode}: 32 message bytes to one polynomial ($q//2$ vs $0$ per
 bit); correct iff per-coefficient noise $< q/4 = 832$.
 
-All hashes are SHAKE128/256 (FIPS~202). Domain separations (exact bytes)
-in Table~\ref{tab:domains}.
+All hashes are BLAKE3 (hash-32/XOF); all streams are
+\texttt{rmdq\_prf\_stream} (ChaCha20 keystream under a BLAKE3-derived
+key). The K5 swap kept every byte format unchanged (v0.1 used
+SHAKE128/256, FIPS~202); every KAT was regenerated. Domain separations
+(exact bytes) in Table~\ref{tab:domains}.
 
 \begin{table}[h]
 \centering
@@ -53,20 +56,20 @@ in Table~\ref{tab:domains}.
 \toprule
 Use & Input prefix & Output \\
 \midrule
-Matrix $A$ & \texttt{0x00kem-a} + seed + $i$ + $j$ & 1024\,B SHAKE128 \\
-KEM coins & \texttt{0x01kem-coins} + $m$ + $pkhash$ & 32\,B SHAKE256 \\
-KEM shared & \texttt{0x01kem-shared} + $m$ + wire & 32\,B SHAKE256 \\
-KEM reject & \texttt{reject} + $\sigma$ + wire & 32\,B SHAKE256 \\
-KEM $\sigma$ & \texttt{implicit-reject} + seed$_s$ & 32\,B SHAKE256 \\
-Key sampling & seed + [nonce, $i$] (18\,B total) & 512\,B SHAKE128 \\
-Enc sampling & coins + [nonce, $i$] (34\,B) / + \texttt{e2} & per $\eta$ \\
-Sig $\mu$ & \texttt{0x02sig-mu} + $pkhash$ + msg & 32\,B SHAKE256 \\
-Sig mask & \texttt{0x02sig-mask} + seed + [$i$] & $2n{+}16$\,B SHAKE128 \\
-Sig challenge & \texttt{0x02sig-cpoly-hash} + $\mu$ + $w_1$ + $py$ & 32\,B SHAKE256 \\
+Matrix $A$ & \texttt{0x00kem-a} + seed + $i$ + $j$ & 512\,B/poly BLAKE3-XOF \\
+KEM coins & \texttt{0x01kem-coins} + $m$ + $pkhash$ & 32\,B BLAKE3 \\
+KEM shared & \texttt{0x01kem-shared} + $m$ + wire & 32\,B BLAKE3 \\
+KEM reject & \texttt{reject} + $\sigma$ + wire & 32\,B BLAKE3 \\
+KEM $\sigma$ & \texttt{implicit-reject} + seed$_s$ & 32\,B BLAKE3 \\
+Key sampling & seed + [nonce, $i$] (18\,B total) & 512\,B ChaCha20-PRF \\
+Enc sampling & coins + [nonce, $i$] (34\,B) / + \texttt{e2} & per $\eta$ (PRF) \\
+Sig $\mu$ & \texttt{0x02sig-mu} + $pkhash$ + msg & 32\,B BLAKE3 \\
+Sig mask & \texttt{0x02sig-mask} + seed + [$i$] & $2n{+}16$\,B ChaCha20-PRF \\
+Sig challenge & \texttt{0x02sig-cpoly-hash} + $\mu$ + $w_1$ + $py$ & 32\,B BLAKE3 \\
 Sig scalar & \texttt{0x02sig-cscal} + $cseed$ & 2\,B $\to$ $\{1,2\}$ \\
-Sig hedge & \texttt{0x02sig-rnd} + $\mu$ + rnd & 32\,B SHAKE256 \\
-Challenge stream & \texttt{0x02sig-cpoly} + $cseed$ & 64\,B SHAKE128 blocks \\
-Planting stream & \texttt{planted-mqs} + seed + le32(counter) & 64\,B SHAKE128 blocks \\
+Sig hedge & \texttt{0x02sig-rnd} + $\mu$ + rnd & 32\,B BLAKE3 \\
+Challenge stream & \texttt{0x02sig-cpoly} + $cseed$ & 64\,B ChaCha20-PRF blocks \\
+Planting stream & \texttt{planted-mqs} + seed + le32(counter) & 64\,B ChaCha20-PRF blocks \\
 \bottomrule
 \end{tabular}
 }
@@ -76,7 +79,7 @@ Planting stream & \texttt{planted-mqs} + seed + le32(counter) & 64\,B SHAKE128 b
 
 Matrix coefficients: consecutive little-endian 16-bit words mod $q$
 (no rejection; $2$-byte words always accepted). Mask coefficients: same
-discipline. Challenge stream: Appendix~\ref{sec:challenge}.
+discipline. Challenge stream: Section~\ref{sec:challenge}.
 
 \section{The RMD-Q assumption}
 \label{sec:assumption}
@@ -101,9 +104,9 @@ free monomials vanish at $s$, emit a pure-random equation with a vanishing
 quadratic pad instead. Term count is constant $m$.
 \end{definition}
 
-\begin{definition}[Planted MQ, v3 SHAKE stream]
+\begin{definition}[Planted MQ, v3 PRF stream]
 Identical structure to v2, with randomness from the byte stream of
-Section~\ref{sec:streams} (counter-mode SHAKE128, bit-length rejection)
+Section~\ref{sec:streams} (counter-mode ChaCha20-PRF, bit-length rejection)
 instead of Mersenne Twister. Same statistical contract (supports-first,
 uniform-hyperplane coefficients, constant term count); C-portable by
 construction. The v2 MT construction is retained for regression; all
@@ -141,18 +144,21 @@ All share $(n,q)=(256,3329)$, $\eta=\eta_e=2$; $W$ is total secret weight.
 \toprule
 Set & Cat & $k$ & $w$ & $W$ & $t$ & $m$ & Wire & Failure & pk/ct/sig (B) \\
 \midrule
-RMD-Q-512 & I & 2 & 128 & 256 & 8 & 12 & (10,4) & $2^{-184.9}$ & 800/768/1727 \\
-RMD-Q-768 & III & 3 & 160 & 480 & 10 & 12 & 12-bit & $2^{-328.9}$ & 1184/1536/2573 \\
-RMD-Q-1024 & V & 4 & 160 & 640 & 12 & 16 & 12-bit & $2^{-260.2}$ & 1568/1920/3429 \\
+RMD-Q-512 & I & 2 & 128 & 256 & 8 & 12 & (10,4) & $2^{-184.9}$ & 800/768/2158 \\
+RMD-Q-768 & III & 3 & 160 & 480 & 10 & 12 & (12,3) & $2^{-192.7}$ & 1184/1248/3208 \\
+RMD-Q-1024 & V & 4 & 160 & 640 & 12 & 16 & (12,4) & $2^{-205.3}$ & 1568/1664/4275 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Wire rule (measured): the strongest compression whose exact per-KEM
-failure clears $2^{-160}$. $(10,4)$ fails at $k=3$ ($2^{-80.5}$) and $k=4$
-($2^{-48.8}$); a full weight sweep shows no weight achieves compression
-with reference-level security at $k=3/4$. Secret keys: $\approx$250/430/670\,B
-sparse (flat-packed API form larger; see Section~\ref{sec:api}).
+Wire rule (measured): the smallest wires whose exact per-KEM failure
+clears $2^{-160}$ with margin (full $(d_u,d_v)$ sweep). $(10,3)$ fails at
+$k=2$ ($2^{-137.3}$); $(12,2)$ at $k=3$ ($2^{-88.3}$) and $(12,3)$ at
+$k=4$ ($2^{-152.6}$); Category~III/V ciphertexts trail ML-KEM by
+160/96\,B (structural at these weights, final). Secret keys:
+$\approx$250/430/670\,B sparse (flat-packed API form larger; see
+Section~\ref{sec:api}). The sig column above is the shipped C serializer;
+the 2-bit $w_1$ projection is 1727/2573/3429\,B (\texttt{docs/12}).
 
 \section{CPA-PKE (the foundation)}
 
@@ -171,9 +177,9 @@ deterministic given seeds).
 Fujisaki-Okamoto with implicit rejection, byte-exact domains from
 Section~\ref{sec:notation}:
 \begin{enumerate}
-\item \textbf{KeyGen} as above; $pkhash=\mathrm{SHAKE256}(
+\item \textbf{KeyGen} as above; $pkhash=\mathrm{BLAKE3}(
   \mathrm{lowbytes}(b)\|seed_A\|seed_P)$ (KEM convention, no prefix);
-  $\sigma=\mathrm{SHAKE256}(\text{implicit-reject}\|seed_s)$.
+  $\sigma=\mathrm{BLAKE3}(\text{implicit-reject}\|seed_s)$.
 \item \textbf{Encaps}$(pk,m)$: derive $coins$ (Table~1);
   $(u,v)=\mathrm{Encrypt}(pk,m,coins)$; wire-encode
   (Section~\ref{sec:wire}); derive $K$ from $(m,\mathrm{wire})$ (Table~1);
@@ -190,19 +196,23 @@ Section~\ref{sec:notation}:
 \texttt{pack12}: little-endian bit stream, 12 bits per coefficient
 ($q<4096$). Raw mode: $\mathrm{pack12}(u)\|\allowbreak\mathrm{pack12}(v)$;
 KDF binds low-byte serialization (matches Python \texttt{\_ct\_bytes}).
-Frozen compressed mode ($(10,4)$, $k=2$ only):
-$\mathrm{pack}_{10}(c_u)\|\allowbreak\mathrm{pack}_4(c_v)$ with
-$c_u=\mathrm{compress}_{10}(u)$,
-$c_v=\mathrm{compress}_4(v)$ (Kyber-style round-half-up, exact integer
-arithmetic, bit-identical both languages); KDF binds the packed bytes.
-Wire sizes: 1152 raw / 768 compressed ($k=2$); 1536 ($k=3$); 1920 ($k=4$).
+Frozen compressed modes: $(d_u,d_v)=(10,4)/(12,3)/(12,4)$ at
+$k=2/3/4$:
+$\mathrm{pack}_{d_u}(c_u)\|\allowbreak\mathrm{pack}_{d_v}(c_v)$ with
+$c_u=\mathrm{compress}_{d_u}(u)$,
+$c_v=\mathrm{compress}_{d_v}(v)$ (Kyber-style round-half-up, exact integer
+arithmetic, bit-identical both languages); KDF binds the packed bytes; raw
+mode is \texttt{comp=0}.
+Wire sizes: raw 1152/1536/1920; compressed 768/1248/1664; the frozen wire
+per set is the compressed one.
 
 \subsection{KEM KATs}
 
 \begin{itemize}
 \item Raw: \texttt{kat\_kem256}, \texttt{kat\_kem768},
   \texttt{kat\_kem1024}, each with a CBD twin.
-\item Frozen wire: \texttt{kat\_kem256\_comp} with its CBD twin.
+\item Frozen wires: \texttt{kat\_kem256/768/1024\_comp}, each with a CBD
+  twin.
 \item Toy: \texttt{kat\_toy16} and both \texttt{kat\_fo16} flavors.
 \end{itemize}
 Each pins seeds, $A/b/s/e/u/v$ flats, $K$, $K_{\mathrm{reject}}$,
@@ -232,7 +242,7 @@ $M=4$ high values ($q<2^{12}$).
 \item \textbf{KeyGen}$(seed_A,seed_P,seed_S)$: expand $A$; sample $s$
   (first nonce with $\ge2$ nonzero coords); sample $e$ (sparse weight-$n$,
   nonce 1); $P\gets\mathrm{Plant}_v3(seed_P,s)$; assert $P(s)=0$;
-  $b=As+e$; $pkhash=\mathrm{SHAKE256}(\text{sig-pk}\|
+  $b=As+e$; $pkhash=\mathrm{BLAKE3}(\text{sig-pk}\|
   \mathrm{lowbytes}(b)\|seed_A\|seed_P)$.
 \item \textbf{Sign}$(sk,msg[,rnd])$: $\mu$ as specified; mask seed
   $=\mu$ (deterministic) or $H(\mu,rnd)$ (hedged); $y\gets U(R_q^k)$
@@ -255,13 +265,6 @@ $M=4$ high values ($q<2^{12}$).
   $\mathit{py}'=P(z_{\mathrm{mq}})-c_s h$; re-derive $c$ from
   $(\mu,w_1,\mathit{py}')$ and compare; compare $c_s$. Accept iff all hold.
 \end{enumerate}
-
-Hint recovery: $w_1'[i]=(\mathrm{high}(w'[i])+\mathrm{sgn})\bmod 4$ at
-hinted positions, $\mathrm{high}(w'[i])$ elsewhere; exact because hints
-derive from the true transcript (zero aborts; wrap-safe by signed mod-4
-arithmetic). KATs: \texttt{kat\_sigprod\_\{512,768,1024\}} pin every field
-plus expected $w/\mathit{py}$ (verifier never trusts them: the C port
-derives the challenge from recomputed values and cross-checks).
 
 Hint recovery: $w_1'[i]=(\mathrm{high}(w'[i])+\mathrm{sgn})\bmod 4$ at
 hinted positions, $\mathrm{high}(w'[i])$ elsewhere; exact because hints
@@ -297,11 +300,11 @@ $\lceil n\eta\cdot2/8\rceil$ bytes per polynomial.
 \subsection{Challenge sampler}
 \label{sec:challenge}
 
-$c\gets\mathrm{Challenge}(seed)$: $buf=\mathrm{SHAKE128}(
+$c\gets\mathrm{Challenge}(seed)$: $buf=\mathrm{PRF}(
 \text{0x02sig-cpoly}\|seed,64)$; distinct positions plus signs from
 consecutive byte pairs $(p=\mathrm{byte}\bmod n$,
 $s=+1$ iff next byte even else $q-1)$, skipping used positions; on
-exhaustion append $\mathrm{SHAKE128}(buf\|[npos,\mathrm{len}\bmod256],64)$
+exhaustion append $\mathrm{PRF}(buf\|[npos,\mathrm{len}\bmod256],64)$
 and continue. Terminates with probability 1 on real hashes (unbounded loop
 on adversarial streams; CBMC proves memory safety + shape over all
 streams). Verified 900-vector C/Python byte-exact.
@@ -309,7 +312,7 @@ streams). Verified 900-vector C/Python byte-exact.
 \subsection{Planting stream}
 \label{sec:streams}
 
-Counter-mode SHAKE128: block $c$ is $\mathrm{SHAKE128}(
+Counter-mode PRF: block $c$ is $\mathrm{PRF}(
 \text{planted-mqs}\|seed_{16}\|\mathrm{le32}(c),64)$, consumed
 sequentially with leftovers preserved. $\mathrm{randrange}(n)$:
 $k=\mathrm{bit\_length}(n)$, take $\lceil k/8\rceil$ bytes masked to $k$
@@ -348,13 +351,13 @@ KEM $pk$ & $seed_A$[16] $\|$ $seed_P$[16] $\|$ pack12($b$) \\
 KEM $sk$ & pack12($s$) $\|$ $pkhash$[32] $\|$ $\sigma$[32] $\|$ $pk$ \\
 KEM $ct$ & frozen wire (Section~\ref{sec:wire}) \\
 KEM lengths & $pklen{=}32{+}kN{\cdot}12/8$; $sklen{=}kN{\cdot}12/8{+}64{+}pklen$; \\
-& $ctlen \in \{768, 1152, 1536, 1920\}$ per $(k,\mathrm{mode})$ \\
+& $ctlen \in \{768{,}1248{,}1664\}$ comp; $\{1152{,}1536{,}1920\}$ raw \\
 Sig $pk$ & $seed_A$[16] $\|$ $seed_P$[16] $\|$ pack12($b$) $\|$ pack12($P$ triples) $\|$ $t$ $\|$ $m$ \\
 Sig $sk$ & pack12($s$) $\|$ pack12($e$) $\|$ $pkhash$[32] $\|$ $pk$ \\
 Sig $sig$ & $w_{1,\mathrm{raw}}[kN]$ $\|$ $nh_{le16}$ $\|$ hints $\|$ $nc_{le16}$ $\|$ $c$ $\|$ \\
 & pack12($z_{\mathrm{lat}}$) $\|$ pack12($z_{\mathrm{mq}}$) $\|$ pack12($h$) $\|$ $c_s[1]$ \\
 Hint entry & pos-le16, sgn ($1{=}{+}1$, $0{=}{-}1$); $c$ entry: (pos, sgn01) \\
-Sig wire & 1727 / 2573 / 3429\,B \\
+Sig wire (C, measured) & 2158 / 3208 / 4275\,B (2-bit $w_1$ projection 1727/2573/3429) \\
 \bottomrule
 \end{tabular}
 }
@@ -365,8 +368,9 @@ Sig wire & 1727 / 2573 / 3429\,B \\
 Every vector deterministic (fixed seeds), regenerated by
 \texttt{run\_all.sh} stage one; stale vectors fail loudly. Production KEM:
 \texttt{kat\_kem256\{,\_cbd\}}, \texttt{kat\_kem768\{,\_cbd\}},
-\texttt{kat\_kem1024\{,\_cbd\}} (raw), \texttt{kat\_kem256\_comp\{,\_cbd\}}
-(frozen wire) --- seeds, flats, $K$, $K_{\mathrm{reject}}$, wire values.
+\texttt{kat\_kem1024\{,\_cbd\}} (raw),
+\texttt{kat\_kem\{256,768,1024\}\_comp\{,\_cbd\}} (frozen wires) --- seeds,
+flats, $K$, $K_{\mathrm{reject}}$, wire values.
 Signatures: \texttt{kat\_sigprod\_\{512,768,1024\}} --- seeds, key flats,
 $P$ triples/offsets/lengths, $w/w_1$/hints/$\mathit{py}$ expected values,
 $c$, both openings, $h$, $\mu$. Toy/calibration: \texttt{kat\_toy16},
@@ -375,13 +379,13 @@ $c$, both openings, $h$, $\mu$. Toy/calibration: \texttt{kat\_toy16},
 
 \section{Measured tables}
 
-Failure rates per KEM (exact): $2^{-184.9}$ / $2^{-328.9}$ / $2^{-260.2}$.
+Failure rates per KEM (exact): $2^{-184.9}$ / $2^{-192.7}$ / $2^{-205.3}$.
 Lattice-leg model estimates at frozen weights (models, not claims):
 $2^{115}$ / $2^{207}$ / $2^{304}$ classical ($2^{104}$ / $2^{188}$ /
 $2^{276}$ quantum), validated within 3 bits on ML-KEM-512 with
-regression pins. Speeds: poly multiply 4.2\,$\mu$s, mat-vec $k=2$
-$\approx$17\,$\mu$s, full-trial CBD 0.10\,ms, sign/verify 0.02\,s per side
-(Python). Sizes: Section~\ref{sec:params} table.
+regression pins. Speeds: poly multiply 4.3\,$\mu$s
+(11.7$\times$), mat-vec $k=2$ 13.0\,$\mu$s, full-trial CBD 0.10\,ms,
+sign/verify 0.02\,s per side (Python). Sizes: Section~\ref{sec:params} table.
 
 \section{Claims, non-claims, gaps}
 

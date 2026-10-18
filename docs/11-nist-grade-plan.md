@@ -38,7 +38,7 @@
 | Lattice leg, Cat I/III/V in-model | 2^115 / 2^203 / 2^298 | 2^115 / 2^207 / 2^304 | MEASURED (at/above ref) |
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
-| Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 1727 / 2573 / 3429 B (v3 hints) | MEASURED, ahead everywhere |
+| Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 2158 / 3208 / 4275 B measured in C (2-bit-w1 projection 1727/2573/3429) | MEASURED; track suspended after P0 forgery |
 | Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 47/54/62 µs k=3 keygen/encap/decap | MEASURED; trails 1.6/2.6/2.1x (K5 note; cross-primitive) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.6 KiB linked core (M4 -Os); raw 8.6 KiB (K5 note) |
@@ -130,6 +130,14 @@
   frozen per set, API `comp=1` generalized (per-set du,dv), KATs added
   (`kat_kem768_comp*.json`, `kat_kem1024_comp*.json`), C byte-exact via
   `make test768 test1024 test-api`; `spec/03` + `docs/13` updated.
+- K6 -- one-truth documentation pass (2026-10-18): research paper,
+  whitepaper, yellowpaper, and docs re-baselined on the shipped state —
+  measured C sig wires 2158/3208/4275 B (2-bit-w1 projection
+  1727/2573/3429 B kept as the redesign record), frozen
+  (10,4)/(12,3)/(12,4) wires, failures 2^-184.9/2^-192.7/2^-205.3, CBMC
+  821 core properties + 3,531 challenge-sampler checks, bench 11.7x
+  multiply / 15.4x matvec-k2, NTT-KEM 1.36M M4 cycles projected, K5
+  suite throughout; PDFs rebuilt.
 
 ## Milestones
 
@@ -139,8 +147,8 @@
 - **M2 — KEM at all sets.** Python KATs + C byte-exact harnesses + failure
   analysis per set. Check: `run_all.sh` green incl. new suites. DONE
   2026-10-16 (kem768/kem1024 C cross-checks pass sparse+CBD; wire rule
-  measured: (10,4)/12-bit/12-bit; failures 2^-185/2^-329/2^-260 — the
-  III/V wires were tightened by the K4 sweep, see K4 note above).
+  measured: (10,4)/(12,3)/(12,4); failures 2^-184.9/2^-192.7/2^-205.3 —
+  the III/V wires were tightened by the K4 sweep, see K4 note above).
 - **M3 — CT-only + hardened.** Delete speed-path branches, `hardened` flags
   default, CBMC on new code. Check: `make test` == CT build. DONE
   2026-10-16 (dispatch defaults flipped to `_ct` twins in `rmdq.h`/`ntt.h`;
@@ -150,13 +158,15 @@
 - **M4 — Production signature.** Spec + Python + C + KATs + proof sketch.
   DONE 2026-10-16: mechanism (`rmdq_sig_prod.py` v3 hints), C port
   (`c/sig_prod.c` byte-exact K=2/3/4), C SIGNING + sig API
-  (`rmdq_sig_keygen/sign/verify`, SHAKE-stream planting byte-exact vs
-  Python KATs), proof sketches with gap tables (`docs/14`).
+  (`rmdq_sig_keygen/sign/verify`, planted-MQ byte-exact vs
+  Python KATs; the sampling stream was swapped to the PRF in K5), proof
+  sketches with gap tables (`docs/14`).
   Compressed C-FO DONE (768 B wire, sparse+CBD, byte-exact K/Kreject).
 - **M5 — Submission package.** Docs + API + KAT bundle a reviewer can run
   blind. Check: fresh-machine reproduce passes. DONE 2026-10-16
   (`c/rmdq_api.h/.c` public KEM AND signature API, `c/kat_verify.c` blind
-  bundle over all 8 production KEM vectors, `docs/13-submission.md`
+  bundle over all production KEM vectors (8 at the time; 12 since the
+  compressed wires landed), `docs/13-submission.md`
   stranger's guide, fresh-clone `run_all.sh` green);
   C signature API covered above; external fresh-machine run stays queued
   with M6 (no second machine on site).

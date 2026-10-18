@@ -5,7 +5,7 @@
 
 \begin{definition}[Search-RMD-Q]
 Parameters $(n,q,k,\eta,w,\eta_e,t,m)$, $N=k{\cdot}n$.
-\textsf{Gen} samples $A \gets U(R_q^{k\times k})$ (SHAKE128),
+\textsf{Gen} samples $A \gets U(R_q^{k\times k})$ (BLAKE3-XOF),
 $s \gets S(\eta,w)^k$, $e \gets \mathrm{noise}(\eta_e)$,
 $P \gets \mathrm{Plant}(t,m)$ conditioned on $P(s)=0$, and sets $b = As+e$.
 Given $x=(A,b,P)$, find $s'$ with $\mathrm{wt}(s')\le k{\cdot}w$,
@@ -63,9 +63,9 @@ free monomials vanish at $s$ (then uniform-random, no conditioning at
 all). Given supports and $s$, coefficients are uniform over the hyperplane
 $\{c : \langle c,\mathrm{evals}\rangle = 0\}$ minus a $1/q$ slice.
 Two randomness sources share this structure: a v2 Mersenne-Twister stream
-(regression baseline) and a v3 SHAKE-stream source (counter-mode SHAKE128
-with bit-length rejection, C-portable by construction, byte-exact in both
-languages). Measured: fix-coefficient $\chi^2 = 17.4$ on 209 samples over
+(regression baseline) and a v3 PRF-stream source (\texttt{rmdq\_prf\_stream}:
+ChaCha20 keyed by BLAKE3, counter mode with bit-length rejection,
+C-portable by construction, byte-exact in both languages). Measured: fix-coefficient $\chi^2 = 17.4$ on 209 samples over
 $\mathbb{Z}_{17}^*$ (null mean 15); positions spread over
 $\mathrm{supp}(s)$; planting at $(256,t{=}8)$ runs instantly.
 Accepted residual leakage (pad terms on zero coordinates, $1/q$

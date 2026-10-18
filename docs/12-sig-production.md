@@ -55,13 +55,14 @@ relation with noise < 2^D + 2*tau < q/2).
 
 ## Parameters and measured analysis (v3 wire)
 
-| set | τ | challenge space (bits) | hints (measured) | wire |
-|-----|---|------------------------|------------------|------|
-| 512 | 39 | ~198 | 5 | 1727 B (ML-DSA-44: 2420) |
-| 768 | 49 | ~228 | 5 | 2573 B (ML-DSA-65: 3309) |
-| 1024 | 60 | ~260 | 11 | 3429 B (ML-DSA-87: 4627) |
+| set | τ | challenge space (bits) | hints (KAT) | wire |
+|-----|---|------------------------|-------------|------|
+| 512 | 39 | ~198 | 5 | 1727 B projected; 2158 B shipped C (ML-DSA-44: 2420) |
+| 768 | 49 | ~228 | 6 | 2573 B projected; 3208 B shipped C (ML-DSA-65: 3309) |
+| 1024 | 60 | ~260 | 12 | 3429 B projected; 4275 B shipped C (ML-DSA-87: 4627) |
 
-Ahead of ML-DSA at every level (-693 / -736 / -1198 B). Falcon-class
+Ahead of ML-DSA at every level: -262 / -101 / -352 B as shipped in C
+(projected trims -693 / -736 / -1198 B under 2-bit w1 packing). Falcon-class
 sizes (~666 B) remain structurally out of reach (uniform responses are
 incompressible; the single-opening merger is blocked by the linear-term
 defect) -- recorded, not hidden.

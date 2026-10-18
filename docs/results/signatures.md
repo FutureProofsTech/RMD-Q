@@ -2,7 +2,10 @@
 
 > v1 remains the toy mechanism below; v2 (`ref/rmdq_sig_prod.py`) is the
 > production track. No security level is claimed until plan M6.
-> See `spec/05-signature.md`, `docs/12-sig-production.md`.
+> See `spec/05-signature.md`, `docs/12-sig-production.md`. The track is
+> suspended after the found P0 forgery
+> (`docs/audit/P0-signature-forgery.md`); the results below are kept as
+> the redesign record.
 
 ## v2: what exists and passes (2026-10-16)
 
@@ -14,11 +17,11 @@
 | Lattice-slack tamper reject at q=3329 | Pass |
 | Residual: max \|\|c·e\|\| = 36 vs slack 312 | 8.7x margin, asserted in-test |
 | KATs at all three sets (tau 39/49/60) | Pass (`kat_sigprod_{512,768,1024}.json`) |
-| Wire k=2/k=3/k=4 (v3 hints) | 1727 / 2573 / 3429 B — ahead of ML-DSA-44/65/87 (2420/3309/4627 B) |
+| Wire k=2/k=3/k=4 (v3 hints, shipped C serializer) | 2158 / 3208 / 4275 B — ahead of ML-DSA-44/65/87 (2420/3309/4627 B); 2-bit w1 projection 1727/2573/3429 B |
 | Hint tampers (drop/flip/reorder) | Rejected (`tests/test_sig_prod.py`) |
-| C verify port byte-exact (K=2/3/4) | Pass (`c/sig_prod.c`, `make test-sigprod`) |
+| C sign+verify port byte-exact, every field (K=2/3/4) | Pass (`c/sig_prod.c`, `make test-sigprod`) |
 | Challenge sampler differential (900 vectors) | Pass (`tests/test_challenge_diff.py`) |
-| CBMC challenge sampler (memory safety + shape) | 827/827 (`docs/audit/cbmc_sig_challenge.c`) |
+| CBMC challenge sampler (memory safety + shape; termination excluded, `--no-unwinding-assertions`) | 3,531/3,531 (`docs/audit/cbmc_sig_challenge.c`) |
 
 ## v1 (toy mechanism, retained for calibration)
 
