@@ -92,12 +92,12 @@ test-sig4-timing: sig4_timing
 # CBMC proofs of the v4 serializer + range-check foundations (G4.4);
 # skipped when cbmc is not installed.
 cbmc-sig4: cbmc_sig4.c sig4.c sig4.h
-	@command -v cbmc >/dev/null 2>&1 || { echo "cbmc not found -- cbmc-sig4 SKIPPED"; exit 0; }
-	cbmc cbmc_sig4.c --function harness_pack_z18_roundtrip --unwind 300
-	cbmc cbmc_sig4.c --function harness_unpack_tri4 --unwind 8
-	cbmc cbmc_sig4.c --function harness_range_foundations --unwind 300
-	cbmc cbmc_sig4.c --function harness_z18_domain
-	@echo "cbmc-sig4: all four harnesses VERIFICATION SUCCESSFUL"
+	@command -v cbmc >/dev/null 2>&1 || { echo "cbmc not found -- cbmc-sig4 SKIPPED"; exit 0; }; \
+	cbmc cbmc_sig4.c --function harness_pack_z18_roundtrip --unwind 300 && \
+	cbmc cbmc_sig4.c --function harness_unpack_tri4 --unwind 8 && \
+	cbmc cbmc_sig4.c --function harness_range_foundations --unwind 300 && \
+	cbmc cbmc_sig4.c --function harness_z18_domain && \
+	echo "cbmc-sig4: all four harnesses VERIFICATION SUCCESSFUL"
 kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify
