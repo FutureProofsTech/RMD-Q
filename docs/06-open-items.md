@@ -195,6 +195,20 @@
      all 13 AVX2 NTT consumer targets (touch-verified). Remaining NTT
      levers: BLAKE3 XOF batching; chacha blocks8 lane scheduling;
      possible pack16/expand16 fold into the first/last layer.
+ 6e. **Perf [K15 SIMD MEASURED 2026-10-18]**: Track 5 opens. BLAKE3
+     XOF tail batching: `rmdq_blake3_root8_tail_avx2` stores 1..8 of the
+     8 computed output blocks (root8 is now a wrapper), and `b3_xof2`
+     batches 256..511-byte tails (4..7 whole blocks) instead of serial
+     single compressions — the 784-byte sig4 `expand_a4` squeeze runs
+     512 + 256 + one single (was 512 + 5 singles). Probe (interleaved,
+     taskset -c 2, 5 rounds): median 607.2 -> 471.3 ns/squeeze (-22.4%,
+     1.29x); sig4 sign k=2 non-regressed (new <= base every round,
+     within session noise). KATs byte-exact, primitives_test OK,
+     run_all ALL_OK, timing-smoke 0 sign-jumps; KEM path untouched
+     (expand_A = clean 512 B root8). Evidence
+     `docs/audit/evidence/k15-simd-bench.log`. Remaining Track 5 levers:
+     chacha blocks8 lane scheduling; sparse-sampler tiling; possible
+     pack16/expand16 fold into the first/last NTT layer.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers

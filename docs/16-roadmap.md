@@ -158,7 +158,11 @@ production**, not further patching of the q = 3329 mask.
 
 ## Track 5 — Performance levers (K15, only after tracks above)
 
-- BLAKE3 XOF tail batching (≈17% of `expand_A` remains serial).
+- BLAKE3 XOF tail batching. DONE: `rmdq_blake3_root8_tail_avx2` +
+  `b3_xof2` 256..511 B tail path; 784 B squeeze median 607->471 ns
+  (-22.4%, 1.29x) interleaved probe, sign non-regressed, KAT byte-exact,
+  run_all ALL_OK — evidence `docs/audit/evidence/k15-simd-bench.log`.
+  KEM path untouched (expand_A = clean 512 B root8).
 - ChaCha20 blocks8 lane scheduling.
 - Sparse-sampler tiling; `pack16`/`expand16` fold passes.
 - Every change byte-exact gated and measured interleaved A/B against the

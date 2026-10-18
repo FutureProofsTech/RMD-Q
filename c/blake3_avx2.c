@@ -182,11 +182,16 @@ static void a3_round8(__m256i s[16], const __m256i m[16]) {
     a3_g8(&s[3], &s[4], &s[9], &s[14], m[14], m[15]);
 }
 
-/* Write 8 consecutive root output blocks (512 bytes). cv/block/blen/flags
- * describe the root node; lane j uses counter ob+j. */
-void rmdq_blake3_root8_avx2(unsigned char *out, const unsigned cv[8],
-                            const unsigned block[16], unsigned ob,
-                            unsigned blen, unsigned flags) {
+/* Write N consecutive root output blocks (N*64 bytes), N in 1..8. Same
+ * computation as root8 (all 8 lanes); lanes >= N are computed but not
+ * stored (no output overrun). Used to batch XOF tails: e.g. the 784-byte
+ * signature squeeze = root8 (512) + root8-tail(4) (256) + one single
+ * block (16). Byte-identical to N single compressions with counters
+ * ob..ob+N-1 (KATs + primitives_test enforce). */
+void rmdq_blake3_root8_tail_avx2(unsigned char *out, int nblocks,
+                                 const unsigned cv[8],
+                                 const unsigned block[16], unsigned ob,
+                                 unsigned blen, unsigned flags) {
     __m256i s[16], m[16], t8;
     unsigned mm[16], t[16], tmp[16][8];
     int i, rr, j;
@@ -212,9 +217,17 @@ void rmdq_blake3_root8_avx2(unsigned char *out, const unsigned cv[8],
                      : _mm256_xor_si256(s[i], _mm256_set1_epi32((int)cv[i - 8]));
         _mm256_storeu_si256((__m256i *)(void *)tmp[i], t8);
     }
-    for (j = 0; j < 8; j++)
+    for (j = 0; j < nblocks && j < 8; j++)
         for (i = 0; i < 16; i++)
             a3_store32(out + 64 * j + 4 * i, tmp[i][j]);
+}
+
+/* Write 8 consecutive root output blocks (512 bytes). cv/block/blen/flags
+ * describe the root node; lane j uses counter ob+j. */
+void rmdq_blake3_root8_avx2(unsigned char *out, const unsigned cv[8],
+                            const unsigned block[16], unsigned ob,
+                            unsigned blen, unsigned flags) {
+    rmdq_blake3_root8_tail_avx2(out, 8, cv, block, ob, blen, flags);
 }
 
 #endif /* __AVX2__ */

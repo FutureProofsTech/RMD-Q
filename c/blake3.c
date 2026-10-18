@@ -18,6 +18,10 @@ void rmdq_blake3_compress_avx2(unsigned out[16], const unsigned cv[8],
 void rmdq_blake3_root8_avx2(unsigned char *out, const unsigned cv[8],
                             const unsigned block[16], unsigned ob,
                             unsigned blen, unsigned flags);
+void rmdq_blake3_root8_tail_avx2(unsigned char *out, int nblocks,
+                                 const unsigned cv[8],
+                                 const unsigned block[16], unsigned ob,
+                                 unsigned blen, unsigned flags);
 #endif
 
 static const unsigned b3_iv[8] = {
@@ -222,6 +226,16 @@ static void b3_xof2(unsigned char *out, unsigned long outlen,
             rmdq_blake3_root8_avx2(out + pos, cv_in, block, ob, blen, flags);
             pos += 512u;
             ob += 8u;
+            continue;
+        }
+        if (take >= 256u) {
+            /* K15 tail batching: 4..7 whole blocks in one 8-lane pass
+             * (lanes >= nblocks computed but not stored). */
+            unsigned long nb = take / 64u;
+            rmdq_blake3_root8_tail_avx2(out + pos, (int)nb, cv_in, block,
+                                        ob, blen, flags);
+            pos += nb * 64u;
+            ob += (unsigned)nb;
             continue;
         }
 #endif
