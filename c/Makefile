@@ -6,18 +6,19 @@ CFLAGS=-std=c90 -Wall -Wextra -O3 -Werror
 # the avx2 twins when __AVX2__ is defined. Other platforms: empty.
 UNAME_M := $(shell uname -m)
 ifeq ($(UNAME_M),x86_64)
-AVX2SRC = ntt_avx2.c
+AVX2SRC = ntt_avx2.c keccak4x_avx2.c
 CFLAGS += -mavx2
-STRICT_AVX = $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c ntt_avx2.c -o /tmp/strict_avx.o
+STRICT_AVX = $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c ntt_avx2.c -o /tmp/strict_avx.o && \
+             $(CC) -std=c99 -Wall -Wextra -Wconversion -O2 -Werror -mavx2 -c keccak4x_avx2.c -o /tmp/strict_k4x.o
 else
 AVX2SRC =
 STRICT_AVX = @echo "(strict-avx skipped: no AVX2 on this host)"
 endif
 all: selftest fips202_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
 selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
-	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
+	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 fips202_test: fips202_test.c fips202.c fips202.h
-	$(CC) $(CFLAGS) -o fips202_test fips202_test.c fips202.c
+	$(CC) $(CFLAGS) -o fips202_test fips202_test.c fips202.c keccak4x_avx2.c
 kem_toy: kem_toy.c rmdq.c rmdq.h fips202.c fips202.h
 	$(CC) $(CFLAGS) -o kem_toy kem_toy.c rmdq.c fips202.c
 kem_fo: kem_fo.c rmdq.c rmdq.h fips202.c fips202.h
@@ -112,7 +113,7 @@ trials: trial_kem
 	./trial_kem 1000 sparse
 	./trial_kem 2000 cbd
 no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fips202.c fips202.h kem256.c cbd_test.c pack_test.c barrett_test.c
-	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
+	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_selftest selftest.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 	/tmp/nl_selftest
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem_fo kem_fo.c rmdq.c fips202.c
 	/tmp/nl_kem_fo ../tests/kat_fo_cbd16.json
@@ -131,7 +132,7 @@ no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_compress compress_test.c rmdq.c
 	/tmp/nl_compress ../tests/kat_compress.json
 ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c fips202.c fips202.h kem256.c
-	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
+	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_selftest selftest.c rmdq.c ntt.c $(AVX2SRC) fips202.c
 	/tmp/ct_selftest
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_kem_fo kem_fo.c rmdq.c fips202.c
 	/tmp/ct_kem_fo ../tests/kat_fo16.json
@@ -201,7 +202,7 @@ m4-footprint:
 # Evidence: docs/audit/evidence/k4-parity-bench.log; harness header has the
 # build/run lines and caveats (as-shipped builds, single machine).
 parity-bench:
-	$(CC) -O3 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c fips202.c -lcrypto -o /tmp/bench_parity
+	$(CC) -O3 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c keccak4x_avx2.c fips202.c -lcrypto -o /tmp/bench_parity
 	/tmp/bench_parity 300
 
 # K3 formal core evidence (manual; not part of the gate). Requires frama-c

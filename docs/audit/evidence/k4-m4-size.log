@@ -1,12 +1,9 @@
+# K4 Cortex-M4 footprint evidence (make -C c m4-check m4-footprint)
+# toolchain: arm-none-eabi-gcc 15.2.0-4.fc44; flags -Os; linked = --gc-sections + -nostartfiles
+# K4.3 note: raw core + linked core unchanged (expand_A batching is x86-only,
+#   scalar fallback on ARM); full API package +204 B (15952 B text) from the wrapper.
+
 make: Entering directory '/home/workstation/Documents/try/c'
-arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c rmdq.c -o /tmp/m4_rmdq.o
-arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c fips202.c -o /tmp/m4_fips.o
-arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c ntt.c -o /tmp/m4_ntt.o
-arm-none-eabi-size /tmp/m4_rmdq.o /tmp/m4_fips.o /tmp/m4_ntt.o
-   text	   data	    bss	    dec	    hex	filename
-   1848	      0	      0	   1848	    738	/tmp/m4_rmdq.o
-   1620	      0	      0	   1620	    654	/tmp/m4_fips.o
-   4904	      0	  24576	  29480	   7328	/tmp/m4_ntt.o
 arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c rmdq.c -o /tmp/m4_rmdq_fs.o
 arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c fips202.c -o /tmp/m4_fips_fs.o
 arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -ffunction-sections -fdata-sections -c ntt.c -o /tmp/m4_ntt_fs.o
@@ -20,36 +17,6 @@ arm-none-eabi-size /tmp/m4_fw_core.elf
 == linked full API package (KEM + signature, gc-sections) ==
 arm-none-eabi-size /tmp/m4_fw_api.elf
    text	   data	    bss	    dec	    hex	filename
-  15748	     32	 363316	 379096	  5c8d8	/tmp/m4_fw_api.elf
+  15952	     32	 363316	 379300	  5c9a4	/tmp/m4_fw_api.elf
 == raw core objects per file (v0.1 metric; run m4-check for the echo) ==
 make: Leaving directory '/home/workstation/Documents/try/c'
-== kept function set in linked core (nm) ==
-R __data_start
-R _edata
-r RC
-r RMDQ_FWT
-r RMDQ_ZINVW
-r RMDQ_ZP
-t barrett_u32
-t keccak_absorb_squeeze.constprop.0
-t keccakf
-T main
-T memcpy
-T memset
-T rmdq_cbd
-T rmdq_compress
-T rmdq_decompress
-T rmdq_mat_vec_mul_ntt_ct
-T rmdq_mq_eval
-T rmdq_ntt_fwd_ct
-T rmdq_ntt_inv_ct
-T rmdq_pack
-T rmdq_poly_mul_ct
-T rmdq_poly_mul_ntt_ct
-T rmdq_poly_sub
-T rmdq_sample_sparse_ct
-T rmdq_shake128
-T rmdq_shake256
-T rmdq_unpack
-t sub_q_masked
-t use

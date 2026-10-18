@@ -57,5 +57,23 @@ int main(void) {
         } else printf("shake128 multi-block ok\n");
     }
 
+#ifdef __AVX2__
+    /* K4.3: 4-way AVX2 SHAKE128 squeeze (expand_A batching) vs 4 scalar
+     * calls, full 4x1024 bytes, LCG inputs. */
+    {
+        static unsigned char in4[4 * 24], o4[4 * 1024], ref4[1024];
+        unsigned int st = 0x9e3779b9u;
+        int s, q, bad = 0;
+        for (q = 0; q < 4 * 24; q++) { st = st * 1103515245u + 12345u; in4[q] = (unsigned char)(st >> 24); }
+        rmdq_shake128x4_1024(o4, in4);
+        for (s = 0; s < 4 && !bad; s++) {
+            rmdq_shake128(ref4, 1024, in4 + 24 * s, 24);
+            if (memcmp(ref4, o4 + 1024 * s, 1024) != 0) bad = 1;
+        }
+        if (bad) { printf("FAIL shake128x4 equiv\n"); fails++; }
+        else printf("shake128x4 equiv ok (4x1024B vs scalar)\n");
+    }
+#endif
+
     return fails ? 1 : 0;
 }

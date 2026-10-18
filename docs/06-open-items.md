@@ -92,15 +92,17 @@
     K4.2 optimizations LANDED]**: taskset-pinned medians, 300 reps,
     production build vs OpenSSL 3.5.9 ML-KEM as-shipped (evidence
     `docs/audit/evidence/k4-parity-bench.log`): keygen/encap/decap us —
-    k=2 37/47/61 vs 22/15/24; k=3 67/75/89 vs 34/21/32;
-    k=4 106/115/135 vs 51/28/43 (was 58/72/87, 108/121/138, 174/189/212
-    before K4.2: -O3 build + 32-bit-lane barrett8; keccakf now ~1030
-    cyc/perm, reference-C quality). We trail ~1.7-3.6x on this box;
-    OpenSSL ML-KEM internals not audited. Remaining levers, in order:
-    x86-64 Keccak asm (~24% of runtime, biggest single item), lazy
-    NTT reduction (drop butterfly corrections, ~5% overall, needs a
-    bound analysis), AVX2 vectorization of the matvec/poly-mul pointwise
-    loops (~9%). Ahat: hot 25.6us vs cold 32us (~20%; pointwise+inverse
+    k=2 31/42/55 vs 22/15/24; k=3 54/57/73 vs 34/21/33;
+    k=4 82/92/112 vs 51/28/44 (was 58/72/87, 108/121/138, 174/189/212
+    before K4.2/K4.3: -O3 build + 32-bit-lane barrett8 + 4-way KECCAK
+    for expand_A, c/keccak4x_avx2.c, 2.27x measured, equiv-checked).
+    We trail ~1.4-3.3x on this box; OpenSSL ML-KEM internals not
+    audited. Remaining levers, in order: lazy NTT reduction (drop some
+    butterfly corrections; NTT is now the top cost, ~7% overall, needs
+    a bound analysis), 4-way batching of the remaining per-poly SHAKE
+    streams (sample_vec/coins, ~3%), AVX2 vectorization of the
+    matvec/poly-mul pointwise loops (~3%), scalar-Keccak asm only if
+    the gap must close further. Ahat: hot 25.6us vs cold 32us (~20%; pointwise+inverse
     dominate — honest, smaller than hoped). Montgomery: EVALUATED AND
     DEFERRED (Barrett exhaustive-proven; K4.2 got the cheap factor
     without touching semantics). M4 DSP assembly after C freeze.

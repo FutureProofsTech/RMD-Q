@@ -41,19 +41,35 @@ int rmdq_kem_ctlen_mode(int k, int comp) {
 int rmdq_kem_ctlen(int k) { return rmdq_kem_ctlen_mode(k, 1); }
 
 static void expand_A(const unsigned char *seedA, int k, int *A) {
-    int i, j, t;
-    for (i = 0; i < k; i++) {
-        for (j = 0; j < k; j++) {
-            static const unsigned char tag[6] = {0x00, 'k', 'e', 'm', '-', 'a'};
-            unsigned char in[24], out[1024];
-            memcpy(in, tag, 6);
-            memcpy(in + 6, seedA, 16);
-            in[22] = (unsigned char)i;
-            in[23] = (unsigned char)j;
-            rmdq_shake128(out, 1024, in, 24);
+    /* K4.3: the k^2 matrix-entry squeezes are independent and same-length;
+     * on x86_64 they run through the 4-way AVX2 SHAKE (groups of 4, leftover
+     * scalar). Byte-identical to the scalar loop (selftest equiv + KATs). */
+    static const unsigned char tag[6] = {0x00, 'k', 'e', 'm', '-', 'a'};
+    int e, nent = k * k, t;
+    unsigned char in[4 * 24], out[4 * 1024];
+    for (e = 0; e < nent; e += 4) {
+        int grp = (nent - e < 4) ? (nent - e) : 4, g;
+        for (g = 0; g < grp; g++) {
+            int idx = e + g;
+            memcpy(in + 24 * g, tag, 6);
+            memcpy(in + 24 * g + 6, seedA, 16);
+            in[24 * g + 22] = (unsigned char)(idx / k);
+            in[24 * g + 23] = (unsigned char)(idx % k);
+        }
+        if (grp == 4) {
+#ifdef __AVX2__
+            rmdq_shake128x4_1024(out, in);
+#else
+            for (g = 0; g < 4; g++) rmdq_shake128(out + 1024 * g, 1024, in + 24 * g, 24);
+#endif
+        } else {
+            for (g = 0; g < grp; g++) rmdq_shake128(out + 1024 * g, 1024, in + 24 * g, 24);
+        }
+        for (g = 0; g < grp; g++) {
             for (t = 0; t < N; t++) {
-                unsigned int wv = (unsigned int)out[2 * t] | ((unsigned int)out[2 * t + 1] << 8);
-                A[(i * k + j) * N + t] = (int)(wv % Q);
+                unsigned int wv = (unsigned int)out[1024 * g + 2 * t] |
+                                  ((unsigned int)out[1024 * g + 2 * t + 1] << 8);
+                A[(e + g) * N + t] = (int)(wv % Q);
             }
         }
     }

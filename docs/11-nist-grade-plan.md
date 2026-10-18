@@ -39,7 +39,7 @@
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 1727 / 2573 / 3429 B (v3 hints) | MEASURED, ahead everywhere |
-| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 67/75/89 µs k=3 keygen/encap/decap | MEASURED; trails 2.0/3.6/2.7x (K4 note) |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 54/57/73 µs k=3 keygen/encap/decap | MEASURED; trails 1.6/2.7/2.2x (K4 note) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.2 KiB linked core (M4 -Os); raw 8.2 KiB (K4 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
@@ -62,16 +62,24 @@
   4558 -> 2190 ns) and catches a latent buffer bug in the legacy toy
   harness (fixed); (2) `barrett8` rewritten to 32-bit lanes (`vpmulld`
   one-uop products; all NTT operands < q so every product < 2^24) —
-  halves the AVX2 Barrett cost. Remaining gap is mostly Keccak (no asm
-  yet) and honest rejection-sampling work; next levers recorded in
-  docs/06 item 6.
+  halves the AVX2 Barrett cost.
+- K4.3 -- 4-way Keccak for `expand_A` (c/keccak4x_avx2.c): the k^2
+  matrix-entry SHAKE128 squeezes are independent and same-length, so
+  they run as one 4-way AVX2 permutation (groups of 4, leftover scalar).
+  Measured 2.27x vs 4 scalar calls; byte-identical (fips202_test +
+  selftest equiv checks; every KAT re-passed). Final medians (two pinned
+  runs; evidence k4-parity-bench.log): k=2 31/42/55, k=3 54/57/73,
+  k=4 82/92/112 µs vs OpenSSL 22/15/24, 34/21/33, 51/28/44 — trail
+  1.4-3.3x (from 3-7x at K4.1 start; cumulative -37..-53% our side).
+  Cat I keygen is 1.4x. Remaining levers recorded in docs/06 item 6.
 - Object size (`make -C c m4-check m4-footprint`; evidence
   `docs/audit/evidence/k4-m4-size.log`): linked core footprint 6360 B
   text at Cortex-M4 -Os with `--gc-sections` (production entry set of
   `rmdq_api.o` via `nm -u`; test-only cross-check NTT variants dropped
-  as dead code) — under the 8 KB target; raw core objects 8372 B (v0.1
+  as dead code) — under the 8 KB target;   raw core objects 8372 B (v0.1
   metric was 7382 B; growth = K2 sampler + MQ eval + batch NTT). Full
-  KEM+signature API package: 15748 B text. RAM note: the core keeps a
+  KEM+signature API package: 15952 B text (K4.3: +204 B for the expand_A
+  batching wrapper; linked core unchanged at 6360 B). RAM note: the core keeps a
   24 KiB static workspace (k=4 matvec) and the API layer ~314 KiB static
   scratch — relevant for small-MCU users, not a size row.
 - Ciphertext size III/V: the original wire rule evaluated two candidates
