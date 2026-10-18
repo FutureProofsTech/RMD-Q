@@ -152,9 +152,16 @@ production**, not further patching of the q = 3329 mask.
   1.05x; dim-160/192 β=40 under-converged at 1.22x/1.42x; β=50 killed
   at 240 s); full-budget points run nightly.
 - Nightly scheduled CI for full-budget runs (`test_sig256`,
-  `mitm_pruned`, `grobner_gf`, BKZ ladder), logs attached as artifacts
-  (`.github/workflows/nightly.yml`). These stay out of the push gate —
-  budgets are hours, not minutes.
+  `mitm_pruned` battery, `grobner_gf`, BKZ ladder), logs attached as
+  artifacts (`.github/workflows/nightly.yml`). These stay out of the
+  push gate — budgets are hours, not minutes. K14 fix: per-step
+  `continue-on-error` had been masking instant failures (the old
+  single-instance MITM was also stale — its pre-K5 seed became
+  degenerate, "break at 17"); the step now runs an 8-seed × 4M battery
+  and a final verdict step reddens the nightly if any campaign step
+  failed. Re-baseline: 0 forgeries, degenerate instances flagged
+  `artifact`, stalls at best residual 29–33 — evidence
+  `docs/audit/evidence/k14-mitm-battery.log`.
 
 ## Track 5 — Performance levers (K15, only after tracks above)
 

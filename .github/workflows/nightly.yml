@@ -36,6 +36,7 @@ jobs:
           python3 -c "import fpylll; print('fpylll', fpylll.__version__)"
 
       - name: SIG-256 full budget (test_sig256)
+        id: sig256
         run: |
           mkdir -p docs/audit/evidence
           set -o pipefail
@@ -43,16 +44,18 @@ jobs:
             | tee docs/audit/evidence/k14-nightly-sig256.log
         continue-on-error: true
 
-      - name: MITM pruned, full budget
+      - name: MITM pruned battery (4M x 8 seeds)
+        id: mitm
         run: |
           set -o pipefail
           timeout -s KILL 1800 python3 -c "import sys; sys.path.insert(0, 'ref'); \
             from break_mitm_pruned import main; \
-            sys.exit(0 if main(4000000) else 0)" 2>&1 \
+            sys.exit(2 if main(4000000, 8) else 0)" 2>&1 \
             | tee docs/audit/evidence/k14-nightly-mitm.log
         continue-on-error: true
 
       - name: Grobner GF(17) slice
+        id: grobner
         run: |
           set -o pipefail
           timeout -s KILL 1800 python3 ref/grobner_gf.py 2>&1 \
@@ -60,6 +63,7 @@ jobs:
         continue-on-error: true
 
       - name: BKZ ladder dim 128/160/192 (N=64/80/96)
+        id: ladder
         if: steps.fpylll.outcome == 'success'
         run: |
           set -o pipefail
@@ -67,6 +71,18 @@ jobs:
             --betas 40,50,60 --budget 1200 --loops 8 2>&1 \
             | tee docs/audit/evidence/k14-nightly-bkz-ladder.log
         continue-on-error: true
+
+      - name: Verdict (fail the nightly if any campaign step failed)
+        if: always()
+        run: |
+          for o in "${{ steps.sig256.outcome }}" "${{ steps.mitm.outcome }}" \
+                   "${{ steps.grobner.outcome }}" "${{ steps.ladder.outcome }}"; do
+            if [ "$o" != "success" ]; then
+              echo "campaign step outcome: $o -- investigate the step log"
+              exit 1
+            fi
+          done
+          echo "all campaign steps succeeded"
 
       - name: Upload campaign evidence
         if: always()

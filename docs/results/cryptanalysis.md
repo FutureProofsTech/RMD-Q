@@ -12,7 +12,7 @@ scaling. Reproduce: scripts in `ref/break_*.py`, `ref/grobner_*.py`,
 | Brute force, sparse space | TOY-16 | **Break, 172 tries**, exact key |
 | MITM, noiseless | TOY-32 | **Break, 117 probes** (proves noise essential) |
 | MITM full, noisy | TOY-32 | **Break, 23.35M checks** exact key in C |
-| MITM pruned | TOY-32 noisy | Stalls (best residual 33/400k — need ≤2) |
+| MITM pruned battery | TOY-32 noisy | 0 forgeries in 16×400k (8/16 instances degenerate: secret lies inside the wt≤3/half enumeration — flagged `artifact`, e.g. seed 0 at position 17; 8 stall, best residual 30–33 — need ≤2). Re-baselined K14; the pre-K5 "stalls 33/400k" row was one stale instance |
 | Hill-climb | TOY-32 noisy | Stalls at residual ~38–42 |
 | LLL+Babai | TOY-16 | Misses exact key; MQ filter correctly rejects |
 | Pure-Python LLL hybrid | TOY-32 | Stalls (documents need for real BKZ) |

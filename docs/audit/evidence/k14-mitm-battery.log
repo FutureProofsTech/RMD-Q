@@ -1,0 +1,14 @@
+== MITM-pruned battery (K14 re-baseline, matches nightly step) ==
+# ref/break_mitm_pruned.py; taskset -c 2; deterministic
+seed=00 |s|=1 noise_inf=1 true_idx=17 ARTIFACT after 17: match=True
+seed=01 |s|=6 noise_inf=1 true_idx=None STALL budget=4000000 best_residual=29
+seed=02 |s|=6 noise_inf=1 true_idx=12830134 STALL budget=4000000 best_residual=30
+seed=03 |s|=2 noise_inf=1 true_idx=206 ARTIFACT after 206: match=True
+seed=04 |s|=5 noise_inf=1 true_idx=559196 ARTIFACT after 559196: match=True
+seed=05 |s|=3 noise_inf=1 true_idx=35047 ARTIFACT after 35047: match=True
+seed=06 |s|=2 noise_inf=1 true_idx=261 ARTIFACT after 261: match=True
+seed=07 |s|=5 noise_inf=1 true_idx=17795312 STALL budget=4000000 best_residual=30
+MITM-pruned campaign: seed battery 0..7, budget 4000000 each
+  breaks=5 (forgeries=0, degenerate-instance artifacts=5) stalls=3
+  stalled best-residual min/median: 29 / 30 (filter needs <= 2)
+forgery-any: False elapsed 53.7s
