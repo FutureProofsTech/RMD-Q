@@ -3,7 +3,7 @@
 **Status: CONFIRMED on code (Python reference + C production API), break
 open. Signature production track SUSPENDED pending redesign.**
 
-Date: 2026-10-17. Origin: external review note (RMD-Q-required-work.md, P0).
+Date: 2026-10-17. Origin: external review note (docs/audit/P0-discovery-worklist.md, P0).
 Reviewers: apply the same scrutiny to the redesign before trusting it.
 
 ## Verdict

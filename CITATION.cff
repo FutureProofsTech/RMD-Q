@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use RMD-Q or its artifacts, please cite this repository."
+title: "RMD-Q: Restricted Module Decoding with Quadratic Constraint"
+abstract: >-
+  A constant-time post-quantum KEM built on a new joint hardness
+  assumption (a noisy module-lattice relation plus a planted
+  homogeneous-quadratic constraint over one sparse secret), with
+  byte-exact C and Python implementations, AVX2 and Cortex-M4 targets,
+  exact decrypt-failure bounds (2^-184.9 / 2^-192.7 / 2^-205.3 per KEM),
+  and a full public audit record. Research prototype: no NIST category
+  is claimed; the shared-assumption signature track is suspended after a
+  documented forgery and is kept as the redesign record.
+authors:
+  - name: "nul0"
+    affiliation: "Future Proofs Tech"
+    email: "futureproofs@proton.me"
+version: "0.3.1"
+date-released: "2026-10-18"
+license: "GPL-3.0-only"
+repository-code: "https://github.com/FutureProofsTech/RMD-Q"
+keywords:
+  - post-quantum cryptography
+  - key encapsulation mechanism
+  - module learning with errors
+  - constant-time implementation
+  - embedded cryptography

@@ -1,0 +1,66 @@
+name: Break attempt
+description: Report an attack, break, or soundness finding against RMD-Q.
+title: "[break] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing, check `docs/audit/REPORT.md` and
+        `docs/06-open-items.md`: several results are already recorded,
+        including the suspended signature track
+        (`docs/audit/P0-signature-forgery.md`). Attacks on the
+        conjecture itself are in scope too — a production-scale break is
+        the strongest possible report.
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target
+      options:
+        - Assumption (RMD-Q problem)
+        - KEM (construction / FO transform)
+        - Symmetric layer (BLAKE3 / ChaCha20 usage)
+        - Implementation (C core / NTT / codecs)
+        - Constant-time behavior
+        - Other (described below)
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Revision
+      description: Tag or commit hash the reproduction was run against.
+      placeholder: "v0.3.1 (39e1e7a)"
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim
+      description: What the attack achieves, at what cost, and against which instance or parameter set?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Minimal command line, script, and artifacts (expected vs. observed).
+      placeholder: |
+        python3 attack/... 
+        expected: ...
+        observed: ...
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Relation to known findings, impact if confirmed, suggested fix or mitigation.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I re-ran the reproduction on a clean checkout of the stated revision.
+          required: true
+        - label: I checked `docs/audit/REPORT.md` and `docs/06-open-items.md` for this finding.
+          required: true

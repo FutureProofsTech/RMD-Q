@@ -1,6 +1,6 @@
 # 15 — Joint hardness (P1): what the MQ leg actually contributes
 
-Status: **analysis finding** (P1 of the required-work review). Reproduce:
+Status: **analysis finding** (P1 of the discovery worklist). Reproduce:
 `python3 ref/joint_hardness.py` (exact counting), `--toy` for the
 enumeration calibration. No claims beyond the accounting below.
 

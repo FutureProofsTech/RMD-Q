@@ -1,0 +1,31 @@
+name: run-all
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System toolchain (Cortex-M4 cross-check)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+
+      - name: Python dependencies
+        run: python3 -m pip install --disable-pip-version-check sympy==1.14.0 hypothesis
+
+      - name: Full verification (run_all.sh)
+        run: bash run_all.sh

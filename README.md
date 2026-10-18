@@ -1,5 +1,7 @@
 # RMD-Q
 
+[![CI](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml/badge.svg)](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml)
+
 **Restricted Module Decoding with Quadratic Constraint** — a new
 post-quantum hardness assumption pairing a noisy module-lattice relation
 with a multivariate-quadratic constraint over one sparse secret, and the
@@ -231,6 +233,7 @@ openly.
 | `docs/` | Design notes `00`–`15`, per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
 | `challenges/` | Public break-me instances L1–L4 (lattice + MQ tracks) with hashes and [`verify.py`](challenges/verify.py) |
 | `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
+| `.github/` | CI ([`run_all.sh`](run_all.sh) on every push/PR), issue templates |
 | `run_all.sh` | One-command full verification (ends `ALL_OK`) |
 
 ---
@@ -272,6 +275,14 @@ wins, including our own design bugs.
 
 ---
 
+## Contributing
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) — build/verification recipe and
+evidence rules. [`SECURITY.md`](SECURITY.md) — private disclosure.
+[`CHANGELOG.md`](CHANGELOG.md) — release history.
+
+---
+
 ## Citation / License
 
 ```bibtex
@@ -279,7 +290,7 @@ wins, including our own design bugs.
   author = {nul0 (Future Proofs Tech)},
   title  = {RMD-Q: Restricted Module Decoding with Quadratic Constraint},
   year   = {2026},
-  note   = {v0.3 research report}
+  note   = {v0.3.1 research report}
 }
 ```
 
