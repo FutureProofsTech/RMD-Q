@@ -3,11 +3,18 @@
  * Complements the existing evidence chain: sample_probe.c audits the
  * sampler, ntt_probe.c the transform; this file audits the frozen public
  * API (c/rmdq_api.c + core) at k=2, sparse, comp=1 -- the wiring the KATs
- * and deployments use. Three interleaved Welch t-tests, each with two
+ * and deployments use. Three interleaved paired probes, each with two
  * secret-dependent classes:
  *   keygen : seedS all-0x00 vs all-0xFF (other seeds fixed)
  *   encaps : message m all-0x00 vs all-0xFF
  *   decaps : valid ct vs same ct with ct[0] ^= 1 (implicit reject path)
+ *
+ * Statistics: each iteration measures class A then class B back-to-back.
+ * The gate is the paired t on the per-iteration differences (A-B): slow
+ * frequency/thermal drift cancels within each pair, which shared CI
+ * runners require (the unpaired Welch t is printed too, but only as a
+ * drift diagnostic -- on a quiet host both agree). Per-quartile window t
+ * values localize any signal in time.
  *
  * Interpretation (same discipline as docs/results/constant-time.md):
  * this is a tripwire, not a proof. A pass means "no timing signal visible
@@ -29,9 +36,9 @@
 #define COMP 1
 #define NBUF 2048
 
-/* Gross-leakage tripwire: |t| above this fails the run (smoke level).
- * dudect practice treats |t| > 10 as suspicious; 50 leaves headroom for
- * loaded CI hosts while still catching order-of-magnitude shapes. */
+/* Gross-leakage tripwire: |paired t| above this fails the run. dudect
+ * practice treats |t| > 10 as suspicious; 50 leaves headroom for loaded
+ * CI hosts while still catching order-of-magnitude shapes. */
 #define T_MAX 50.0
 
 static unsigned long long rdtsc(void) {
@@ -67,22 +74,46 @@ static int gross;
 
 static void dudect_pair(const char *label, probe_fn fn, int n) {
     double s1 = 0, s2 = 0, q1 = 0, q2 = 0;
-    double m1, m2, v1, v2, t;
-    int i;
+    double pd = 0, pq = 0;
+    double sd = 0, sq = 0;
+    double wt[4];
+    double m1, m2, v1, v2, tu, md, vd, td, wm, wv;
+    int w = n / 4 > 0 ? n / 4 : 1;
+    int cnt = 0, wi = 0, i;
+
+    wt[0] = wt[1] = wt[2] = wt[3] = 0.0;
     fn(0); fn(1);
     for (i = 0; i < n; i++) {
         unsigned long long t0, t1, d;
+        double a, b, dd;
         t0 = rdtsc(); fn(0); t1 = rdtsc(); d = t1 - t0;
-        s1 += (double)d; q1 += (double)d * (double)d;
+        a = (double)d;
+        s1 += a; q1 += a * a;
         t0 = rdtsc(); fn(1); t1 = rdtsc(); d = t1 - t0;
-        s2 += (double)d; q2 += (double)d * (double)d;
+        b = (double)d;
+        s2 += b; q2 += b * b;
+        dd = a - b;
+        pd += dd; pq += dd * dd;
+        sd += dd; sq += dd * dd; cnt++;
+        if ((cnt == w && wi < 3) || i == n - 1) {
+            wm = sd / cnt;
+            wv = sq / cnt - wm * wm;
+            wt[wi] = wm / sqrt((wv > 0 ? wv : 0) / cnt + 1e-12);
+            wi++; sd = 0; sq = 0; cnt = 0;
+        }
     }
     m1 = s1 / n; m2 = s2 / n;
     v1 = q1 / n - m1 * m1;
     v2 = q2 / n - m2 * m2;
-    t = (m1 - m2) / sqrt((v1 + v2) / n + 1e-12);
-    printf("%-14s mean1=%9.0f mean2=%9.0f t=%9.2f\n", label, m1, m2, t);
-    if (fabs(t) > T_MAX) gross = 1;
+    tu = (m1 - m2) / sqrt((v1 + v2) / n + 1e-12);
+    md = pd / n;
+    vd = pq / n - md * md;
+    td = md / sqrt((vd > 0 ? vd : 0) / n + 1e-12);
+    printf("%-14s mean1=%9.0f mean2=%9.0f t=%8.2f paired=%8.2f win:",
+           label, m1, m2, tu, td);
+    for (i = 0; i < 4; i++) printf(" %7.1f", wt[i]);
+    printf("\n");
+    if (fabs(td) > T_MAX) gross = 1;
 }
 
 int main(int argc, char **argv) {
@@ -121,10 +152,10 @@ int main(int argc, char **argv) {
     dudect_pair("decaps ct", probe_decaps, n);
 
     if (gross) {
-        printf("API-CT SMOKE FAIL (|t| > %.0f on some probe)\n", T_MAX);
+        printf("API-CT SMOKE FAIL (|paired t| > %.0f on some probe)\n", T_MAX);
         return 1;
     }
-    printf("API-CT SMOKE OK (all |t| <= %.0f; tripwire, not a proof)\n",
+    printf("API-CT SMOKE OK (all |paired t| <= %.0f; tripwire, not a proof)\n",
            T_MAX);
     return 0;
 }

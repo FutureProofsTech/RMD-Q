@@ -10,7 +10,7 @@ Reproduce: `bash run_all.sh` (regenerates KATs, runs all cross-checks).
 | Toy CPA roundtrip (n=16) | Pass (`tests/test_toy.py`) |
 | Toy FO encaps/decaps/reject, sparse + CBD | Pass (`tests/test_kem_sig.py`, `tests/test_kem_cbd.py`) |
 | n=256 FO, full 32B message, sparse + CBD | Pass (`tests/test_kem256.py`, `tests/test_kem_cbd.py`) |
-| Tampered ct → implicit reject, K mismatch | Pass, all paths |
+| Tampered ct → implicit reject, K mismatch | Pass, all paths; branchless accept/reject selection since K12.1 (validity-timing fix, KATs byte-exact) |
 | C/Python byte-equivalence (expand, sample, ct, K, reject-K) | Pass on `kat_toy16`, `kat_fo16`, `kat_fo_cbd16`, `kat_kem256`, `kat_kem256_cbd` |
 | Compressed (10,5) FO, 800B ct, both paths | Pass Python (`tests/test_kem_compressed.py`) + C end-to-end (`kat_kem256_comp{,_cbd}.json` via `./kem256`: compress byte-exact, K/Kreject over packed wire, decaps from decompressed) |
 | Decrypt failures, all trial runs | 0 (see [failures](failures.md)) |

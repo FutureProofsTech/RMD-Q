@@ -229,7 +229,7 @@ Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
 | ASan + UBSan / valgrind | clean, exit-code checked |
 | libFuzzer 262k + atheris 177M / hypothesis | zero crashes / green |
 | Timing smoke (0 sign-jumps) + Welch t=−1.65 | no leakage signal |
-| API Welch-t probe (keygen/encaps/decaps) | \|t\| ≤ 3.8 at N=20,000/class; CI runs N=100,000; gate trips at \|t\| > 50 |
+| API CT probe (keygen/encaps/decaps, paired) | \|t\| ≤ 7.2 at N=20,000/class post-fix; CI runs N=100,000; gate trips at \|t\| > 50; caught a real decaps validity-timing leak (K12.1, fixed) |
 | flawfinder / bandit / pip-audit / trufflehog | 0 high; test-only remainder accepted in record |
 | Kill-phase attacks | toys fall (172-try brute force → 114 GB OOM wall); prod unbroken |
 | Unavailable (recorded, not hidden) | AFL++, Sage, Magma, qemu M-profile, power/EM/fault HW, network baselines |

@@ -1,0 +1,90 @@
+K12.1 evidence: API-level decaps validity-timing signal, found and fixed
+=======================================================================
+Date: 2026-10-18
+Host: i5-14400F (AVX2), Fedora, idle;  taskset not used.
+Tool: c/api_ct.c (make api-ct-smoke), N=100000/class, paired t gate.
+
+Finding
+-------
+The K12 API probe found a reproducible decaps timing difference between
+a valid ciphertext (class 0) and the same ct with ct[0]^=1 (class 1,
+implicit-reject path). Root cause in rmdq_kem_decaps (rmdq_api.c): the
+wire comparison short-circuited at the first mismatching byte
+(`for (i = 0; i < nb && ok; ...)`) and the shared-key derivation
+branched on `ok` (two blake3 calls with different input prefixes).
+
+Pre-fix measurements (paired t = per-iteration difference A-B; the
+unpaired Welch t and per-quartile window t are drift diagnostics):
+
+--- gcc -O3, N=100000 run1 ---
+keygen seeds   mean1=    42314 mean2=    42304 t=    0.47 paired=    1.88 win:     2.1     0.4     1.3     0.0
+encaps msg     mean1=    55163 mean2=    55221 t=   -2.25 paired=   -6.13 win:    -5.0    -1.8    -3.2    -7.5
+decaps ct      mean1=    56962 mean2=    56900 t=    4.02 paired=   12.12 win:     6.2     5.4     6.0     6.5
+--- gcc -O3, N=100000 run2 ---
+keygen seeds   mean1=    41837 mean2=    41834 t=    0.15 paired=    0.41 win:     0.2    -0.1    -0.3     0.9
+encaps msg     mean1=    53827 mean2=    53893 t=   -4.54 paired=  -14.20 win:    -7.7    -6.6    -6.8    -7.3
+decaps ct      mean1=    55836 mean2=    55693 t=    7.99 paired=   16.60 win:    14.5    16.4    13.6     4.0
+--- clang 22 -O3, N=100000 run1 ---
+keygen seeds   mean1=    36246 mean2=    36248 t=   -0.15 paired=   -0.23 win:    -0.8     1.2    -0.4    -0.2
+encaps msg     mean1=    47018 mean2=    47021 t=   -0.23 paired=   -0.67 win:    -1.8    -0.6     0.1     0.8
+decaps ct      mean1=    50658 mean2=    50193 t=   32.95 paired=   87.20 win:    38.8    45.9    46.4    44.2
+--- clang 22 -O3, N=100000 run2 ---
+keygen seeds   mean1=    35854 mean2=    35853 t=    0.04 paired=    0.08 win:    -1.1     0.4    -0.5     1.4
+encaps msg     mean1=    46113 mean2=    46111 t=    0.09 paired=    0.11 win:     0.3     1.1    -1.9     0.7
+decaps ct      mean1=    51070 mean2=    50551 t=   24.55 paired=   57.23 win:    35.9    21.6    40.4    37.6
+
+The clang windows (all four quartiles, 22-46) show a systemic signal,
+not drift; magnitude ~0.5-1% of decaps runtime (~465 cycles). gcc
+shows the same sign, smaller amplitude. The GitHub runner had earlier
+shown t=53.94 (unpaired, old statistic) on this probe.
+
+Fix (K12.1, rmdq_api.c)
+------------------------
+Full-length comparison with an accumulated diff, then both candidate
+keys are always derived and the output selected by mask
+(`mask = 0 - ok`). No branch on validity; outputs byte-identical (all
+12 KEM KAT vectors pass on both widths). Cost: one extra blake3 XOF per
+decaps (~2-5% of decaps runtime).
+
+Post-fix measurements:
+
+--- gcc -O3, N=100000 run1 ---
+keygen seeds   mean1=    41805 mean2=    41793 t=    0.94 paired=    2.59 win:     0.8     0.7     2.8     1.3
+encaps msg     mean1=    54660 mean2=    54741 t=   -3.90 paired=   -6.12 win:    -5.4    -3.4    -4.1    -0.4
+decaps ct      mean1=    57932 mean2=    57981 t=   -3.20 paired=   -7.81 win:    -4.1    -3.6    -2.5    -5.5
+--- gcc -O3, N=100000 run2 ---
+keygen seeds   mean1=    41260 mean2=    41257 t=    0.24 paired=    0.49 win:     0.8     0.9    -0.4     0.1
+encaps msg     mean1=    53742 mean2=    53795 t=   -3.36 paired=   -8.96 win:    -4.4    -2.7    -5.3    -6.2
+decaps ct      mean1=    58784 mean2=    58801 t=   -0.88 paired=   -1.81 win:    -1.4     0.8    -1.0    -1.3
+--- clang 22 -O3, N=100000 run1 ---
+keygen seeds   mean1=    36278 mean2=    36277 t=    0.05 paired=    0.19 win:    -0.1    -0.1    -0.8     1.6
+encaps msg     mean1=    47127 mean2=    47126 t=    0.09 paired=    0.22 win:    -0.3     0.7     0.9    -0.4
+decaps ct      mean1=    53002 mean2=    52975 t=    1.76 paired=    5.14 win:     0.9     2.3     4.3     3.3
+--- clang 22 -O3, N=100000 run2 ---
+keygen seeds   mean1=    36008 mean2=    36004 t=    0.34 paired=    1.08 win:     0.7     0.7     1.4    -0.6
+encaps msg     mean1=    46740 mean2=    46725 t=    1.17 paired=    2.48 win:     2.1     0.4     1.0     2.4
+decaps ct      mean1=    51968 mean2=    51965 t=    0.17 paired=    0.54 win:    -0.6     2.2     0.5    -0.5
+
+Residual: encaps shows a small (~0.1%), sign-inconsistent paired
+difference (gcc, -6..-9; clang, <=2.5) across builds -- below the
+tripwire, not reproducible, monitored by this probe; no action.
+
+Scope caveat: tripwire, not a proof. This log records the strongest
+signal the probe has caught; it does not upgrade any formal claim.
+
+E2E cost of the fix (interleaved A/B, same harness, taskset -c 2)
+-----------------------------------------------------------------
+Quick E2E harness (bp_e2e, k=2 sparse comp=1, 3000 reps/op, clock()),
+pre-fix binary linked from f3aec05:rmdq_api.c vs post-fix tree,
+alternating rounds (keygen/encaps cells identical across builds, as
+expected -- only decaps changed):
+
+round  PRE  24.01 us   POST 22.58 us
+round  PRE  23.48 us   POST 24.45 us
+round  PRE  23.25 us   POST 22.98 us
+
+Decaps delta is below this harness's ~1 us noise; the cycle-level probe
+(clang -O3, N=100000) measured +2.3k cycles on 50.7k (+4.6%), gcc +1.7%.
+Magnitude is one extra blake3 XOF per decaps. This harness is NOT the
+K11 parity protocol; the pinned E2E numbers in README will be re-run in
+the Track-4 v0.3.2 refresh, not patched from this quick bench.

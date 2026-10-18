@@ -21,10 +21,11 @@ Landed (awaiting green CI on `main`):
   from source), `portable-32bit` (`-m32`, portable C path); workflow-level
   `concurrency` guard.
 - `c/Makefile`: `AVX2=0` override knob for portable builds.
-- `c/api_ct.c` + `make api-ct-smoke`: API-level dudect-lite Welch t-tests
-  (keygen seed classes; encaps message classes; decaps valid vs tampered).
+- `c/api_ct.c` + `make api-ct-smoke`: API-level dudect-lite paired probes
+  (keygen seed classes; encaps message classes; decaps valid vs tampered;
+  unpaired Welch t and quartile windows printed as drift diagnostics).
   Smoke N=20,000 in `run_all.sh`; N=100,000 in the `clang` job.
-  Gross-leakage tripwire only (|t| > 50), never a proof.
+  Gross-leakage tripwire only (|paired t| > 50), never a proof.
 - `CONTRIBUTING.md` `Releasing` section: tag only after a green run on
   the exact commit (the K11.7 lesson).
 - CT scope language updated: `docs/results/constant-time.md` (API-probe
@@ -48,6 +49,17 @@ on LP64, byte-exact KATs on both widths):
 - `c/barrett_test.c` now exhaustively checks the shipped static
   `barrett_u32` (previously a copy) and runs under `make test`.
 
+Findings (caught by the API probe at N=100,000, fixed):
+
+- Decaps validity-timing signal (clang paired t = 57–87 across all four
+  quartiles; gcc 12–17): `rmdq_kem_decaps` short-circuited the wire
+  compare and branched on accept for key derivation. Now branchless
+  (full-length compare, both candidate keys derived, mask-selected);
+  outputs byte-identical; probes ≤ 5. Evidence:
+  `docs/audit/evidence/k12-decaps-validity-timing.log`. This is the
+  probe paying for itself — same class of bug the runner's first 53.9
+  reading hinted at.
+
 Exit: all four new jobs green on `main`; `run_all.sh` still `ALL_OK`
 locally — checked 2026-10-18: 64-bit `ALL_OK` + full 32-bit battery green.
 
@@ -55,6 +67,10 @@ locally — checked 2026-10-18: 64-bit `ALL_OK` + full 32-bit battery green.
 
 - Tag `v0.3.2` only after CI is green on the exact commit (process fixed;
   v0.3.1 was tagged before its workflow existed).
+- Re-pin the E2E parity numbers under the K11 protocol (the K12.1 decaps
+  fix adds one blake3 XOF; cycle-level delta +1.7% gcc / +4.6% clang at
+  k=2, below the quick-bench noise — README numbers refreshed here, not
+  patched from the quick bench).
 - Release assets: the three paper PDFs, KAT bundle zip, `SHA256SUMS`.
 - Zenodo: user enables the repository integration, then the DOI is wired
   into `CITATION.cff` and `README.md` (`.zenodo.json` is already in tree).

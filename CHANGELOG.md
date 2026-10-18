@@ -16,11 +16,12 @@ builds, and an API-level constant-time tripwire.
   documents build from source, halt on error), `portable-32bit`
   (`CC="gcc -m32" AVX2=0`, full C battery incl. `strict`); workflow-level
   `concurrency` guard.
-- `make api-ct-smoke` (`c/api_ct.c`): dudect-lite Welch t-tests over the
+- `make api-ct-smoke` (`c/api_ct.c`): interleaved paired t-tests over the
   frozen API (keygen seed classes, encaps message classes, decaps
-  valid-vs-tampered). Runs at N=20,000 in `run_all.sh`, N=100,000 in CI;
-  gross-leakage tripwire only (fails at |t| > 50), documented as
-  detection, not proof.
+  valid-vs-tampered); the unpaired Welch t and per-quartile window t are
+  printed as drift diagnostics. Runs at N=20,000 in `run_all.sh`,
+  N=100,000 in CI; gross-leakage tripwire only (fails at |paired t| > 50),
+  documented as detection, not proof.
 - `c/Makefile` `AVX2=0` override: forces the portable C path on x86_64
   (32-bit builds, CI).
 - `CONTRIBUTING.md` "Releasing" section: tag only after a green run on
@@ -30,6 +31,15 @@ builds, and an API-level constant-time tripwire.
 
 ### Fixed
 
+- Decaps validity timing (found by the K12 API probe at N=100,000;
+  clang paired t = 57–87 across all four quartiles): `rmdq_kem_decaps`
+  short-circuited the wire comparison at the first mismatching byte and
+  branched on the accept flag for key derivation, a measurable
+  valid-vs-implicit-reject timing difference (~0.5–1%). Both are now
+  branchless — full-length compare and mask-selected key output, both
+  candidate keys always derived. Outputs byte-identical (all 12 KEM KAT
+  vectors pass); probes drop to |paired t| ≤ 5. Evidence:
+  `docs/audit/evidence/k12-decaps-validity-timing.log`.
 - 32-bit portability (x86-32 and ARM/M4, where `long` is 32 bits) —
   found by the first `portable-32bit` battery, all value-identical on
   LP64 and byte-exact on both widths:

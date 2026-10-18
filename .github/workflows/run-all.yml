@@ -125,7 +125,7 @@ jobs:
         run: |
           make -C c selftest kem256
           valgrind --error-exitcode=99 --leak-check=no -q ./c/selftest
-          valgrind --error-exitcode=99 --leak-check=no -q ./c/kem256 ../tests/kat_kem256.json
+          valgrind --error-exitcode=99 --leak-check=no -q ./c/kem256 tests/kat_kem256.json
 
   papers:
     runs-on: ubuntu-24.04

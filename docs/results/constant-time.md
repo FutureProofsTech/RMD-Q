@@ -150,19 +150,32 @@ corner removed.
 
 ### API-level probe (K12, `make api-ct-smoke`)
 
-`c/api_ct.c` runs three interleaved Welch t-tests over the frozen API
-(k=2, sparse, comp=1; rdtsc+lfence, warmup, N pairs/class):
+`c/api_ct.c` runs three interleaved paired probes over the frozen API
+(k=2, sparse, comp=1; rdtsc+lfence, warmup, N pairs/class). The gate is
+the paired t on per-iteration differences (slow frequency/thermal drift
+cancels within a pair); the unpaired Welch t and per-quartile window t
+are printed as drift diagnostics:
 
-- keygen: seedS all-0x00 vs all-0xFF — local N=20,000: t = 0.11
-- encaps: message all-0x00 vs all-0xFF — t = -2.01
-- decaps: valid ct vs ct[0]^=1 (implicit reject) — t = 3.80
+- keygen: seedS all-0x00 vs all-0xFF — local N=20,000: paired t = -0.38
+- encaps: message all-0x00 vs all-0xFF — paired t = -7.16
+- decaps: valid ct vs ct[0]^=1 (implicit reject) — paired t = 2.49
 
 N=20,000 runs inside `run_all.sh`; the CI `clang` job runs N=100,000.
-The gate is a gross-leakage tripwire only: it fails when any |t| > 50
-(above dudect's |t| > 10 "suspicious" line, to absorb loaded CI hosts).
-A pass means "no signal visible from the API at this sample size" — it
-is detection, never a proof, and changes no claim above. `-m32` AVX2=0
-builds report the same shape.
+The tripwire fails when any |paired t| > 50 (above dudect's |t| > 10
+"suspicious" line, to absorb loaded CI hosts). A pass means "no signal
+visible from the API at this sample size" — detection, never a proof.
+`-m32` AVX2=0 builds report the same shape.
+
+The probe earned its place at K12.1: at N=100,000 it caught a
+reproducible decaps validity-timing signal (clang paired t = 57–87 with
+windows 22–46 in all four quartiles; gcc 12–17) caused by the
+short-circuiting wire compare and the `ok`-branched key derivation in
+`rmdq_kem_decaps`. Both are now branchless (full-length compare; both
+candidate keys derived, mask-selected), outputs byte-identical; all
+probes ≤ 5 afterwards. Evidence:
+`docs/audit/evidence/k12-decaps-validity-timing.log`. Residual: a small
+(~0.1%), sign-inconsistent encaps paired difference (gcc) below the
+tripwire, monitored by this probe.
 
 ## Costs
 

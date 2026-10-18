@@ -360,18 +360,30 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
     rmdq_blake3_xof(coins, 32, in, 74);
     encaps_uv(k, cbd, w, eta_e, A, b, coins, mrec, uu, vv);
     nb2 = wire_of(k, comp, uu, vv, wire2, kdf2, &kdflen2);
+    /* K12.1 (found by c/api_ct): full-length compare -- the old
+     * short-circuit exited at the first mismatch -- and key selection via
+     * mask, no branch on ok. Both candidate keys are always derived, so
+     * valid and implicit-reject decapsulations are timing-identical.
+     * Outputs are byte-identical to the branched version. */
     ok = (nb2 == nb && kdflen2 == kdflen);
-    for (i = 0; i < nb && ok; i++) if (wire2[i] != wire[i]) ok = 0;
-    if (ok) {
+    {
+        unsigned int diff = 0U;
+        unsigned char mask;
+        unsigned char Ko2[32];
+        for (i = 0; i < nb; i++)
+            diff |= (unsigned int)(wire2[i] ^ wire[i]);
+        ok = (ok && diff == 0U);
         memcpy(kin, "\x01kem-shared", 11);
         memcpy(kin + 11, mrec, 32);
         memcpy(kin + 43, kdf, (size_t)kdflen);
         rmdq_blake3_xof(Ko, 32, kin, (unsigned long)(43 + kdflen));
-    } else {
         memcpy(kin, "reject", 6);
         memcpy(kin + 6, sigma, 32);
         memcpy(kin + 38, kdf, (size_t)kdflen);
-        rmdq_blake3_xof(Ko, 32, kin, (unsigned long)(38 + kdflen));
+        rmdq_blake3_xof(Ko2, 32, kin, (unsigned long)(38 + kdflen));
+        mask = (unsigned char)(0U - (unsigned int)ok);
+        for (i = 0; i < 32; i++)
+            Ko[i] = (unsigned char)((Ko[i] & mask) | (Ko2[i] & (unsigned char)~mask));
     }
     (void)pp;
     return ok;
