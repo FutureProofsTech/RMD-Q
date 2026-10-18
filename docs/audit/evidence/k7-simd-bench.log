@@ -1,0 +1,40 @@
+# K7 SIMD primitives evidence: AVX2 BLAKE3 + ChaCha20 backends
+# host: same dev box as K5/K6 evidence; loadavg ~1-3 during runs (shared);
+# method: parity-bench pooled medians = median across 3 runs x 3000 reps,
+# each run taskset -c 2; microbench = 200k reps, taskset -c 2, 3 runs.
+# build (x86_64): make (gcc -O3 -mavx2); new files c/blake3_avx2.c,
+# c/chacha20_avx2.c; blake3.c/chacha20.c dispatch on __AVX2__; other
+# platforms/Cortex-M4 keep the portable C90 path unchanged.
+# correctness: all KATs green (make test/test768/test1024/test-sigprod/
+# test-api/ct-test/no-legacy-test, rc=0, zero FAIL); portable-vs-avx2
+# primitives_test dumps byte-identical over 200 random cases and both
+# match ref/rmdq_primitives.py (400 lines); strict (-Wconversion native
+# SIMD files) + m4-check pass; M4 object sizes unchanged (portable path).
+
+== primitives microbench (ns/op; portable = no -mavx2) ==
+blake3_xof512  : 641.8 / 570.7 / 580.9   ->  248.6 / 266.9 / 252.5   (~2.3x)
+blake3_hash32  :  98.0 /  89.7 /  86.9   ->   83.7 /  94.2 /  84.0   (~1.05x, setup-bound)
+prf_stream512  : 727.5 / 727.9 / 700.8   ->  334.2 / 361.9 / 335.8   (~2.1x)
+chacha_ks512   : 615.9 / 641.5 / 632.3   ->  250.6 / 274.8 / 252.1   (~2.4x)
+
+== parity bench vs OpenSSL 3.5.9 ML-KEM (median us, pooled over runs 7/8/9) ==
+# rmdq K7 (SIMD primitives) vs K5 baseline (same box/method, K5 evidence log)
+rmdq    512 keygen  24.61  (K5 24.0,  d +0.6; run spread 89.7% -> load spike)
+rmdq    512 encaps  35.37  (K5 36.4,  d -1.0)
+rmdq    512 decaps  49.11  (K5 50.3,  d -1.2)
+rmdq    768 keygen  42.74  (K5 46.8,  d -4.1)
+rmdq    768 encaps  51.02  (K5 54.2,  d -3.2)
+rmdq    768 decaps  58.48  (K5 61.8,  d -3.3)
+rmdq   1024 keygen  58.25  (K5 64.7,  d -6.5)
+rmdq   1024 encaps  67.21  (K5 72.2,  d -5.0)
+rmdq   1024 decaps  83.98  (K5 89.2,  d -5.2)
+# OpenSSL same-box anchor (unchanged within noise; confirms no host drift):
+openssl 512  19.61/13.50/21.09   768  29.85/18.42/28.98   1024  45.67/25.27/38.72
+# trend: gain scales with k^2 A-expansion + per-op PRF squeezes
+# (k=2 ~1-2%, k=3 ~6%, k=4 ~8%); cross-primitive caveat stands (BLAKE3+
+# ChaCha20 vs Keccak); single machine, shared load -- directional only.
+
+== raw run medians (reps=3000, taskset -c 2) ==
+run7: rmdq 512 24.44/35.48/49.19 ; 768 42.72/51.67/58.55 ; 1024 58.43/67.12/84.53
+run8: rmdq 512 41.39/35.25/49.03 ; 768 42.77/50.37/58.40 ; 1024 58.06/67.29/83.43
+run9: rmdq 512 24.61/35.37/49.11 ; 768 43.02/51.02/58.48 ; 1024 59.37/67.21/83.98

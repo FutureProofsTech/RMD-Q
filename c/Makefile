@@ -3,27 +3,31 @@ CC=gcc
 # (2344 -> ~1030 cycles/perm, measured; see docs/audit/evidence/
 # k4-parity-bench.log). K5: Keccak retired; BLAKE3/ChaCha20 ride the same -O3.
 CFLAGS=-std=c90 -Wall -Wextra -O3 -Werror
-# AVX2 backend (x86_64 only): ntt_avx2.c joins NTT consumers; ntt.h selects
-# the avx2 twins when __AVX2__ is defined. Other platforms: empty.
+# AVX2 backend (x86_64 only): ntt_avx2.c joins NTT consumers (ntt.h
+# selects the twins); blake3_avx2.c/chacha20_avx2.c join every consumer
+# of the K5 primitives (blake3.c/chacha20.c dispatch on __AVX2__).
+# Other platforms: empty (portable C90 path everywhere).
 UNAME_M := $(shell uname -m)
 ifeq ($(UNAME_M),x86_64)
-AVX2SRC = ntt_avx2.c
+AVX2SRC = ntt_avx2.c blake3_avx2.c chacha20_avx2.c
+PRIMAVX = blake3_avx2.c chacha20_avx2.c
 CFLAGS += -mavx2
-STRICT_AVX = $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c ntt_avx2.c -o /tmp/strict_avx.o
+STRICT_AVX = $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c ntt_avx2.c -o /tmp/strict_avx.o && $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c blake3_avx2.c -o /tmp/strict_blake3_avx.o && $(CC) -std=c90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -mavx2 -c chacha20_avx2.c -o /tmp/strict_chacha20_avx.o
 else
 AVX2SRC =
+PRIMAVX =
 STRICT_AVX = @echo "(strict-avx skipped: no AVX2 on this host)"
 endif
 all: selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
 selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
 	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
-primitives_test: primitives_test.c blake3.c blake3.h chacha20.c chacha20.h
-	$(CC) $(CFLAGS) -o primitives_test primitives_test.c blake3.c chacha20.c
-kem_toy: kem_toy.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h
-	$(CC) $(CFLAGS) -o kem_toy kem_toy.c rmdq.c blake3.c chacha20.c
-kem_fo: kem_fo.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h
-	$(CC) $(CFLAGS) -o kem_fo kem_fo.c rmdq.c blake3.c chacha20.c
-kem256: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+primitives_test: primitives_test.c blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -o primitives_test primitives_test.c blake3.c chacha20.c $(PRIMAVX)
+kem_toy: kem_toy.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -o kem_toy kem_toy.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+kem_fo: kem_fo.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -o kem_fo kem_fo.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
+kem256: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kem256 kem256.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 kem768: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
 	$(CC) $(CFLAGS) -DK=3 -o kem768 kem256.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
@@ -39,17 +43,17 @@ test1024: kem1024
 	./kem1024 ../tests/kat_kem1024_cbd.json
 	./kem1024 ../tests/kat_kem1024_comp.json
 	./kem1024 ../tests/kat_kem1024_comp_cbd.json
-sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=2 -o sigprod512 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
-sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=3 -o sigprod768 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
-sigprod1024: sig_prod.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+sigprod1024: sig_prod.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=4 -o sigprod1024 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-sigprod: sigprod512 sigprod768 sigprod1024
 	./sigprod512 ../tests/kat_sigprod_512.json
 	./sigprod768 ../tests/kat_sigprod_768.json
 	./sigprod1024 ../tests/kat_sigprod_1024.json
-kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify
 	./kat_verify ../tests/kat_kem256.json
@@ -64,8 +68,8 @@ test-api: kat_verify
 	./kat_verify ../tests/kat_kem768_comp_cbd.json
 	./kat_verify ../tests/kat_kem1024_comp.json
 	./kat_verify ../tests/kat_kem1024_comp_cbd.json
-sig_v1: sig_v1.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h
-	$(CC) $(CFLAGS) -o sig_v1 sig_v1.c rmdq.c blake3.c chacha20.c
+sig_v1: sig_v1.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -o sig_v1 sig_v1.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 mitm_toy32: mitm_toy32.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_stream -o mitm_toy32 mitm_toy32.c rmdq.c
 bench: bench.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
@@ -116,10 +120,10 @@ trials: trial_kem
 no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c blake3.c blake3.h chacha20.c chacha20.h kem256.c cbd_test.c pack_test.c barrett_test.c
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 	/tmp/nl_selftest
-	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem_fo kem_fo.c rmdq.c blake3.c chacha20.c
+	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem_fo kem_fo.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 	/tmp/nl_kem_fo ../tests/kat_fo_cbd16.json
 	/tmp/nl_kem_fo ../tests/kat_fo16.json
-	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_sig_v1 sig_v1.c rmdq.c blake3.c chacha20.c
+	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_sig_v1 sig_v1.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 	/tmp/nl_sig_v1 ../tests/kat_sigv1_16.json
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem256 kem256.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 	/tmp/nl_kem256 ../tests/kat_kem256_cbd.json
@@ -135,9 +139,9 @@ no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v
 ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c blake3.c blake3.h chacha20.c chacha20.h kem256.c
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 	/tmp/ct_selftest
-	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_kem_fo kem_fo.c rmdq.c blake3.c chacha20.c
+	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_kem_fo kem_fo.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 	/tmp/ct_kem_fo ../tests/kat_fo16.json
-	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_sig_v1 sig_v1.c rmdq.c blake3.c chacha20.c
+	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_sig_v1 sig_v1.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 	/tmp/ct_sig_v1 ../tests/kat_sigv1_16.json
 	$(CC) $(CFLAGS) -DRMDQ_NTT=rmdq_poly_mul_ntt_ct -DRMDQ_MATVEC_NTT=rmdq_mat_vec_mul_ntt_ct -o /tmp/ct_kem256 kem256.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 	/tmp/ct_kem256 ../tests/kat_kem256.json
@@ -205,7 +209,7 @@ m4-footprint:
 # Evidence: docs/audit/evidence/k4-parity-bench.log; harness header has the
 # build/run lines and caveats (as-shipped builds, single machine).
 parity-bench:
-	$(CC) -O3 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c blake3.c chacha20.c -lcrypto -o /tmp/bench_parity
+	$(CC) -O3 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c blake3.c chacha20.c blake3_avx2.c chacha20_avx2.c -lcrypto -o /tmp/bench_parity
 	/tmp/bench_parity 300
 
 # K3 formal core evidence (manual; not part of the gate). Requires frama-c

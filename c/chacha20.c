@@ -5,6 +5,16 @@
  */
 #include "chacha20.h"
 
+#ifdef __AVX2__
+/* AVX2 twin (c/blake3_avx2.c, compiled with -mavx2 on x86_64 only):
+ * 8 blocks at once, byte-identical keystream; parity enforced by the
+ * KATs and c/primitives_test.c. */
+void rmdq_chacha20_blocks8_avx2(unsigned char *out,
+                                const unsigned char key[32],
+                                const unsigned char nonce[12],
+                                unsigned counter);
+#endif
+
 static unsigned cc_load32(const unsigned char *p) {
     return (unsigned)p[0] | ((unsigned)p[1] << 8) |
            ((unsigned)p[2] << 16) | ((unsigned)p[3] << 24);
@@ -46,6 +56,13 @@ void rmdq_chacha20_keystream(unsigned char *out, unsigned long outlen,
     for (i = 0; i < 8; i++) st[4 + i] = cc_load32(key + 4 * i);
     st[12] = counter;
     for (i = 0; i < 3; i++) st[13 + i] = cc_load32(nonce + 4 * i);
+#ifdef __AVX2__
+    while (outlen - pos >= 512u) {
+        rmdq_chacha20_blocks8_avx2(out + pos, key, nonce, st[12]);
+        pos += 512u;
+        st[12] = st[12] + 8u;
+    }
+#endif
     while (pos < outlen) {
         unsigned x[16];
         unsigned char block[64];

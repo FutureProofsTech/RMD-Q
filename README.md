@@ -267,20 +267,23 @@ Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/RE
 |---|---|
 | NTT multiply (n=256) | 4.3 µs (**11.5×** over schoolbook, `make bench`) |
 | Matrix-vector (k=2, n=256) | 13.5 µs cold / 8.4 µs Ahat-hot |
-| KEM keygen/encap/decap (same-box, pinned) | k=2 24/36/50 µs, k=3 47/54/62 µs, k=4 65/72/89 µs |
+| KEM keygen/encap/decap (same-box, pinned) | k=2 25/35/49 µs, k=3 43/51/58 µs, k=4 58/67/84 µs (K7 AVX2 primitives) |
 | Signature sign / verify (n=256) | 0.02 s / 0.02 s Python; C verify NTT-speed |
 | CT penalty | 0.7–1.2× (`make bench` ratios) |
 | Cortex-M4 | 6.6 KiB linked core text (-Os, `--gc-sections`), frames ≤ 56 B, 24 KiB core workspace |
-| AVX2 backend | byte-identical, `timing-smoke` 0 sign-jumps on both NTT backends |
+| AVX2 backend | byte-identical: NTT twins + BLAKE3 compress/8-block XOF + 8-block ChaCha20 kernels (`blake3_avx2.c`, `chacha20_avx2.c`); `timing-smoke` 0 sign-jumps; portable C90 path unchanged off x86_64 |
 
-Same-box vs OpenSSL 3.5.9 ML-KEM as-shipped (`taskset -c 2` pinned medians,
-300 reps, median-of-medians over three runs; evidence
-`docs/audit/evidence/k5-parity-bench.log`): RMD-Q trails
-keygen ~1.6×, encaps ~2.6×, decaps ~2.1× at k=3 (was 3-7× before the
-K4.2-K5 optimizations) — measured and stated plainly. Since K5 the
-implementation uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses Keccak,
-so this is a cross-primitive reference; OpenSSL's ML-KEM internals were
-not audited.
+Same-box vs OpenSSL 3.5.9 ML-KEM as-shipped (`taskset -c 2` pinned
+medians, 3000 reps, median-of-medians over three runs; K5 evidence
+`docs/audit/evidence/k5-parity-bench.log`, K7 SIMD evidence
+`docs/audit/evidence/k7-simd-bench.log`): RMD-Q trails
+keygen ~1.3-1.4×, encaps ~2.6-2.8×, decaps ~2.0-2.3× (was 3-7× before
+the K4.2-K7 optimizations) — measured and stated plainly. K7 added AVX2
+BLAKE3/ChaCha20 kernels (2.1-2.4× on the primitive squeezes; end-to-end
+gain scales with k²: ~1-2% k=2, ~6% k=3, ~8% k=4 on a shared loaded
+host, so treat the deltas as directional). Since K5 the implementation
+uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses Keccak, so this is a
+cross-primitive reference; OpenSSL's ML-KEM internals were not audited.
 
 ---
 

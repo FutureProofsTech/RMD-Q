@@ -8,22 +8,38 @@
 #include "blake3.h"
 #include "chacha20.h"
 
+#ifdef __AVX2__
+/* AVX2 twins (c/blake3_avx2.c, compiled with -mavx2 on x86_64 only):
+ * byte-identical outputs, data-independent integer SIMD. See that file
+ * for the kernel design and the parity argument (KATs + primitives_test). */
+void rmdq_blake3_compress_avx2(unsigned out[16], const unsigned cv[8],
+                               const unsigned block[16], unsigned counter,
+                               unsigned blen, unsigned flags);
+void rmdq_blake3_root8_avx2(unsigned char *out, const unsigned cv[8],
+                            const unsigned block[16], unsigned ob,
+                            unsigned blen, unsigned flags);
+#endif
+
 static const unsigned b3_iv[8] = {
     0x6A09E667u, 0xBB67AE85u, 0x3C6EF372u, 0xA54FF53Au,
     0x510E527Fu, 0x9B05688Cu, 0x1F83D9ABu, 0x5BE0CD19u
 };
+#ifndef __AVX2__
 static const unsigned char b3_perm[16] = {
     2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8
 };
+#endif
 
 #define B3_CHUNK_START 1u
 #define B3_CHUNK_END   2u
 #define B3_PARENT      4u
 #define B3_ROOT        8u
 
+#ifndef __AVX2__
 static unsigned b3_rotr(unsigned x, int n) {
     return (x >> n) | (x << (32 - n));
 }
+#endif
 
 static unsigned b3_load32(const unsigned char *p) {
     return (unsigned)p[0] | ((unsigned)p[1] << 8) |
@@ -37,6 +53,7 @@ static void b3_store32(unsigned char *p, unsigned w) {
     p[3] = (unsigned char)((w >> 24) & 0xFFu);
 }
 
+#ifndef __AVX2__
 static void b3_g(unsigned s[16], int a, int b, int c, int d,
                  unsigned mx, unsigned my) {
     s[a] = s[a] + s[b] + mx;
@@ -59,10 +76,14 @@ static void b3_round(unsigned s[16], const unsigned m[16]) {
     b3_g(s, 2, 7, 8, 13, m[12], m[13]);
     b3_g(s, 3, 4, 9, 14, m[14], m[15]);
 }
+#endif
 
 static void b3_compress(unsigned out[16], const unsigned cv[8],
                         const unsigned block[16], unsigned counter,
                         unsigned blen, unsigned flags) {
+#ifdef __AVX2__
+    rmdq_blake3_compress_avx2(out, cv, block, counter, blen, flags);
+#else
     unsigned s[16], m[16], t[16];
     int i, r;
     for (i = 0; i < 8; i++) s[i] = cv[i];
@@ -80,6 +101,7 @@ static void b3_compress(unsigned out[16], const unsigned cv[8],
         out[i] = s[i] ^ s[i + 8];
         out[i + 8] = s[i + 8] ^ cv[i];
     }
+#endif
 }
 
 /* Read one 64-byte block of the virtual stream a(la)||b(lb) at absolute
@@ -195,6 +217,14 @@ static void b3_xof2(unsigned char *out, unsigned long outlen,
     }
     while (pos < outlen) {
         unsigned long take = outlen - pos, k;
+#ifdef __AVX2__
+        if (take >= 512u) {
+            rmdq_blake3_root8_avx2(out + pos, cv_in, block, ob, blen, flags);
+            pos += 512u;
+            ob += 8u;
+            continue;
+        }
+#endif
         b3_compress(words, cv_in, block, ob, blen, flags);
         for (i = 0; i < 16; i++) b3_store32(tmp + 4 * i, words[i]);
         if (take > 64) take = 64;

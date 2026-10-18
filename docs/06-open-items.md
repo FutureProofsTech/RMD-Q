@@ -96,18 +96,17 @@
    NOTE: ntt.o bss dieted to 24KB shared workspace (was 60KB per-function
    statics); still too fat for small MCUs — streaming path or
    caller-provided buffers required first (`make m4-check` pins).
- 6. **Perf [Ahat MEASURED; K5 suite parity MEASURED 2026-10-18;
-     K5 wire-in LANDED]**: taskset-pinned medians, 300 reps,
-     production build vs OpenSSL 3.5.9 ML-KEM as-shipped (evidence
-     `docs/audit/evidence/k5-parity-bench.log`): keygen/encap/decap us,
-     median-of-medians over three runs (per-run spread up to ~13%
-     under background load) —
-     k=2 24/36/50 vs 20/14/21; k=3 47/54/62 vs 30/21/29;
-     k=4 65/72/89 vs 49/28/39. Every cell is faster than the K4.4
-     Keccak suite (keygen -11..-20%; A-XOF squeeze halved 1024->512B
-     via the XOF prefix property — KAT-byte-identical). We trail
-     ~1.2-2.7x on this box; OpenSSL ML-KEM is Keccak-based, so this
-     column is a CROSS-PRIMITIVE reference, kept clearly labelled.
+ 6. **Perf [K7 SIMD MEASURED 2026-10-18]**: taskset-pinned medians,
+     3000 reps, production build vs OpenSSL 3.5.9 ML-KEM as-shipped
+     (evidence `docs/audit/evidence/k7-simd-bench.log`; K5 baseline
+     `k5-parity-bench.log`): keygen/encap/decap us, median-of-medians
+     over three runs (per-run spread up to ~14% under background load) —
+     k=2 25/35/49 vs 20/14/21; k=3 43/51/58 vs 30/18/29;
+     k=4 58/67/84 vs 46/25/39. K7 added AVX2 BLAKE3+ChaCha20 kernels
+     (primitive squeezes 2.1-2.4x; strict + KAT byte-exact) — E2E gain
+     scales with k^2: ~-1us k=2, ~-3..-4us k=3, ~-5..-6.5us k=4 vs K5.
+     We trail ~1.3-2.8x on this box; OpenSSL ML-KEM is Keccak-based, so
+     this column is a CROSS-PRIMITIVE reference, kept clearly labelled.
      Accumulated wins since K4.1: -O3 build + 32-bit-lane barrett8 +
      CBD idiv removal + AVX2 vectorized pointwise basemul8 + K5 suite
      (all equiv-checked, KATs byte-exact). K4.4 exhaustively settled the

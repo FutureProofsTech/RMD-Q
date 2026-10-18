@@ -39,7 +39,7 @@
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 2158 / 3208 / 4275 B measured in C (2-bit-w1 projection 1727/2573/3429) | MEASURED; track suspended after P0 forgery |
-| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 47/54/62 µs k=3 keygen/encap/decap | MEASURED; trails 1.6/2.6/2.1x (K5 note; cross-primitive) |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 43/51/58 µs k=3 keygen/encap/decap | MEASURED; trails 1.4/2.8/2.0x (K7 SIMD note; cross-primitive) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.6 KiB linked core (M4 -Os); raw 8.6 KiB (K5 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
@@ -99,8 +99,9 @@
   `make test`. Verified byte-exact: 8/8 KEM KATs, sigprod 512/768/1024,
   sig_v1, toy/fo KEMs; full gate ALL_OK.
   Perf (same method as K4.4; loadavg ~1.5-1.8; evidence
-  k5-parity-bench.log): k=2 24/36/50, k=3 47/54/62, k=4 65/72/89 µs vs
-  OpenSSL 20/14/21, 30/21/29, 49/28/39 — trail 1.2-2.7x; every cell
+  k5-parity-bench.log); K7 SIMD refresh (k7-simd-bench.log): k=2
+  25/35/49, k=3 43/51/58, k=4 58/67/84 µs vs
+  OpenSSL 20/14/21, 30/18/29, 46/25/39 — trail ~1.3-2.8x; every cell
   faster than the K4.4 Keccak suite (keygen -11..-20%). The OpenSSL row
   is now a cross-primitive reference (ML-KEM is Keccak-based), kept and
   clearly labelled. EVA refreshed: 48 alarms (better than 51 pre-K5),
@@ -150,6 +151,17 @@
   channel crown jewel; MQ filter is a verifier, not a generator).
   Evidence k7-bkw.log, k7-hints-variants.log, k7-estimator.log;
   spec/07 N3c closed at analysis level.
+- K7 -- SIMD primitives (2026-10-18): AVX2 BLAKE3 kernels (single
+  compress 4x32 rows + 8-block root XOF) in c/blake3_avx2.c and
+  8-block ChaCha20 in c/chacha20_avx2.c; blake3.c/chacha20.c dispatch
+  on __AVX2__, Cortex-M4/other platforms keep the portable C90 path.
+  Primitive squeezes 2.1-2.4x (xof512 585->256 ns, chacha512 630->259;
+  microbench k7-simd-bench.log); E2E parity refresh: k=2 25/35/49,
+  k=3 43/51/58, k=4 58/67/84 us vs OpenSSL 20/14/21, 30/18/29,
+  46/25/39 (gain scales with k^2: ~1-2% / ~6% / ~8%; shared-host
+  caveat). Byte-exactness: all KATs + portable-vs-avx2 dump parity
+  (200 cases) + Python model cross-check (400 lines); strict
+  -Wconversion on the SIMD TUs; M4 objects unchanged.
 
 ## Milestones
 
