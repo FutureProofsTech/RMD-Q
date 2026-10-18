@@ -88,3 +88,16 @@ Decaps delta is below this harness's ~1 us noise; the cycle-level probe
 Magnitude is one extra blake3 XOF per decaps. This harness is NOT the
 K11 parity protocol; the pinned E2E numbers in README will be re-run in
 the Track-4 v0.3.2 refresh, not patched from this quick bench.
+
+CI confirmation (post-fix, first green run)
+-------------------------------------------
+GitHub actions run 39140963438 (commit 5c5fe0b), clang job, api_ct
+N=100000 on the shared runner -- the same environment that first
+surfaced the signal (t=53.94 pre-fix):
+
+keygen seeds   t=    0.27 paired=    0.28 win:   0.2  0.2 -0.4  0.5
+encaps msg     t=    1.00 paired=    1.03 win:   0.7  1.1  0.1 -0.1
+decaps ct      t=    0.42 paired=    0.43 win:   0.0  1.6  0.1 -0.9
+
+All five gating jobs green: verify, clang, sanitize, papers,
+portable-32bit.

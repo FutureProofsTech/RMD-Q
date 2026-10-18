@@ -9,12 +9,13 @@ It records what each track changes, its exit criteria, and the standing
 process rules. Claims admitted into `README.md` are only the measured,
 verified subset of what lands here.
 
-## Track 2 — Assurance hardening (K12) — landed locally, CI verification pending
+## Track 2 — Assurance hardening (K12) — COMPLETE (CI green 2026-10-18)
 
 Goal: make the verification perimeter self-checking in CI, on every push,
 beyond the single `verify` job.
 
-Landed (awaiting green CI on `main`):
+All five gating jobs green on commit `5c5fe0b` (run 39140963438):
+verify, clang, sanitize, papers, portable-32bit. Landed:
 
 - CI jobs (all gating): `clang` (second compiler + large-N API probe),
   `sanitize` (ASan/UBSan + valgrind), `papers` (all three documents build
@@ -60,8 +61,9 @@ Findings (caught by the API probe at N=100,000, fixed):
   probe paying for itself — same class of bug the runner's first 53.9
   reading hinted at.
 
-Exit: all four new jobs green on `main`; `run_all.sh` still `ALL_OK`
-locally — checked 2026-10-18: 64-bit `ALL_OK` + full 32-bit battery green.
+Exit: met — all five jobs green on `main` (run 39140963438); local
+64-bit `ALL_OK` + full 32-bit battery green; probe validated on the
+runner post-fix (all |paired t| ≤ 1.03 at N=100,000 the clang job).
 
 ## Track 4 — Release & archival polish (v0.3.2)
 
