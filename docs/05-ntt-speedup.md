@@ -46,6 +46,15 @@ re-derived and independently verified:
   split; canonical output unchanged, NTT dump byte-identical (fwd
   0.41→0.36 µs, inv 0.40→0.37 µs). ChaCha tail `blocks8` scratch ≥256 B
   (768 B: −10..18%). Evidence `k9-simd-bench.log`.
+- 16-bit Montgomery wide layers — DONE (K10): len 128..8 in 16-bit
+  lanes (16/ymm) with `mont16` REDC and zetas pre-folded into the
+  Montgomery domain (`ref/ntt_mont_tables.py` → `c/ntt_tables_mont.h`;
+  REDC + zeta mappings exhaustively self-checked); one
+  `pack16`/`expand16` per transform. Fwd 0.36→0.22 µs, inv 0.37→0.24 µs
+  (further ~1.7×; ~3.7× vs K7). Evidence `k10-simd-bench.log`. Remaining
+  speed levers: tail layers (len 4/2) and pointwise `basemul8` still
+  32-bit barrett8 — natural next conversion (~3/4 of remaining NTT
+  time).
 - M4 DSP assembly only after portable C is frozen.
 
 ## CT-NTT (landed)

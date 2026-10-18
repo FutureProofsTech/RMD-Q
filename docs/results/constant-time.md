@@ -132,6 +132,13 @@ corner removed.
   split, shifts and two masked corrections are branch-free and
   secret-independent; fixed-latency SIMD ops only; `timing-smoke` still
   0 sign-jumps and all `ct-test` KATs byte-exact.
+- K10 wide-layer 16-bit Montgomery `mont16`: constant-time by
+  construction — only `vpmullw`/`vpmulhw`/`vpsubw`/`vpsraw`/`vpand`/
+  `vpaddw` on all lanes, no data-dependent branches, no memory access
+  indexed by values; `pack16`/`expand16` run once per transform and are
+  lane-wise saturating converts that never saturate on canonical inputs
+  (< 2^15); zeta tables are public constants. All `ct-test` KATs
+  byte-exact, `timing-smoke` still 0 sign-jumps.
 
 ## Costs
 

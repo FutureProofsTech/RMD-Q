@@ -142,10 +142,27 @@
      scheduling (32 live ymm -> spills), sparse-sampler micro-tiling,
      1024/encaps (OpenSSL Keccak A-absorption is its bottleneck, ours is
      BLAKE3 XOF). Ahat precompute is now in the
-     hot path (bench: cold 14.7us vs Ahat-hot 9.2us). Montgomery:
-     EVALUATED AND DEFERRED (Barrett exhaustive-proven; K4.2 got the
-     cheap factor without touching semantics). M4 DSP assembly after C
-     freeze.
+     hot path (bench: cold 14.7us vs Ahat-hot 9.2us). Montgomery: wide
+     layers DONE (K10, see 6c); tails/pointwise still Barrett
+     (exhaustive-proven). M4 DSP assembly after C freeze.
+ 6c. **Perf [K10 SIMD MEASURED 2026-10-18]**: same interleaved A/B
+     method (K9 binary vs K10 tree; evidence
+     `docs/audit/evidence/k10-simd-bench.log`). K10 = wide NTT layers
+     (len 128..8) in 16-bit Montgomery: 16 lanes/ymm, `mont16` REDC
+     (probe 1.44 cy/16 coeffs vs ~10 for barrett8), zetas pre-folded
+     into the Montgomery domain by `ref/ntt_mont_tables.py`
+     (self-checked: REDC vs emulation on 259,922 pairs, mont(a,FWT_M)
+     == a*FWT mod q for all a,k; header byte-deterministic), one
+     pack16/expand16 per transform (exact, inputs canonical < 2^15).
+     NTT dump 64 rounds byte-identical; all KATs byte-exact; strict +
+     m4-check + sanitize pass; timing-smoke 0 sign-jumps. Fwd
+     0.34-0.38 -> 0.22 us, inv 0.35-0.39 -> 0.24 us. E2E: k=2
+     13/10/12 vs OpenSSL 22/15/24; k=3 23/17/19 vs 34/21/32; k=4
+     34/25/28 vs 51/28/43 -> RMD-Q ahead in **9 of 9** op/size cells
+     (0.51-0.89x). K10 cut K9 by keygen -9..-10%, encaps -15%, decaps
+     -17..-18%. Remaining NTT levers: tail kernels (len 4/2) and
+     pointwise basemul8 still 32-bit (~3/4 of remaining NTT time);
+     BLAKE3 XOF batching; chacha blocks8 lane scheduling.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers

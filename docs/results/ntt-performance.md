@@ -11,8 +11,8 @@ Other params fall back to schoolbook automatically. Reproduce: `./c/bench`.
 | Poly multiply | 49.8 µs | 4.2 µs | **11.8×** |
 | Matrix-vector k=2 | 203.5 µs | 13.6 µs | **15.0×** |
 | Matrix-vector k=2 cold / Ahat-hot | — | 15.2 µs / 9.4 µs | — |
-| Full KEM k=2 (measured, same box) | — | keygen/encap/decap ≈ 13/13/15 µs (K9; was 25/35/49 at K7) | — |
-| Full KEM k=3 / k=4 (K9) | — | 25/20/23 µs / 38/30/34 µs | — |
+| Full KEM k=2 (measured, same box) | — | keygen/encap/decap ≈ 13/10/12 µs (K10; was 25/35/49 at K7) | — |
+| Full KEM k=3 / k=4 (K10) | — | 23/17/19 µs / 34/25/28 µs | — |
 
 CT twins: 1.12× (NTT 4.0 → 4.5 µs) and 1.07× (schoolbook, n=256). CT-NTT
 being near-parity is explained: the tables killed the fast path's
@@ -23,7 +23,7 @@ sort/Fisher-Yates samplers (byte-exact regen): full-trial CBD 0.10 ms,
 sparse 0.12 ms (`trial_kem`, 20k trials). Same-box ML-KEM baseline
 (OpenSSL 3.5.9) is measured — full context and caveats in the README
 performance note; evidence `k5-parity-bench.log`, `k7-simd-bench.log`,
-`k8-simd-bench.log`, `k9-simd-bench.log`.
+`k8-simd-bench.log`, `k9-simd-bench.log`, `k10-simd-bench.log`.
 
 ## K8 AVX2 kernels (measured 2026-10-18; `k8-simd-bench.log`)
 
@@ -62,6 +62,24 @@ shipped AVX2 build runs `rmdq_ntt_*_avx2` through the KEM API.
 - End-to-end K9 (k=2) 13/13/15 µs; vs OpenSSL 3.5.9 as-shipped RMD-Q
   now leads **8 of 9** op/size cells (0.60×–0.95×); only encapsulate at
   k=4 remains at 1.05× (parity).
+
+## K10 AVX2 kernels (measured 2026-10-18; `k10-simd-bench.log`)
+
+- Wide DIT layers (len 128..8) now run with coefficients as 16-bit
+  lanes (16 per ymm) and multiply via 16-bit Montgomery REDC (`mont16`,
+  probe: 1.44 cycles per 16 coeffs vs ~10 for `barrett8`), with zetas
+  pre-folded into the Montgomery domain (`RMDQ_FWT_M`/`RMDQ_ZINVW_M`,
+  generated and self-checked by `ref/ntt_mont_tables.py`; REDC emulated
+  on all 259,922 pairs + `mont(a,FWT_M) == a*FWT mod q` for all a,k).
+  One int↔short conversion per transform (`pack16`/`expand16`, exact:
+  canonical inputs < 2^15). Tail layers (len 4/2) and pointwise keep the
+  32-bit path. Forward 0.36 → 0.22 µs, inverse 0.37 → 0.24 µs (~1.7×
+  again); 64-round NTT dump byte-identical to the committed build.
+- End-to-end K10 (k=2) 13/10/12 µs; vs OpenSSL 3.5.9 as-shipped RMD-Q
+  now leads **9 of 9** op/size cells (0.51×–0.89×). K10 cut K9 by
+  keygen −9..−10%, encaps −15%, decaps −17..−18%; cumulative since K7
+  (k=2 baseline 24.6/35.4/49.1): keygen ~1.9×, encaps ~3.5×, decaps
+  ~4.1×.
 
 ## Projected Cortex-M4 (static model, `ref/m4_cycles.py`)
 

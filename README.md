@@ -267,20 +267,22 @@ Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/RE
 |---|---|
 | NTT multiply (n=256) | 4.2 µs (**11.8×** over schoolbook, `make bench`, fresh run 2026-10-18) |
 | Matrix-vector (k=2, n=256) | 15.2 µs cold / 9.4 µs Ahat-hot (same run) |
-| KEM keygen/encap/decap (same-box, pinned) | k=2 13/13/15 µs, k=3 25/20/23 µs, k=4 38/30/34 µs (K9: vpmaddwd Barrett, ChaCha tail kernel) |
-| AVX2 NTT forward / inverse (n=256) | 0.34–0.38 µs / 0.35–0.39 µs (K9 `vpmaddwd` Barrett; ~3.1× vs K7) |
+| KEM keygen/encap/decap (same-box, pinned) | k=2 13/10/12 µs, k=3 23/17/19 µs, k=4 34/25/28 µs (K10: 16-bit Montgomery wide NTT layers) |
+| AVX2 NTT forward / inverse (n=256) | 0.22 µs / 0.24 µs (K10 16-bit Montgomery wide layers; ~3.7× vs K7) |
 | Signature sign / verify (n=256) | 0.02 s / 0.02 s Python; C verify NTT-speed — track suspended (P0) |
 | CT penalty | 1.07–1.12× at n=256 (`make bench` ratios) |
 | Cortex-M4 | 7.3 KiB linked core text (-Os, `--gc-sections`), frames ≤ 56 B, 24 KiB core workspace |
-| AVX2 backend | byte-identical: NTT twins + shared-transform encaps/decaps + tail-layer fwd/inv kernels + `vpmaddwd` Barrett + AVX2 compress/CBD + BLAKE3/ChaCha20 8-block kernels; `timing-smoke` 0 sign-jumps; portable C90 path unchanged off x86_64 |
+| AVX2 backend | byte-identical: NTT twins + shared-transform encaps/decaps + 16-bit Montgomery wide NTT layers + tail-layer fwd/inv kernels + `vpmaddwd` Barrett + AVX2 compress/CBD + BLAKE3/ChaCha20 8-block kernels; `timing-smoke` 0 sign-jumps; portable C90 path unchanged off x86_64 |
 
 Same-box vs OpenSSL 3.5.9 ML-KEM as-shipped (`taskset -c 2` pinned
 medians, 3000 reps, median-of-medians over three runs, interleaved A/B
-vs the previous build; evidence `docs/audit/evidence/k9-simd-bench.log`,
-plus K5/K7/K8 history in `k5-parity-bench.log`, `k7-simd-bench.log`,
-`k8-simd-bench.log`): RMD-Q is
-now **ahead in 8 of 9 op/size cells (0.60×–0.95× of OpenSSL)**, with only
-encapsulate at k=4 at 1.05× (parity). The K9 round cut the K8 build by
+vs the previous build; evidence `docs/audit/evidence/k10-simd-bench.log`,
+plus K5/K7/K8/K9 history in `k5-parity-bench.log`, `k7-simd-bench.log`,
+`k8-simd-bench.log`, `k9-simd-bench.log`): RMD-Q is
+now **ahead in 9 of 9 op/size cells (0.51×–0.89× of OpenSSL)**. The K10
+round cut the K9 build by keygen −9..−10%, encaps −15%, decaps −17..−18%
+(wide NTT layers now 16-bit Montgomery REDC, 16 lanes/ymm, zetas
+pre-folded via `ref/ntt_mont_tables.py`); K9 had cut K8 by
 keygen −8..−16%, encaps −1..−13%, decaps −14..−21% (all four `barrett8`
 products now `vpmaddwd`, 2× `vpmulld` throughput; ChaCha20 tail kernel);
 K8 had cut K7 by keygen −29..−43%, encaps −50..−67%, decaps −54..−67%.

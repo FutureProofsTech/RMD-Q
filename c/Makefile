@@ -18,6 +18,10 @@ AVX2SRC =
 PRIMAVX =
 STRICT_AVX = @echo "(strict-avx skipped: no AVX2 on this host)"
 endif
+# generated 16-bit Montgomery zeta tables used by ntt_avx2.c wide layers
+# (ref/ntt_mont_tables.py); dependency-only rule so regenerating the
+# header rebuilds every AVX2 NTT consumer
+ntt_avx2.c: ntt_tables_mont.h
 all: selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
 selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
 	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC)

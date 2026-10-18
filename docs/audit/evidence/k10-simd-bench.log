@@ -1,0 +1,69 @@
+# K10 SIMD evidence: 16-bit Montgomery wide NTT layers (len 128..8)
+# host: same dev box as K5-K9 evidence; shared, loadavg ~1-3 during runs.
+# method: parity pool = median across 3 runs x 3000 reps (K7 method), each run
+# taskset -c 2; A/B = K9 binary (new5 = commit 2cd469a) vs K10 working tree
+# (new6), interleaved in the same session; NTT microbench = best of 7 x 20000,
+# taskset -c 2, old/new builds run interleaved; instruction probe = best of
+# 1e6 iters (mont16_bench.c / madd_bench.c), same session as the K9 probe.
+# build (x86_64): make (gcc -O3 -mavx2).
+# K10 changes (all KAT byte-exact, strict-C90 clean):
+#  1) new ref/ntt_mont_tables.py emits c/ntt_tables_mont.h:
+#     RMDQ_FWT_M[k] = FWT[k]*2^16 mod q, RMDQ_ZINVW_M[k] = ZINVW[k]*2^16 mod q
+#     (k = 0..127), so 16-bit Montgomery REDC multiplies by the true zeta.
+#     Generator self-checks (all PASS): q*QINV16 == 1 (mod 2^16);
+#     R^-1 == 169 (mod q); REDC16 == a*b*R^-1 mod q on all 259,922 pairs;
+#     table lengths/domains; mont16(a, FWT_M) == a*FWT mod q for all a,k.
+#     Header is byte-deterministic (regeneration diff-clean).
+#  2) c/ntt_avx2.c wide layers (len 128..8 in both fwd and inv) now operate
+#     on 16-bit lanes, 16 coeffs/ymm, via mont16 (vpmullw/vpmulhw REDC with
+#     QINV16 = -3327 = 62209 = Q^-1 mod 2^16, single vpaddw correction for
+#     the r < 0 case and vpand for canonical fixup -- exact, no branches).
+#     pack16/expand16 convert once per transform (vpackssdw/vpmovsxwd with
+#     0xD8 lane fix); exact on canonical inputs (< q < 2^15, no saturation).
+#     The len=8 fwd/inv layers process two 16-coeff blocks per iteration
+#     (twin perm2x128 pattern from the 32-bit loop, 1-based fwd k order and
+#     inv zeta bases {16,8,4,2,1} kept exactly). Tail layers (len 4/2) and
+#     pointwise basemul8 keep the 32-bit vpmaddwd barrett8 path unchanged.
+#  3) dead scalar helpers (add_q_m/sub_q_m) removed; no other files touched.
+# correctness this round: 64-round NTT dump byte-identical to the committed
+# K9 build (dump_base2.txt); all KATs (test/test-api x12/ct-test) rc=0;
+# strict + m4-check + sanitize pass; timing-smoke 0 sign-jumps; full
+# run_all.sh ALL_OK (build, test768/test1024/test-sigprod, no-legacy,
+# analyzer, Python suites all green).
+
+== mont16 butterfly probe (cycles/op, 3 GHz, best of 1e6 iters) ==
+mont16 (per 16 coeffs, 1 vpmullw + 1 vpmulhw + 1 vpmullw + 1 vpmulhw +
+        1 vpsubw + 1 vpsraw + 1 vpand + 1 vpaddw)         1.438
+full butterfly add/sub pair (cadd16+csub16)               0.549
+# for comparison (K9 session probe): barrett8 ~10 cycles per 16 coeffs,
+# vpmulld 0.925 / vpmaddwd 0.463 -- REDC is ~7x cheaper per 16 coeffs at
+# 2x the lanes (16-bit vs 32-bit), which is the whole point of the round.
+
+== NTT microbench (ns/op, best of 7 x 20000, paired interleaved runs) ==
+fwd  K9 378   ->  K10 221   (x1.71)
+inv  K9 388-390 -> K10 236-241 (x1.63)
+# cumulative vs K7 (1095-1226 / 1053-1172): ~5.2x forward, ~4.6x inverse.
+# remaining time is now tails+pointwise (still 32-bit barrett8).
+
+== parity bench vs OpenSSL 3.5.9 ML-KEM (median us, pooled 3 runs x 3000 reps) ==
+# K10 (this round) vs K9 baseline (new5 = 2cd469a), interleaved same session
+rmdq    512 keygen  13.24  (K9 14.71, -10.0%)   512 encaps  10.23 (-14.6%)   512 decaps  12.06 (-17.5%)
+rmdq    768 keygen  22.71  (K9 25.06,  -9.4%)   768 encaps  16.78 (-14.8%)   768 decaps  19.01 (-17.6%)
+rmdq   1024 keygen  34.03  (K9 37.85, -10.1%)  1024 encaps  25.18 (-14.9%)  1024 decaps  27.82 (-17.3%)
+# OpenSSL same-run anchor (pooled across both binaries' rounds):
+openssl 512  21.84/15.16/23.69   768  33.59/20.79/32.48   1024  50.95/28.36/43.48
+# vs OpenSSL: RMD-Q is now AHEAD in 9 of 9 op/size cells (0.51x-0.89x);
+# keygen 0.61-0.68x, encaps 0.67-0.89x, decaps 0.51-0.64x. Cross-primitive
+# caveat stands (BLAKE3 + ChaCha20 vs Keccak); single machine, shared load
+# -- directional.
+
+== raw run medians (reps=3000, taskset -c 2; order: 512/768/1024 x kg/en/de) ==
+new5 r1: 14.71 12.40 14.60  25.06 19.72 23.03  37.85 29.54 33.64
+new5 r2: 14.73 11.98 14.61  25.03 19.69 23.07  37.77 29.60 33.65
+new5 r3: 14.65 11.91 14.64  25.07 19.70 23.11  37.88 29.64 33.72
+new6 r1: 13.50 10.23 12.06  22.94 16.78 19.05  34.15 25.17 27.82
+new6 r2: 13.24 10.23 12.09  22.71 16.79 19.01  34.03 25.20 27.82
+new6 r3: 11.93  9.12 10.82  22.62 14.95 17.02  34.01 25.18 27.83
+# note: canonical ./c/bench numbers are unchanged by K10 -- rmdq_poly_mul_ntt
+# measures the portable scalar path (nm/objdump-verified); the AVX2 kernels
+# are reached through the KEM API (bench_parity).
