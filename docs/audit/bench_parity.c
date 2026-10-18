@@ -7,7 +7,7 @@
  * this is a comparability measurement, not a claim about other machines.
  *
  * Build (from repo root):
- *   gcc -O2 -mavx2 -I c docs/audit/bench_parity.c c/rmdq_api.c c/rmdq.c \
+ *   gcc -O3 -mavx2 -I c docs/audit/bench_parity.c c/rmdq_api.c c/rmdq.c \
  *       c/ntt.c c/ntt_avx2.c c/fips202.c -lcrypto -o /tmp/opencode/bench_parity
  * Run:
  *   /tmp/opencode/bench_parity 300      # reps per op (default 300)

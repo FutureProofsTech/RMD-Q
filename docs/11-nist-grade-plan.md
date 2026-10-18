@@ -45,7 +45,7 @@
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
 | Public review period | Years | Open now | OPEN |
 
-## K4 — Pareto push (active, measured 2026-10-18)
+## K4 — Pareto push (rows measured 2026-10-18; K4.2 optimizations landed)
 
 - Speed, same-box (`taskset -c 2` pinned medians, 300 reps; RMD-Q
   default build vs OpenSSL 3.5.9 ML-KEM as-shipped; evidence
