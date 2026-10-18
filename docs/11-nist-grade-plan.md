@@ -38,7 +38,7 @@
 | Lattice leg, Cat I/III/V in-model | 2^115 / 2^203 / 2^298 | 2^115 / 2^207 / 2^304 | MEASURED (at/above ref) |
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
-| Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 2158 / 3208 / 4275 B measured in C (2-bit-w1 projection 1727/2573/3429) | MEASURED; track suspended after P0 forgery |
+| Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 2362 / 3520 / 4678 B measured in C (v4; +≈3 B/hint) | MEASURED; ML-DSA-comparable (0.98×/1.06×/1.01×); joint claim conditioned on P1 |
 | Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | k=3 27/22/26 µs keygen/encap/decap | MEASURED; ahead in 7/9 op-size cells (0.64-0.88x), encaps k=3/k=4 1.17-1.18x (K8; cross-primitive) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 7.3 KiB linked core (M4 -Os); raw 9.2 KiB (K8 note) |
@@ -138,8 +138,8 @@
   `make test768 test1024 test-api`; `spec/03` + `docs/13` updated.
 - K6 -- one-truth documentation pass (2026-10-18): research paper,
   whitepaper, yellowpaper, and docs re-baselined on the shipped state —
-  measured C sig wires 2158/3208/4275 B (2-bit-w1 projection
-  1727/2573/3429 B kept as the redesign record), frozen
+  measured C sig wires 2362/3520/4678 B (v4; v3 record in
+  docs/12/P0), frozen
   (10,4)/(12,3)/(12,4) wires, failures 2^-184.9/2^-192.7/2^-205.3, CBMC
   3,626 all-inputs core checks + 3,531 challenge-sampler checks (0
   failed), bench 11.8x multiply / 15.0x matvec-k2 (fresh run), NTT-KEM

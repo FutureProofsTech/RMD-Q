@@ -87,8 +87,8 @@ user-gated: Zenodo integration enablement (then the DOI is wired into
 
 ## Track 1 — Signature v4: large-q redesign (K13+, toward production)
 
-Status: **APPROVED (G4.1, 2026-10-18); G4.2–G4.5 DONE (2026-10-18);
-G4.6 (papers/README sync, v0.4 release) next.**
+Status: **COMPLETE (G4.1–G4.6, 2026-10-18): v4 implemented, QA'd, and
+released as v0.4.0.**
 `docs/17-sig-v4-design.md` locks q = 8380417 (ML-DSA's modulus),
 γ₁ = 2^17, the dual opening, verifier range-checks (the P0 root cause),
 full-width `py` binding, and a calibrated wire: 2362/3520/4678 B + hints
@@ -112,7 +112,10 @@ proof sketch (`docs/14-proof-sketches.md` Section B): responses are now
 exact and bounded, extraction recovers `s` cleanly under the new range
 checks, and the single open assumption is named **P1** (planted-MQ
 response unforgeability) with the joint claim stated disjunctively.
-No README/paper claims change until v0.4.
+G4.6 synced README, papers (sec-constructions/analysis/compare/
+implementation, whitepaper, yellowpaper), `docs/12/14/15/17`, and the
+P0 checklist to v4, and shipped the v0.4.0 release.
+No README/paper claims change until v0.4. (Done: v0.4.)
 
 Direction (user decision, 2026-10-18): **large-q redesign toward
 production**, not further patching of the q = 3329 mask.

@@ -41,29 +41,34 @@ random-oracle model with the bound of~\eqref{eq:fokem}.
 
 \subsection{Fiat-Shamir signatures}
 
-Let $\Sigma$ be the Sigma protocol of Section~\ref{sec:sig} with
-commitments $(w,\mathit{py})$, challenge $(c,c_s)$, responses
+Let $\Sigma$ be the v4 Sigma protocol of Section~\ref{sec:sig} with
+commitments $(w_1,\mathit{py})$, challenge $(c,c_s)$, responses
 $(z_{\mathrm{lat}},z_{\mathrm{mq}},h)$. Special soundness: two accepting
-transcripts sharing $(w_1,\mathit{py})$ with $c\ne c'$ yield
-\begin{equation}
-A(z-z') - (c-c')b = e^*,\qquad
-\|e^*\|_\infty < 2^D + 4\tau < q/2,
-\label{eq:extract}
-\end{equation}
-a noisy linear relation (lattice leg), while both transcripts satisfy the
-MQ identity over the same $P$ (dual binding, same transcript).
+transcripts sharing $(w_1,\mathit{py})$ with $c\ne c'$ satisfy
+$z_{\mathrm{lat}}-z'_{\mathrm{lat}} = (c-c')s$ and
+$z_{\mathrm{mq}}-z'_{\mathrm{mq}} = (c_s-c'_s)s$ \emph{exactly} --- the
+v4 responses are exact and range-checked (the v3 low-part noise term is
+gone), so extraction of $s$ from a difference of two sparse challenges
+(equivalently
+$A(z{-}z')-(c{-}c')b = (c{-}c')e$ with tiny $e$) is exact; both
+transcripts also satisfy the MQ identity
+$P(z_{\mathrm{mq}}) = \mathit{py} + c_s h$ over the same $P$. What the
+MQ leg buys unforgeability-wise beyond the lattice leg is the single open
+assumption \textbf{P1} (planted-MQ response unforgeability); the joint
+claim is stated disjunctively (\texttt{docs/14-proof-sketches.md}~\S B).
 Fiat-Shamir in the ROM lifts this to unforgeability via the forking lemma
 at the outer query $H(\mu,\mathrm{com})$: equal commitments mean equal
-$(w,\mathit{py})$ up to hash collision (G-B1: formalize hinted extraction
-with the noise bound above). Zero-knowledge: uniform masking makes $z$ a
-one-time pad (perfect, zero aborts); hints are transcript-deterministic
-and simulatable (G-B2: simulator plus hint-leakage bound; measured hint
-rate $\approx$1\% sizes it). The 1-bit scalar challenge serves auxiliary
-binding only and never standalone soundness.
+$(w_1,\mathit{py})$ up to hash collision (G-B1$'$: formalize hinted
+extraction under the v4 bounds). Zero-knowledge: rejection sampling with
+the norm bounds above (G-B2$'$: R\'enyi constants; the v3 one-time-pad
+argument died with the parameters); hints are a deterministic public
+function of the transcript (G-B1$'$). The 1-bit scalar challenge serves
+auxiliary binding only and never standalone soundness.
 
 \begin{theorem}[Signature sketch, conditional]
-Assuming G-B1 (hinted special soundness), G-B2 (ZK simulator), G-B3
-($=$ G-A3 for signing keys), the v3 signature scheme is unforgeable in
-the ROM with extraction noise bounded by~\eqref{eq:extract}.
+Assuming G-B1$'$ (hinted special soundness), G-B2$'$ (rejection-sampling
+ZK), G-B3$'$ ($=$ G-A3 for signing keys), and P1 (planted-MQ response
+unforgeability, named open in \texttt{docs/14} \S B), the v4 signature
+scheme is unforgeable in the ROM.
 QROM lifting is explicitly out of scope (G-B4).
 \end{theorem}

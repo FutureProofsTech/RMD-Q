@@ -82,7 +82,7 @@
    compressed (10,5) C trials: 0 failures.
    BLOCKING for Cats (post-K7): MQ rationale (N3b), planted kill-phase
    at scale (N3a regularity), GAP-3/4 (proofs), Sig prod analysis
-   (suspended). K7 closed hints-variants/BKW/quantum-walk at analysis
+   (v4 shipped; joint claim conditioned on P1). K7 closed hints-variants/BKW/quantum-walk at analysis
    level.
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors

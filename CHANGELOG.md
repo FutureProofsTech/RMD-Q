@@ -1,7 +1,63 @@
 # Changelog
 
 Notable changes per release. Dates follow the repository's release tags;
-v0.3.2 is the current release.
+v0.4.0 is the current release.
+
+## v0.4.0 — 2026-10-18
+
+Signature redesign (Track 1 of the v0.4 roadmap): the v4 large-q
+structure is implemented, KAT-pinned, machine-checked, and documented.
+The v3 existential forgery (P0, found by this project's own review
+process) is fixed at the root cause, and the retargeted attack is
+rejected in CI. The KEM is unchanged — every v0.3.2 number stands.
+
+### Added
+
+- v4 signature design (`docs/17-sig-v4-design.md`): large-q dual
+  opening (`q = 8380417`), one shared mask per attempt, verifier
+  range-checks both responses **first**, full-width `py` binding. Wire
+  **2362 / 3520 / 4678 B** (≈3 B/hint) ≈ **0.98× / 1.06× / 1.01×**
+  ML-DSA-44/65/87; `pk` 2240 / 3176 / 4448 B; `sk` 5312 / 7784 /
+  10592 B.
+- Independent Python reference (`ref/rmdq_sig4.py`) + deterministic KAT
+  generators; byte-exact C port (`c/ntt32.c`, `c/sig4.c`) with harness
+  `c/sig4_kat.c`; KATs at k=2/3/4 including hint vectors and a κ>0
+  rejection-loop case; `tests/test_sig4.py`.
+- Retargeted forgery regression: `attack/forge_sig4.py` +
+  `tests/test_forge_rejected.py` (forged signatures must be rejected on
+  the new response bounds; tampered honest signatures on the second
+  bound) — gating in `run_all.sh` and CI; valgrind spot check for the
+  sig4 harness.
+- CBMC 6.8 harnesses (`c/cbmc_sig4.c`): `pack_z18` roundtrip,
+  `unpack_tri4`, range-check foundations, z18 domain — 4 harnesses ×
+  1,740 checks, 0 failed (representative-symbolic scope documented in
+  `docs/audit/evidence/k13-g44-cbmc.log`); gating in CI.
+- Host timing smoke (`c/sig4_timing.c`): verification content-flat
+  (honest vs late-fail ±0.09% at ~37.3 µs), public-wire early rejects
+  ~1 µs; signing variable-time 45–103 µs (documented design property,
+  ML-DSA-style rejection loop).
+- M4 footprint (`make -C c m4-check` extended): `sig4.o` 7,139 B text +
+  200,948 B static scratch (KMAX=4); stacks verify 1,256 B / keygen
+  1,352 B / sign 2,368 B; evidence
+  `docs/audit/evidence/k13-g44-m4-size.log`.
+- `docs/14-proof-sketches.md` §B: v4 re-derivation with exact
+  extraction identities; **P1 (planted-MQ response unforgeability)
+  stated and named open**; disjunctive joint claim; refreshed gap table.
+
+### Changed
+
+- README, papers, `docs/12-sig-production.md`, `docs/15`, `docs/16`,
+  `docs/17` §6/§7/§9/§10, and the P0 record synced to v4: sizes
+  ML-DSA-**comparable** (the v3 "smaller than ML-DSA at every level"
+  claim is retracted), "suspended" status replaced by the redesign
+  summary with the P1 caveat stated wherever the joint claim appears.
+
+### Fixed
+
+- v3 signature structure: existential forgery from public data only
+  (no response bounds; single-byte `py` binding) — fixed by v4's
+  response range checks and full-width binding; the attack is kept as
+  a permanent regression test.
 
 ## v0.3.2 — 2026-10-18
 

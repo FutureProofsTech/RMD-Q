@@ -1,12 +1,15 @@
-# 05 — Signature (Fiat-Shamir v1 toy mechanism; v3 track suspended)
+# 05 — Signature (Fiat-Shamir v1 toy baseline; v4 shipped)
 
-> **STATUS (2026-10-17): SIGNATURE TRACK SUSPENDED (P0).** The v3 track
-> (t/m per set 8/12, 10/12, 12/16; signed-hint wire; shipped C serializer)
-> was found existentially forgeable with public data only — v3 verification
-> has no response-norm bound
-> (`docs/audit/P0-signature-forgery.md`, confirmed on Python and C). This
-> document records the v1 toy mechanism the v3 design builds on; the v3
-> spec is the yellowpaper §Signature. Do not implement.
+> **STATUS (2026-10-18): v4 SHIPPED (v0.4.0); v3 BROKEN (P0), record.**
+> The v3 track (t/m per set 8/12, 10/12, 12/16; signed-hint wire; shipped C
+> serializer) was found existentially forgeable with public data only — v3
+> verification has no response-norm bound
+> (`docs/audit/P0-signature-forgery.md`, confirmed on Python and C). It is
+> retained as the regression corpus. The v4 redesign (large-q dual
+> opening, verifier range-checks first; `docs/17-sig-v4-design.md`) is
+> implemented in `ref/rmdq_sig4.py` + `c/sig4.c` and documented in the
+> yellowpaper §Signatures v4. This document records the v1 toy mechanism
+> the v3 design builds on. Do not implement v1/v3.
 
 The mechanism as built (n=16 KATs; n=256 Python roundtrip), with its
 limitations, so the redesign has a reviewed baseline:
@@ -38,8 +41,9 @@ Homogenization for affine use-cases (dummy `x_0=1`) is future work.
 Prod challenge sets with size analysis, signature wire sizes,
 hedged-vs-deterministic policy, rejection-rate analysis, C at n=256, and
 zero-knowledge sketches all landed with the v3 track (t/m 8/12, 10/12,
-12/16; wire 2158/3208/4275 B measured; docs/14 and paper §proofs) — that
-track is suspended per the P0 banner above, so the list is historical.
+12/16; wire then 2158/3208/4275 B; docs/14 and paper §proofs) — v3 is
+broken per the P0 banner above and kept as the regression record; v4
+(v0.4.0) is the shipped redesign with wire 2362/3520/4678 B.
 
 ## KAT references
 

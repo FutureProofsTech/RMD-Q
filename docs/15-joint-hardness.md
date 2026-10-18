@@ -20,12 +20,16 @@ assumption honestly.
    KATs". No `P` is generated, planted, or used anywhere in the KEM
    path; `seed_P` stays in the Python dict as a vestige. The KEM is
    plain **fixed-weight-secret MLWE** (`b = A s + e`).
-2. **The signature's MQ leg constrains nothing for forgeries.** P0
-   showed the signing/verification path never checks any MQ relation
-   (the verifier *derives* `py'` instead of comparing `P(z_mq')`), so
-   the planted `P` is not load-bearing for unforgeability either. The
-   signature track is suspended (docs/audit/P0-signature-forgery.md);
-   this document is about the assumption as stated in the papers.
+2. **The signature's MQ leg constrains nothing for forgeries (v3).**
+   P0 showed that in v3 the signing/verification path never checks any
+   MQ relation (the verifier *derives* `py'` instead of comparing
+   `P(z_mq')`), so the planted `P` was not load-bearing for
+   unforgeability either. The v4 redesign (shipped v0.4.0) makes the MQ
+   binding exact per transcript, but what the planted `P` buys
+   unforgeability-wise is exactly the open assumption **P1**
+   (planted-MQ response unforgeability,
+   `docs/14-proof-sketches.md` §B); this document is about the
+   assumption as stated in the papers and does not claim P1.
 
 ## Exact accounting (`ref/joint_hardness.py`)
 
@@ -74,7 +78,8 @@ where enumeration is exhaustive.
 > The RMD-Q KEM is Module-LWE over R_q with a fixed-weight secret
 > distribution and small uniform error. `(A, b)` determines the secret
 > uniquely with ~3.8-7.4 *thousand* bits of slack. The planted quadratic
-> system, present only in the (suspended) signature construction, is a
+> system, present only in the signature construction (v4; exact binding
+> per transcript, with P1 named open in `docs/14` §B), is a
 > public auxiliary structure; it is not claimed to multiply hardness.
 > Lattice estimates are the binding ones, corrected for the measured
 > model deviations (see docs/results/security-estimates.md).

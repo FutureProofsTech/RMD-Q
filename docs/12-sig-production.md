@@ -1,13 +1,25 @@
-# Production signature (v2/v3): specification and analysis
+# Production signature: v4 (shipped) and v3 (broken, redesign record)
 
-> **Status: BROKEN AS SPECIFIED (P0, 2026-10-17).** v3 verification has no
-> response-norm bound on (z_lat, z_mq, h) and is existentially forgeable
-> with public data only; accepted by both implementations
-> (`attack/forge_sig.py`, `attack/forge_sig_c.c`; finding:
-> `docs/audit/P0-signature-forgery.md`). Production signature track is
-> SUSPENDED pending redesign (large-q ring or retraction). Everything
-> below documents the broken construction for the redesign; KATs stay as
-> regression material.
+> **Status: v4 REDESIGNED AND SHIPPED (v0.4.0, 2026-10-18).** v4 is the
+> large-q dual opening: `q = 8380417`, one shared mask per attempt,
+> verifier range-checks both responses **first**, full-width `py`
+> binding. Design + frozen contract: `docs/17-sig-v4-design.md`.
+> Implemented byte-exact in C + Python, KAT-pinned at k=2/3/4
+> (`ref/rmdq_sig4.py`, `c/sig4.c`, `tests/kat_sig4_*.json`), and the
+> retargeted P0 attack is rejected in CI (`attack/forge_sig4.py`,
+> `tests/test_forge_rejected.py`). Sizes: wire **2362 / 3520 / 4678 B**
+> (≈3 B/hint) ≈ **0.98× / 1.06× / 1.01×** ML-DSA-44/65/87; `pk`
+> 2240 / 3176 / 4448 B; `sk` 5312 / 7784 / 10592 B. The joint claim
+> rests on **P1** (planted-MQ response unforgeability), an openly named
+> assumption (`docs/14-proof-sketches.md` §B).
+>
+> **v3 (below) is BROKEN AS SPECIFIED (P0, 2026-10-17) and is kept as
+> the redesign record.** v3 verification has no response-norm bound on
+> (z_lat, z_mq, h) and is existentially forgeable with public data only;
+> accepted by both implementations (`attack/forge_sig.py`,
+> `attack/forge_sig_c.c`; finding:
+> `docs/audit/P0-signature-forgery.md`). KATs stay as regression
+> material.
 >
 > Status before P0: MECHANISM DONE (Python + C byte-exact KATs at all
 > three sets), proof sketch queued (plan M4). Implementation:
@@ -106,9 +118,13 @@ identity. FS in the ROM lifts this to unforgeability; the MQ dual opening
 raises the bar per transcript (joint assumption). Hedged mode adds no
 assumptions (rnd only rerandomizes the mask).
 
-## Open items (M4)
+## Open items (M4) — v3-era, superseded by v4
 
-C port with byte-exact KATs (`kat_sigprod_*.json` ready), CBMC on the new
-code, formal proof sketch document, rounded-commitment compression study,
-rejection-rate... none (zero aborts by design) — instead: masking-bias
-formalization, side-channel review of `_mask_vec` mod-q reduction in C.
+The v3 C port, KATs, and CBMC below were completed; the formal proof
+sketch landed as `docs/14` §B (v4 re-derivation, P1 named open). v4's
+own open items (P1, G-B2' Rényi constants) live in `docs/14` §B and
+`docs/17` §9. Historical v3 list: C port with byte-exact KATs
+(`kat_sigprod_*.json` ready), CBMC on the new code, formal proof sketch,
+rounded-commitment compression study, rejection-rate... none (zero
+aborts by design) — instead: masking-bias formalization, side-channel
+review of `_mask_vec` mod-q reduction in C.

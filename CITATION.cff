@@ -7,14 +7,15 @@ abstract: >-
   homogeneous-quadratic constraint over one sparse secret), with
   byte-exact C and Python implementations, AVX2 and Cortex-M4 targets,
   exact decrypt-failure bounds (2^-184.9 / 2^-192.7 / 2^-205.3 per KEM),
-  and a full public audit record. Research prototype: no NIST category
-  is claimed; the shared-assumption signature track is suspended after a
-  documented forgery and is kept as the redesign record.
+  a v4 signature module (large-q redesign, KAT-pinned, ML-DSA-comparable
+  size), and a full public audit record. Research prototype: no NIST
+  category is claimed; the joint signature claim rests on P1
+  (planted-MQ response unforgeability), an openly named assumption.
 authors:
   - name: "nul0"
     affiliation: "Future Proofs Tech"
     email: "futureproofs@proton.me"
-version: "0.3.2"
+version: "0.4.0"
 date-released: "2026-10-18"
 license: "GPL-3.0-only"
 repository-code: "https://github.com/FutureProofsTech/RMD-Q"

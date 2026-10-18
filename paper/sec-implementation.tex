@@ -28,16 +28,20 @@ speed-path opt-in); AVX2 backend byte-identical (two SIMD bugs caught by
 equivalence checks pre-merge). CBD sampling in all FO paths. ASan/UBSan/
 valgrind clean; CBMC 821 core properties plus 3,531 challenge-sampler
 checks (memory safety and shape over all byte streams; termination
-excluded as documented); 900-vector C/Python differential; Frama-C EVA
+excluded as documented) plus 4$\times$1{,}740 v4 signature serializer
+and response-bound checks (representative-symbolic scope documented);
+900-vector C/Python differential; Frama-C EVA
 safety campaign (48 alarms, all triaged; 90\% of statements reached);
 strict warnings plus analyzer silent; Cortex-M4 \texttt{-Werror} clean
 (linked crypto core 7{,}456\,B; 24\,KB shared NTT scratch with streaming
 fallback). Public KEM and signature API proven blind against every vector
-(\texttt{kat\_verify}, 12/12 production KEM vectors; API-driven signature
-checks at all three sets); proof sketches carry explicit gap tables.
+(\texttt{kat\_verify}, 12/12 production KEM vectors; v4 signature
+harnesses byte-exact at all three sets including a $\kappa>0$
+rejection-loop case and the retargeted P0 forgery rejected as a
+permanent regression); proof sketches carry explicit gap tables.
 Sizes: pk 800/1184/1568\,B (ML-KEM ties), ct 768/1248/1664\,B (compressed;
-raw 1152/1536/1920\,B), sig 2158/3208/4275\,B shipped in C (projected
-1727/2573/3429\,B under 2-bit $w_1$ packing, \texttt{docs/12}). One-command reproduction:
+raw 1152/1536/1920\,B), v4 sig 2362/3520/4678\,B ($+\approx$3\,B/hint,
+\texttt{docs/12}, \texttt{docs/17}). One-command reproduction:
 \texttt{run\_all.sh} (fresh-clone green).
 
 \subsection{C modules (what each file does)}
@@ -101,10 +105,14 @@ $sk=\mathrm{pack12}(s)\|pkhash\|\sigma\|pk$;
 frozen $ct$ is the compressed wire (768/1248/1664\,B at the three sets);
 raw 12-bit (1152/1536/1920\,B) is kept as \texttt{comp=0}; KDF bindings
 mirror the reference exactly (low bytes raw, packed bytes compressed).
-Signatures concatenate the raw $w_1$ bytes, hint count and entries,
-challenge count and entries, packed openings and $h$, and $c_s$ ---
-measured 2158/3208/4275\,B shipped in C (projected 1727/2573/3429\,B
-under 2-bit $w_1$ packing, \texttt{docs/12}).
+Signatures concatenate $\tilde{c}$ (32\,B), the MQ polar opening $h$ ($t\times3$\,B), the 18-bit responses
+$z_{\mathrm{lat}}$ and $z_{\mathrm{mq}}$, and the lattice hint list
+(u16 count, u16 entries, packed sign bits --- $\approx$3\,B per hint)
+--- measured 2362/3520/4678\,B in C
+($+\approx$3\,B/hint); $\mathrm{pk} = \mathrm{seed}_A\|\mathrm{seed}_P\|
+\mathrm{pack}_{23}(b)\|P\text{-triples}$ (2240/3176/4448\,B), and
+$\mathrm{sk} = \mathrm{pack}_{23}(s)\|\mathrm{pack}_{23}(e)\|\mathrm{pk}$
+(5312/7784/10592\,B) (\texttt{c/sig4.h}, \texttt{docs/17}).
 (\texttt{c/rmdq\_api.h}; strict C90; coins-explicit randomness.)
 
 \subsection{Milestone status}
@@ -121,8 +129,11 @@ Production KEM: \texttt{kat\_kem256}, \texttt{kat\_kem768},
 \texttt{kat\_kem1024} (each with CBD twin; raw wires) plus
 \texttt{kat\_kem\{256,768,1024\}\_comp} with CBD twins (frozen wires) --- seeds, flats,
 $K$, $K_{\mathrm{reject}}$, wire values. Signatures:
-\texttt{kat\_sigprod\_512/768/1024} --- seeds, key flats, $P$
-triples/offsets/lengths, $w/w_1$/hints/$\mathit{py}$ expected values, both
-openings, $h$, $\mu$. Calibration and codecs: toy, FO, pack/cbd/compress,
-attack KATs. Every vector deterministic; regeneration is stage one of
-\texttt{run\_all.sh}, so stale vectors fail loudly.
+\texttt{kat\_sig4\_512/768/1024} --- seeds, key flats, $P$
+triples/offsets/lengths, $w_1$/hints/$\mathit{py}$ expected values, both
+openings, $h$, $\mu$, wire bytes (including a $\kappa>0$ rejection-loop
+case and hint-bearing vectors); the v3 \texttt{kat\_sigprod\_*}
+vectors are retained as the P0 regression corpus. Calibration and
+codecs: toy, FO, pack/cbd/compress, attack KATs. Every vector
+deterministic; regeneration is stage one of \texttt{run\_all.sh}, so
+stale vectors fail loudly.

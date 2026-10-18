@@ -35,7 +35,8 @@
   deviations at N=512/768/1024 vs published references, corrections
   applied to RMD-Q rows).
 - N8. NO joint-hardness multiplier. The KEM contains no MQ system
-  (t=0); the planted quadratic constraint exists only in the suspended
-  signature construction and is not claimed to add hardness. The
-  shipped assumption is fixed-weight-secret MLWE plus an auxiliary
+  (t=0); the planted quadratic constraint exists only in the v4
+  signature construction and is not claimed to add hardness (the
+  signature path's joint claim rests on P1, named open in docs/14 §B).
+  The shipped assumption is fixed-weight-secret MLWE plus an auxiliary
   planted structure (docs/15-joint-hardness.md, ref/joint_hardness.py).

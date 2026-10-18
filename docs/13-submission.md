@@ -9,10 +9,11 @@
 A post-quantum key-encapsulation mechanism (RMD-Q-KEM) at three parameter
 sets targeting NIST Categories I/III/V, with a public C API, deterministic
 known-answer tests, and a one-command verifier. Plus a production signature
-track (mechanism + C signing and verification, every field byte-exact;
-the track is suspended after a found forgery --
-`docs/audit/P0-signature-forgery.md` -- and is labeled as such
-everywhere).
+track (v3 was found forgeable by this project's own review and is
+redesigned as v4: large-q dual opening, verifier range-checks first,
+KAT-pinned C+Python; the retargeted forgery is rejected in CI --
+`docs/audit/P0-signature-forgery.md`, `docs/17-sig-v4-design.md` -- and
+the joint claim is labeled as conditioned on P1 everywhere).
 
 ## Build (POSIX + gcc + clang + Python 3)
 
@@ -71,9 +72,9 @@ field-by-field to the bundle, plus tamper rejection).
 - Sets: RMD-Q-512/768/1024, `(n,q) = (256,3329)`, `k = 2/3/4`; see
   `spec/03-parameters.md` for the frozen table and per-column rationale.
 - Sizes: pk 800/1184/1568 B; ct 768/1248/1664 B (raw 12-bit
-  1152/1536/1920 B); sig 2158/3208/4275 B measured from the shipped C
-  serializer (projected 1727/2573/3429 B under 2-bit w1 packing; see
-  docs/12 and docs/audit/P0).
+  1152/1536/1920 B); v4 sig 2362/3520/4678 B measured from the shipped
+  C serializer (≈3 B/hint; ML-DSA-comparable, see docs/17); sig pk/sk
+  2240/3176/4448 and 5312/7784/10592 B.
 - Lattice-leg estimates in-model: 2^115 / 2^207 / 2^304 classical
   (explicitly models, not claims; tolerances published).
 - Failure rates (exact): 2^-184.9 / 2^-192.7 / 2^-205.3 per KEM.
@@ -132,7 +133,7 @@ in order:
 4. Submit with: title "RMD-Q: Restricted Module Decoding with
    Quadratic Constraint"; category "Public-key cryptography";
    comments field "Code, KATs, audit record: https://github.com/
-   FutureProofsTech/RMD-Q (tag v0.3.2); DOI: <zenodo DOI once minted>";
+   FutureProofsTech/RMD-Q (tag v0.4.0); DOI: <zenodo DOI once minted>";
    license: ePrint's default (or CC-BY to match the repo papers).
 5. After the report number is assigned, add it to: this file, the
    README citation note, and `CITATION.cff` (preferred-citation or
@@ -141,5 +142,5 @@ in order:
 6. Keep the archived PDF identical to the tagged asset; any revision
    gets a new ePrint update rather than a silent replace.
 
-Status: PENDING (waiting on the Zenodo DOI minted from the v0.3.2 tag,
+Status: PENDING (waiting on the Zenodo DOI minted from the v0.4.0 tag,
 then this checklist runs end to end).

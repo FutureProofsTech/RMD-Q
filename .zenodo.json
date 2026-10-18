@@ -1,9 +1,9 @@
 {
-  "title": "RMD-Q: Restricted Module Decoding with Quadratic Constraint (v0.3.2)",
+  "title": "RMD-Q: Restricted Module Decoding with Quadratic Constraint (v0.4.0)",
   "upload_type": "software",
   "access_right": "open",
   "license": "GPL-3.0-only",
-  "version": "v0.3.2",
+  "version": "v0.4.0",
   "language": "eng",
   "creators": [
     {
@@ -11,7 +11,7 @@
       "affiliation": "Future Proofs Tech"
     }
   ],
-  "description": "<p>RMD-Q couples a noisy module-lattice relation with a planted homogeneous-quadratic constraint over one sparse secret, and builds a constant-time Fujisaki-Okamoto KEM on the joint assumption. This release contains the C implementation (scalar and AVX2, Cortex-M4-checked), an independent Python reference with byte-exact known-answer tests, exact decrypt-failure analysis (2^-184.9 / 2^-192.7 / 2^-205.3 per KEM), cryptanalytic models and attack scripts, the full audit record, and the paper, whitepaper, and yellowpaper. Research prototype: no NIST category is claimed; the shared-assumption signature track is suspended after a documented existential forgery and is kept as the redesign record.</p>",
+  "description": "<p>RMD-Q couples a noisy module-lattice relation with a planted homogeneous-quadratic constraint over one sparse secret, and builds a constant-time Fujisaki-Okamoto KEM on the joint assumption. This release contains the C implementation (scalar and AVX2, Cortex-M4-checked), an independent Python reference with byte-exact known-answer tests, exact decrypt-failure analysis (2^-184.9 / 2^-192.7 / 2^-205.3 per KEM), cryptanalytic models and attack scripts, the v4 signature module (large-q redesign of the track whose v3 structure was forged by this project's own review; KAT-pinned C+Python, CBMC-checked, ML-DSA-comparable wire sizes), the full audit record, and the paper, whitepaper, and yellowpaper. Research prototype: no NIST category is claimed; the joint signature claim rests on P1 (planted-MQ response unforgeability), an openly named assumption.</p>",
   "keywords": [
     "post-quantum cryptography",
     "key encapsulation mechanism",

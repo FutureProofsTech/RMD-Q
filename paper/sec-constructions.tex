@@ -47,37 +47,53 @@ ciphertexts (Category I ties ML-KEM-512 exactly; III/V trail by 160/96\,B;
 Section~\ref{sec:compare}), proven end to end in Python and C,
 sparse and CBD.
 
-\subsection{Signature v3 (production track)}
+\subsection{Signature v4 (production track)}
 \label{sec:sig}
 
-\begin{quote}
-\textbf{Note added (2026-10-17).} This construction is \textbf{broken as
-specified}: verification imposes no norm bound on the responses
-$z_{\mathrm{lat}}, z_{\mathrm{mq}}, h$, so single-transcript forgeries
-exist with public data only (accepted by the Python reference and the C
-API; \texttt{attack/forge\_sig.py}). Repair inside the ring requires
-abort-based bounded masking, which needs $q\gtrsim 80{,}000$ at $k{=}2$
-(infeasible at $q{=}3329$); the track is suspended pending a redesign.
-Full finding and feasibility math:
-\texttt{docs/audit/P0-signature-forgery.md}. The KEM is unaffected.
-Everything below documents the construction for the redesign record.
-\end{quote}
+\textbf{History.} The v3 construction shipped in earlier releases of
+this work was \emph{broken as specified}: verification imposed no norm
+bound on the responses $z_{\mathrm{lat}}, z_{\mathrm{mq}}, h$, so
+single-transcript forgeries existed with public data only (found by this
+project's own review process; full record and feasibility math:
+\texttt{docs/audit/P0-signature-forgery.md}). The v4 construction below
+fixes the root cause, is implemented byte-exact in Python and C, and the
+retargeted attack is rejected by a permanent regression gate; the KEM is
+unaffected.
 
-Same keypair shape (signing keys additionally carry $e$); Fiat-Shamir with
-a \emph{dual} opening from one uniform mask $y$ (zero aborts,
-deterministic or hedged): $z_{\mathrm{lat}} = y + c_{\mathrm{poly}} s$
-(sparse weight-$\tau$ challenge, $\tau=39/49/60$) for the lattice check,
-and $z_{\mathrm{mq}} = y + c_{\mathrm{scalar}} s$ with bilinear opening
-$h$ satisfying $P(z_{\mathrm{mq}}) = P(y) + c\,h$ for the MQ check.
-\textbf{Load-bearing restrictions (both found by testing):} $P$ must be
-homogeneous-quadratic (linear parts add a $c^2$ defect); hints must be
-\emph{signed} mod 4 (unsigned steps confuse $0\to3$ wraps with plain
-crossings). Commitments are hint-compressed ($w_1$ high bits plus
-$\approx$1\% hints, exact recovery, canonical encodings enforced),
-the shipped C serializer measures 2158/3208/4275\,B at the three sets
-($w_1$ byte-per-coefficient; projected 1727/2573/3429\,B under 2-bit
-$w_1$ packing, \texttt{docs/12-sig-production.md}). C keygen, signing, and
-verification are byte-exact through a public API at all three sets.
+v4 keeps the Fiat-Shamir dual-opening skeleton over one mask but moves
+to a large modulus $q = 8{,}380{,}417$ ($n=256$, $\gamma_1 = 2^{17}$,
+$\eta = \eta_e = 2$; the ML-DSA ring shape, chosen so bounded masking
+fits). Per attempt one uniform mask $y$ is drawn and commitments
+$w = Ay$, $\mathit{py} = P(y)$ computed; the challenge binds the
+\emph{full} $\mathit{py}$, $c = H(\mu, w_1, \mathrm{pack}(\mathit{py}))$
+with $\mu = H(\mathrm{pk}, m)$, from which the sparse
+$c_{\mathrm{poly}}$ (weight $\tau = 39/49/60$) and
+$c_{\mathrm{scalar}} \in \{1,2\}$ are derived. Responses
+$z_{\mathrm{lat}} = y + c_{\mathrm{poly}}s$,
+$z_{\mathrm{mq}} = y + c_{\mathrm{scalar}}s$ are bounded, and signing
+rejects and re-samples unless
+$\|z_{\mathrm{lat}}\|_\infty \le \gamma_1 - \beta_{\mathrm{lat}}$
+($\beta_{\mathrm{lat}} = 78/98/120$, ML-DSA margins) and
+$\|z_{\mathrm{mq}}\|_\infty \le \gamma_1 - 4$; the wire carries
+$c$ (32\,B), the MQ polar opening $h$ ($3\,B\times t$), the
+hint-compressed lattice commitment $w_1$ (signed hints, $\approx$0.1\%
+rate), both responses at 18 bits/coefficient, and
+the hint list, totaling \textbf{2362/3520/4678\,B} ($+\approx$3\,B per
+hint) --- ML-DSA-comparable ($0.98\times/1.06\times/1.01\times$
+ML-DSA-44/65/87) and $3.3$--$6.4\times$ below SLH-DSA-128s/192s/256s.
+\textbf{The verifier checks both response bounds first} (the P0 fix),
+then reconstructs $w_1'$ via hints and
+$\mathit{py}' = P(z_{\mathrm{mq}}) - c_{\mathrm{scalar}} h$, and
+accepts iff the extremes agree and $c$ re-derives; the MQ identity
+holds by bilinearity with $h$ the bilinear opening of $P$. Key formats:
+$\mathrm{pk} = \mathrm{seed}_A \| \mathrm{seed}_P \| \mathrm{pack}_{23}(b)
+\| P\text{-triples}$ ($2240/3176/4448$\,B --- the triples are public
+data but derivable only from $\mathrm{seed}_P$ together with $s$, so
+they travel in $\mathrm{pk}$);
+$\mathrm{sk} = \mathrm{pack}_{23}(s) \| \mathrm{pack}_{23}(e) \| \mathrm{pk}$
+($5312/7784/10592$\,B). The joint claim is conditioned on one openly
+named assumption (P1, planted-MQ response unforgeability) stated in
+Section~\ref{sec:nonclaims}.
 
 \begin{figure}[h]
 \centering
@@ -96,12 +112,13 @@ verification are byte-exact through a public API at all three sets.
   \node[box] at (5,-3.7) {$w' = Az_{\mathrm{lat}}-c\cdot b;\;\;
     w_1' = \mathrm{use\_hints}(\cdot,w');\;\;
     \mathit{py}' = P(z_{\mathrm{mq}})-c_s h$};
-  \node[box] at (5,-4.8) {accept iff $w_1'=w_1$, $\mathit{py}'$ consistent,
-    $c$ re-derives};
+  \node[box] at (5,-4.8) {first $\|z_{\mathrm{lat}}\|_\infty \le \gamma_1-\beta_{\mathrm{lat}}$,
+    $\|z_{\mathrm{mq}}\|_\infty \le \gamma_1-4$; then accept iff $w_1'=w_1$,
+    $\mathit{py}'$ consistent, $c$ re-derives};
 \end{tikzpicture}
 \caption{Signature transcript: one mask, two openings, hint-compressed
-commitment. The verifier recomputes everything; $w$ and $\mathit{py}$
-never travel the wire.}
+commitment; the verifier range-checks both responses first (the v4 P0
+fix). $w$ and $\mathit{py}$ never travel the wire.}
 \label{fig:sig}
 \end{figure}
 Section~\ref{sec:nonclaims} states what remains open (proof sketches with
@@ -135,5 +152,6 @@ smaller $(10,3)$ fails $2^{-137.3}$), 768 $(12,3)$ 1248\,B at $2^{-192.7}$
 ($(12,2)$ fails $2^{-88.3}$), 1024 $(12,4)$ 1664\,B at $2^{-205.3}$
 ($(12,3)$ fails $2^{-152.6}$) --- so Category I ties ML-KEM-512 exactly and
 III/V trail by 160/96\,B, recorded openly. Public keys tie ML-KEM
-byte-for-byte (800/1184/1568\,B); signatures serialize 2158/3208/4275\,B
-in C (projected 1727/2573/3429\,B, \texttt{docs/12}).
+byte-for-byte (800/1184/1568\,B); v4 signatures serialize
+2362/3520/4678\,B in C ($+\approx$3\,B/hint; \texttt{docs/12},
+\texttt{docs/17}).

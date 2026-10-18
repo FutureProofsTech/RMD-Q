@@ -1,14 +1,19 @@
 # P0 finding: RMD-Q-SIG v3 is existentially forgeable (no norm bound)
 
 **Status: CONFIRMED on code (Python reference + C production API), break
-open. Signature production track SUSPENDED pending redesign.**
+open. Signature production track redesigned: v4 shipped in v0.4.0 with
+the forgery rejected in CI; v3 entry points retained as the regression
+corpus.**
 
 **Update 2026-10-18 (K13/G4.3):** the v4 redesign (docs/17) is
 implemented in `ref/rmdq_sig4.py` + `c/sig4.c`; the same public-data
 forgery retargeted to v4 (`attack/forge_sig4.py`) is now REJECTED by
 the new response bounds, and `tests/test_forge_rejected.py` passes
-(rejects) and gates CI. v3 entry points remain the broken corpus until
-the v0.4 release (G4.6).
+(rejects) and gates CI. v3 entry points are retained as the permanent
+regression corpus.
+**Update 2026-10-18 (G4.6):** README, papers, docs/12/14/15/17 synced to
+v4; "ML-DSA-comparable" replaces the retracted "smaller than ML-DSA"
+claim; the joint claim is stated conditioned on P1 (docs/14 §B).
 
 Date: 2026-10-17. Origin: external review note (docs/audit/P0-discovery-worklist.md, P0).
 Reviewers: apply the same scrutiny to the redesign before trusting it.
@@ -113,7 +118,8 @@ not a coding bug.
    packing): a zero-hint forgery is 2143 bytes at k=2, and honest
    signatures were already larger than the 1727 B "estimate" printed by
    sig_size_bytes. The comparison table (1727/2573/3429 B) is an
-   estimate, not the C wire. Fix in P2.
+   estimate, not the C wire. Resolved by the v4 redesign: the published
+   sizes are now the frozen C serializer's measured sizes (docs/17).
 4. **Honest roundtrips and KATs cannot detect this.** Signing self-checks
    pass; KATs verify honestly. The break is forgery-specific; the
    regression test below is the detector.
@@ -144,11 +150,12 @@ not a coding bug.
 - [x] attack/forge_sig.py, attack/forge_sig_c.c (this round)
 - [x] attack/forge_sig4.py (v4 retarget, rejected at G4.3 by the z bounds)
 - [x] tests/test_forge_rejected.py (v4: passes/rejects; wired into run_all.sh at G4.3)
-- [ ] README sig tables/claims (v4 numbers revised in docs/17 §6; README rewrite at G4.6)
-- [ ] papers (constructions/analysis sections + comparison tables — G4.6)
+- [x] README sig tables/claims (v4 numbers; ML-DSA-comparable; done at G4.6)
+- [x] papers (constructions/analysis sections + comparison tables — G4.6)
 - [x] docs/14-proof-sketches.md: Section B re-derived for v4 (G4.5; exact
       extraction under the new bounds; P1 named as the open assumption)
-- [ ] docs/12-sig-production.md (v4 status section at G4.6)
+- [x] docs/12-sig-production.md (v4 status section at G4.6)
 - [x] KATs: v4 vectors tests/kat_sig4_{512,768,1024}.json (v3 vectors retained as corpus)
 - [x] v4 signature module c/sig4.c/.h + wire (py full-width binding in ctilde);
-      v3 rmdq_api sig entry points remain the broken corpus until G4.6
+      v3 rmdq_api sig entry points retained as the permanent broken corpus
+      (v4 API is rmdq_sig4_*)

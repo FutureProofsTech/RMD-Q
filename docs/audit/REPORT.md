@@ -201,7 +201,8 @@ with a clean miss. Update before release.*
   hints, D=10; py still trimmed); `c/sig_prod.c` derives the challenge
   from recomputed w1/py' and cross-checks both against KAT values;
   hint tampers (drop/flip/reorder) covered in `tests/test_sig_prod.py`.
-  Wires 1727/2573/3429 B -- ahead of ML-DSA at all levels.
+  Wires then 1727/2573/3429 B (v3 estimate; superseded by the v4
+  redesign: measured 2362/3520/4678 B, ML-DSA-comparable).
 - CT hardening: Barrett branchless (objdump 0 jumps); NTT 4x unroll
   (identical schedule); Keccak Rho-Pi unrolled (chain verified),
   squeeze lane-stored. Portable ceiling ~0.16 ms/trial CBD.
@@ -252,11 +253,13 @@ External-review P0 confirmed on code: RMD-Q-SIG v3 verification has no
 norm bound on (z_lat, z_mq, h), so signatures are existentially forgeable
 with public data only -- accepted by BOTH implementations (Python
 reference at production params; C public API end-to-end). Reproducers:
-`attack/forge_sig.py`, `attack/forge_sig_c.c`; regression test
-`tests/test_forge_rejected.py` (fails by design until redesigned). The
+`attack/forge_sig.py`, `attack/forge_sig_c.c`; the retargeted v4 attack
+`attack/forge_sig4.py` is rejected by the new response bounds and
+`tests/test_forge_rejected.py` gates CI (G4.3, 2026-10-18). The
 suggested in-ring fix (bounds + aborts) is infeasible at (n,q)=(256,3329)
--- aborts would need q >= ~80k (k=2) to ~246k (k=4); no-abort bounded
-masks leak 24-74 bits/signature. Full finding, math, and redesign
+-- aborts would need q >= ~80k (k=2) to ~246k (k=4); the shipped v4
+redesign instead moves to q = 8380417, where bounded masks +
+ML-DSA-style rejection sampling are feasible. Full finding, math, and redesign
 options: `docs/audit/P0-signature-forgery.md`. KEM track NOT affected.
 This is the first break found by an external reviewer; it is recorded
 here with the same prominence as internal wins.
