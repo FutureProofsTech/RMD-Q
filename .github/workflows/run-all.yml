@@ -117,11 +117,15 @@ jobs:
       - name: Valgrind
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends valgrind
+          sudo apt-get install -y --no-install-recommends valgrind cbmc
           valgrind --version
+          cbmc --version
 
       - name: ASan/UBSan suite
         run: make -C c sanitize
+
+      - name: CBMC proofs (sig4 serializer + range-check foundations)
+        run: make -C c cbmc-sig4
 
       - name: Valgrind spot checks
         run: |

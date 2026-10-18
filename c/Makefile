@@ -83,6 +83,21 @@ test-sig4: sig4_512 sig4_768 sig4_1024
 	./sig4_512 ../tests/kat_sig4_512.json
 	./sig4_768 ../tests/kat_sig4_768.json
 	./sig4_1024 ../tests/kat_sig4_1024.json
+sig4_timing: sig4_timing.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -o sig4_timing sig4_timing.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(AVX2SRC)
+# Host-only (CI runner jitter makes the 10% band meaningless there):
+# A vs B are both full verifies; public-wire early rejects may differ.
+test-sig4-timing: sig4_timing
+	./sig4_timing ../tests/kat_sig4_512.json
+# CBMC proofs of the v4 serializer + range-check foundations (G4.4);
+# skipped when cbmc is not installed.
+cbmc-sig4: cbmc_sig4.c sig4.c sig4.h
+	@command -v cbmc >/dev/null 2>&1 || { echo "cbmc not found -- cbmc-sig4 SKIPPED"; exit 0; }
+	cbmc cbmc_sig4.c --function harness_pack_z18_roundtrip --unwind 300
+	cbmc cbmc_sig4.c --function harness_unpack_tri4 --unwind 8
+	cbmc cbmc_sig4.c --function harness_range_foundations --unwind 300
+	cbmc cbmc_sig4.c --function harness_z18_domain
+	@echo "cbmc-sig4: all four harnesses VERIFICATION SUCCESSFUL"
 kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify
@@ -184,7 +199,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024
+	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest
@@ -233,6 +248,12 @@ m4-check:
 	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c chacha20.c -o /tmp/m4_chacha20.o
 	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c ntt.c -o /tmp/m4_ntt.o
 	arm-none-eabi-size /tmp/m4_rmdq.o /tmp/m4_blake3.o /tmp/m4_chacha20.o /tmp/m4_ntt.o
+	@echo '--- sig v4 modules (G4.4 gate) ---'
+	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -c ntt32.c -o /tmp/m4_ntt32.o
+	arm-none-eabi-gcc -std=c90 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -fstack-usage -c sig4.c -o /tmp/m4_sig4.o
+	arm-none-eabi-size /tmp/m4_ntt32.o /tmp/m4_sig4.o
+	@echo '--- sig4 top stack users (bytes, static unless noted) ---'
+	@sort -k2 -n /tmp/m4_sig4.su | tail -10
 
 # K4: linked deployment footprints (Cortex-M4, --gc-sections). Run after
 # m4-check (uses its raw objects for the raw-metric echo). Probes live in

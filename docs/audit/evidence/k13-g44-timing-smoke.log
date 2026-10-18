@@ -1,0 +1,14 @@
+== G4.4 verification timing-smoke (host i5-14400F, taskset -c 2, gcc -O3) ==
+2026-10-18T17:23:03Z
+$ taskset -c 2 ./c/sig4_timing tests/kat_sig4_512.json
+class A (honest accept)        median    37337 ns
+class B (c~ flip, late fail)   median    37329 ns  (A vs B: -8 ns, -0.02%)
+class C (z_lat range, early)   median     1089 ns
+class D (hint count, early)    median     1066 ns
+sign (variable-time by design) min 45355 ns  med 45975 ns  max 102655 ns
+                     p95 66822 ns  p99 71506 ns
+TIMING-SMOKE PASS: A vs B within noise; C/D are public early rejects
+
+Notes: A/B both run the full verify path (parse, decode, range checks, NTT, hashes, py recompute, binding compare).
+C/D are public-wire early rejects (range check precedes hashing) and may be fast.
+Sign is variable-time by design (rejection sampling, as ML-DSA).

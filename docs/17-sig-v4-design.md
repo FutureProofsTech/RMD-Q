@@ -166,15 +166,31 @@ pack23(b) ∥ P` with 7 B per triple (3 B c + 2 B v_i + 2 B v_j) =
    `run_all.sh`). Build/test wiring: `make -C c test-sig4`/`test-ntt32`,
    `run_all.sh`, CI clang + `-m32` + ASan/UBSan (`sanitize`) + strict
    `-Wconversion` (with a documented `-Wpedantic` opt-out: 64-bit
-   products need GCC's `long long` under `-std=c90`). CBMC harnesses,
-   the timing-smoke sign-jump audit, and the M4 compile/size pass are
-   the G4.4 CT-audit deliverables.
-4. Papers and docs sync: `sec-constructions.tex` (v4 mechanism),
+   products need GCC's `long long` under `-std=c90`).
+4. CT audit + M4 size report (G4.4, DONE 2026-10-18; evidence in
+   `docs/audit/evidence/k13-g44-*.log`):
+   - CBMC 6.8 harnesses (`c/cbmc_sig4.c`, gating via `make -C c
+     cbmc-sig4` in `run_all.sh` and the CI sanitize job): 18-bit
+     serializer roundtrip on the centered domain, `unpack_tri4`
+     accept/reject bounds, `cent4`/`rq` inverse + envelopes,
+     `norm_inf4` dominance — 1740 checks each, 0 failed. Scope note:
+     representative symbolic 4-coeff groups at both array ends; the
+     all-symbolic 256-coeff arrays exceed tractable SAT reduction.
+   - Verification timing-smoke (`c/sig4_timing.c`, host-only by
+     design): on i5-14400F, honest accept vs a full-path late-failing
+     c̃-flip differ by ≤0.1% (median 37.3 µs); public-wire range and
+     parse rejects are ~1 µs fast paths and are documented as such.
+     Sign is variable-time by design (45–103 µs on the same host).
+   - M4 footprint (`make -C c m4-check`, arm-none-eabi -Os): sig4.o
+     text 7139 B + ~196 KB static scratch (KMAX=4 sizing), ntt32.o
+     2572 B; verifier stack 1256 B, keygen 1352 B, sign 2368 B
+     (all static). KEM objects unchanged.
+5. Papers and docs sync: `sec-constructions.tex` (v4 mechanism),
    `sec-analysis.tex` (bounds + rejection analysis), `sec-compare.tex`
    and README signature tables (new sizes, "ML-DSA-comparable"), the
    affected-artifacts checklist in `docs/audit/P0-signature-forgery.md`
    (line 135 ff.), `docs/12-sig-production.md`, `docs/14-proof-sketches.md`.
-5. Ship only as a v0.4 release; v0.3.x remains KEM-focused.
+6. Ship only as a v0.4 release; v0.3.x remains KEM-focused.
 
 ## 8. What v4 fixes, mechanically
 
@@ -211,7 +227,7 @@ pack23(b) ∥ P` with 7 B per triple (3 B c + 2 B v_i + 2 B v_j) =
 | G4.1 | this document reviewed | reviewer (you) — DONE 2026-10-18 |
 | G4.2 | tables + Python reference + v4 KATs, byte-exact | G4.1 — DONE 2026-10-18 |
 | G4.3 | C port, KATs byte-exact, forgery regression passes | G4.2 — DONE 2026-10-18 |
-| G4.4 | verification CT audit + M4 size report | G4.3 |
+| G4.4 | verification CT audit + M4 size report | G4.3 — DONE 2026-10-18 |
 | G4.5 | proof-sketch re-derivation for v4 (incl. P1 statement) | G4.3 |
 | G4.6 | papers/README sync, v0.4 release after green CI | G4.4/G4.5 |
 

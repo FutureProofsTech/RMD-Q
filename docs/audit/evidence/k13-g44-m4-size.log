@@ -1,0 +1,29 @@
+== G4.4 M4 footprint: sig v4 modules (Cortex-M4, -Os, arm-none-eabi) ==
+2026-10-18T17:24:42Z
+arm-none-eabi-gcc (Fedora 15.2.0-4.fc44) 15.2.0
+
+arm-none-eabi-size /tmp/m4_rmdq.o /tmp/m4_blake3.o /tmp/m4_chacha20.o /tmp/m4_ntt.o
+   text	   data	    bss	    dec	    hex	filename
+   2548	      0	      0	   2548	    9f4	/tmp/m4_rmdq.o
+   1588	      0	     12	   1600	    640	/tmp/m4_blake3.o
+    436	      0	      0	    436	    1b4	/tmp/m4_chacha20.o
+   4960	      0	  24576	  29536	   7360	/tmp/m4_ntt.o
+--- sig v4 modules (G4.4 gate) ---
+arm-none-eabi-size /tmp/m4_ntt32.o /tmp/m4_sig4.o
+   text	   data	    bss	    dec	    hex	filename
+   2572	      0	      0	   2572	    a0c	/tmp/m4_ntt32.o
+   7139	      0	 200948	 208087	  32cd7	/tmp/m4_sig4.o
+--- sig4 top stack users (bytes, static unless noted) ---
+sig4.c:126:13:unpack_z18	40	static
+sig4.c:196:13:eval4	48	static
+sig4.c:513:12:cscal4	56	static
+sig4.c:522:13:challenge_hash4	64	static
+sig4.c:279:12:stream_randrange	72	static
+sig4.c:429:13:expand_a4	72	static
+sig4.c:483:13:sample_poly4	336	static
+sig4.c:883:5:rmdq_sig4_verify	1256	static
+sig4.c:704:5:rmdq_sig4_keygen	1352	static
+sig4.c:773:5:rmdq_sig4_sign	2368	static
+
+Notes: sig4.o .bss is the static scratch pool (KMAX=4 sizing); verifier stack use 1256 B, keygen 1352 B, sign 2368 B (all static, -fstack-usage).
+ntt32.o replaces the KEM NTT (q=8380417) for the sig module only; KEM objects unchanged.

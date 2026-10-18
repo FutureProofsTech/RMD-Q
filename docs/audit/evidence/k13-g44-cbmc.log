@@ -1,0 +1,22 @@
+== G4.4 CBMC proofs: sig4 serializer + range-check foundations ==
+2026-10-18T17:24:35Z
+6.8.0 (ad933aa-dirty)
+
+$ cbmc cbmc_sig4.c --function harness_pack_z18_roundtrip --unwind 300
+** 0 of 1740 failed (1 iterations)
+VERIFICATION SUCCESSFUL
+
+$ cbmc cbmc_sig4.c --function harness_unpack_tri4 --unwind 8
+** 0 of 1740 failed (1 iterations)
+VERIFICATION SUCCESSFUL
+
+$ cbmc cbmc_sig4.c --function harness_range_foundations --unwind 300
+** 0 of 1740 failed (1 iterations)
+VERIFICATION SUCCESSFUL
+
+$ cbmc cbmc_sig4.c --function harness_z18_domain --unwind 8
+** 0 of 1740 failed (1 iterations)
+VERIFICATION SUCCESSFUL
+
+Property totals per harness are after loop unwinding; all reported 0 failed.
+Scope: pack_z18/unpack_z18 roundtrip on the centered 18-bit domain (representative symbolic 4-coeff groups at both array ends; all-symbolic 256-coeff arrays exceed tractable SAT reduction - note in the harness), unpack_tri4 accept/reject bounds, cent4/rq inverse + envelopes, norm_inf4 dominance, and the z18 domain lemma.
