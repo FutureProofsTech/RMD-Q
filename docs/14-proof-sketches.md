@@ -3,6 +3,12 @@
 > Status: SKETCHES, not proofs. Each sketch names its game hops, its
 > assumptions, and its explicit gaps. A sketch becomes a proof when every
 > gap row below is closed and machine-checked or peer-reviewed.
+>
+> Section B was **re-derived for v4** on 2026-10-18 (gate G4.5); the
+> v3 text it replaces (and the P0 break that voided it) is in git
+> history and `docs/audit/P0-signature-forgery.md`. The single
+> load-bearing open assumption of the v4 signature claim is named
+> **P1** in Section B.
 
 ## A. FO-KEM IND-CCA (RMD-Q CPA-PKE + Fujisaki-Okamoto + implicit rejection)
 
@@ -38,48 +44,108 @@ Hop outline (standard HHK/FO modularization, adapted to sparse secrets):
 | G-A3 | Planted-MQ indistinguishability at (t, m, N) | Open (participation bias quantified, not bounded); reduction note: a sparse vanishing point is measure-zero for degree-bounded algebraic invariants, so the only efficient distinguisher is solving the challenge (public L1-L4) |
 | G-A4 | ROM programming composability for the exact domain separations | Routine (domains fixed, reviewable) |
 
-## B. Fiat-Shamir signatures (v3 hints, dual opening)
+## B. Fiat-Shamir signatures (v4 large-q dual opening) — RE-DERIVED 2026-10-18 (G4.5)
 
-Protocol: Sigma protocol with commitments `(w, py)`, challenge
-`(c_poly sparse weight-tau, c_scalar in {1,2})`, responses
-`(z_lat, z_mq, h)`; FS-compiled with `c = H(mu, w1, py)` where `w1`
-is the hint-recovered high part (v3 wire). Verification recomputes
-`w'`, recovers `w1`, checks the exact MQ identity, re-derives `c`.
+The v3 text (hinted special soundness with a `2^D + 4tau` low-part
+noise term; uniform-mask "one-time pad" ZK) is superseded: P0 showed v3
+accepted single-transcript forgeries because it bounded no response,
+which voided both the extraction argument and the OTP claim. The v3
+text stays in git history and in `docs/audit/P0-signature-forgery.md`;
+what follows is the v4 re-derivation against `docs/17-sig-v4-design.md`
+(q = 8380417, gamma1 = 2^17, one shared mask per attempt, verifier
+range-checks first, full-width `py` binding).
+
+Protocol (as designed, §4-5 of docs/17): mask `y` per attempt shared by
+both legs; commitments `w = A*y` (lattice) and `py = P(y)` (MQ, planted
+`P`, `P(s) = 0`); challenge `c = (c_poly, c_scalar)` derived from
+`c~ = H(mu, w1, H_full(py))`; responses `z_lat = y + c*s`,
+`z_mq = y + c_scalar*s`, `h = L_P(s, y)`; hints carry the w1 rounding.
+Accept iff wire canonical, `||z_lat||_inf <= gamma1 - beta_lat`,
+`||z_mq||_inf <= gamma1 - beta_mq`, `A*z_lat - c*b` recovers `w1`
+through the hints, `P(z_mq) - c_scalar*h` rehashes to `c~`, and the
+recovered `T = P(z_mq) - c_scalar*h` satisfies
+`H_full(T) == the committed py hash`.
 
 Hop outline:
-1. Sigma-protocol special soundness: two accepting transcripts sharing
-   `(w1, py)` with `c != c'` give `A(z-z') - (c-c')b = e*` with
-   `||e*|| <= 2^D + 4*tau < q/2` (low parts plus ce terms) -- a noisy
-   linear relation (lattice leg), plus both transcripts satisfy the MQ
-   identity over the same `P` (dual binding, same transcript).
-2. FS in the ROM lifts special soundness to unforgeability (forking
-   lemma at the outer query `H(mu, com)`; equal commitments mean equal
-   `(w, py)` up to hash collision -- gap G-B1: formalize the committed
-   opening with hints, i.e. two transcripts sharing `w1` but differing
-   low parts still extract with the stated noise bound).
-   **P0 (2026-10-17): moot as specified.** The verifier bounds no
-   response (z_lat/z_mq/h), so single-transcript forgeries exist with no
-   extraction at all (accepted on code; `docs/audit/P0-signature-forgery.md`).
-   Any redesign must add response bounds before this argument applies.
-3. Zero-knowledge: uniform masking makes `z` a one-time pad (perfect,
-   no aborts); hints are a deterministic function of the public
-   transcript (simulatable -- gap G-B2: write the simulator and bound
-   the hint leakage formally; measured hint rate ~1% sizes it).
-4. The MQ leg raises per-transcript forgery cost (joint assumption);
-   standalone MQ unforgeability is NOT claimed (1-bit scalar challenge
-   is auxiliary binding only -- documented in `docs/12`).
+
+1. Exactness: `A*z_lat = w + c*b` and
+   `P(z_mq) = P(y) + c_scalar*L_P(s,y) = py + c_scalar*h` hold
+   identically (P is quadratic and `P(s) = 0`), so the verifier's
+   checks are equalities, not approximations: no noise term survives
+   into the extracted relation (this is what lets the extraction below
+   be clean, unlike v3's low-part residue).
+2. Single-transcript forgeries (the P0 class): responses are now
+   bounded and the challenge commitment binds all of `py` (not one
+   byte), so the forged-singleton construction at v4 must satisfy
+   `||z_lat||_inf <= gamma1 - beta_lat`, i.e. solve a bounded system.
+   That is the hardness target of the lattice leg, not a bug:
+   `attack/forge_sig4.py` (CI-gating) demonstrates the v3-shape
+   forgery is now rejected on exactly these bounds.
+3. Special soundness / extraction: forking at the outer ROM query
+   yields two accepting transcripts with equal FS commitment, hence
+   (up to hash collision) equal `(mu, w1, H_full(py))`; equal `H_full`
+   means equal `py` (full-width binding), so both are responses to the
+   *same* committed MQ value. Two challenges `c != c'` with
+   `z_lat - z_lat' = (c - c')*s` invert `c - c'` in `R_q`
+   (tau-sparse +-1; invertibility probability standard, G-B5) and give
+   **exact** `s` — the ML-DSA-style extractor, no noise discipline
+   needed. The dual leg then requires the MQ side as well: two MQ
+   transcripts force a response pair
+   `(z_mq, c_scalar)`, `(z_mq', c_scalar')` satisfying
+   `P(z_mq) - P(z_mq') = (c_scalar - c_scalar')*h` with `z_mq` from the
+   same masked `y`; producing such a pair without the trapdoor `s` is
+   assumption P1 below.
+4. **P1 (planted-MQ response unforgeability — the load-bearing open
+   assumption).** For the shipped planted systems
+   (`(t,m) = (8,12)/(10,12)/(12,16)`, `N = 256`, `q = 8380417`,
+   sparse-witness planting as in keygen): no probabilistic
+   polynomial-time adversary, given
+   `pk = (seed_A, seed_P, b, P)` and oracle access to honest signing
+   transcripts, can output `(T, c_scalar, z_mq, h)` with
+   `c_scalar in {1,2}`, `||z_mq||_inf <= gamma1 - beta_mq`, and
+   `P(z_mq) - c_scalar*h = T`, unless `(T, c_scalar, h)` derives from
+   an honest transcript or the adversary solves the planted
+   homogeneous-quadratic system (PoSSo) at these parameters. Status:
+   **OPEN.** This is the v3-era G-A3 openness carried forward exactly;
+   quantified support (attack ladder, planted-vs-uniform diagnostics,
+   participation bias) exists, no reduction. The unforgeability claim
+   the papers will make is therefore *disjunctive*: a forgery yields
+   either lattice-witness extraction (standard module-LWE-style
+   hardness) **or** an MQ-leg witness (breaks P1) — and both branches
+   must be named explicitly. Until P1 gets either a reduction or a
+   documented cryptanalysis campaign (Track 3), "joint hardening"
+   language stays out of the papers.
+5. Zero-knowledge: v4 does not inherit the v3 OTP language. The
+   response distributions are `y + c*s` / `y + c_scalar*s` conditioned
+   on the range bounds; ZK rests on the ML-DSA-style rejection-sampling
+   (Renyi divergence) argument, whose constants must be re-derived for
+   `gamma1 = 2^17`, `beta_lat = 78/98/120`, `beta_mq = 4`, acceptance
+   0.86/0.75/0.63 (G-B2'). Hints are a deterministic public function of
+   the transcript and remain simulatable; the leak is sized by the
+   measured ~1% rate (carried from v3 measurement).
+6. ROM lifting: forking at `c~ = H(mu, w1, H_full(py))`; the
+   commitment is recomputed by the verifier deterministically from the
+   wire (canonicality enforced), so equal `c~` pins the committed pair
+   up to collision — G-B1' formalizes exactly this hint-assisted
+   determinism (all-public data, no secrets in the step).
 
 | Gap | Statement needed | Status |
 |-----|------------------|--------|
-| G-B1 | Hinted special soundness with noise bound 2^D + 4tau | Open (argument sketched above); moot under P0 break (no response bound) |
-| G-B2 | ZK simulator with hint leakage bound | Open (masking perfect; hints measured) |
-| G-B3 | Planted-P key indistinguishability for signing keys | Same as G-A3 |
-| G-B4 | Tightness / QROM lifting (if claimed against quantum FS) | Explicitly out of scope v1 |
+| P1 | Planted-MQ response unforgeability (statement above) | **OPEN** — the single load-bearing assumption behind the joint claim; research (Track 3) or reduction needed |
+| G-B1' | Hint-assisted commitment determinism for extraction (public-data step) | Routine; sketch in hop 6; formalize + CBMC the canonicality checks (partial: cbmc_sig4) |
+| G-B2' | Renyi constants for v4 rejection sampling (per leg, exact gamma1/beta) | Open analysis: adaptation of the published ML-DSA lemma to our parameters + hint-window rejection; no new cryptanalysis |
+| G-B3' | Planted-P key indistinguishability for signing keys | Same as G-A3 (open, quantified not bounded) |
+| G-B4 | Tightness / QROM lifting | Explicitly out of scope (unchanged) |
+| G-B5 | Invertibility of `c - c'` in `R_q` for tau-sparse +-1 challenges; extraction exhaustive | Standard (Dilithium-style counting); state the probability explicitly |
+| G-B6' | No cross-protocol seam: same `s` in KEM and sig tracks | Joint KEM+sig security NOT claimed (unchanged stance); documented caveat in README/docs/17 |
 
 ## What would close these
 
-G-A1/G-B2: analysis tasks (spreadness counting, simulator) -- no new
-cryptanalysis needed. G-A2/G-A3/G-B1/G-B3: new reductions or published
-analysis of sparse-secret MLWE and planted homogeneous-quad MQ at our
-parameters -- genuine research, the M6 program. Until then these
-documents are sketches with honest gap tables, not theorems.
+G-A1, G-B2', G-B5, G-B1': analysis and formalization tasks
+(spreadness counting, Renyi constants, invertibility counting, the
+public-data extraction step) -- no new cryptanalysis needed.
+G-A2/G-A3/G-B3' and **P1**: new reductions or published analysis of
+sparse-secret MLWE and planted homogeneous-quad MQ at our parameters --
+genuine research, the M6/Track-3 program. Until then these documents
+are sketches with honest gap tables, not theorems, and the joint
+signature claim is explicitly conditioned on P1.

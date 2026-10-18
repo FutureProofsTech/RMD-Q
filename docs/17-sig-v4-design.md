@@ -209,13 +209,18 @@ pack23(b) ∥ P` with 7 B per triple (3 B c + 2 B v_i + 2 B v_j) =
   (non-load-bearing after P0), what the MQ leg buys unforgeability-wise
   is not assumed by the mechanics. v4 makes the transcript binding
   exact, which makes the question *well-posed* (unlike v3, where the
-  forgery bypassed `P` entirely), but the special-soundness argument in
-  `docs/14-proof-sketches.md` must be re-derived for v4, and "joint
-  hardening" language for signatures stays out of the papers until that
-  argument exists. The lattice leg's soundness (noisy relation from two
-  transcripts) is standard; the MQ leg's contribution is the open part.
+  forgery bypassed `P` entirely). The re-derivation is DONE (G4.5):
+  `docs/14-proof-sketches.md` Section B now carries the v4 extraction
+  argument (exact `s` recovery from `z_lat - z_lat' = (c-c')*s` under
+  the new bounds; the v3 low-part noise term is gone) and names the
+  single open assumption **P1** — planted-MQ response unforgeability —
+  as the load-bearing part of the joint claim, which is stated
+  disjunctively. "Joint hardening" language for signatures stays out of
+  the papers until P1 has a reduction or a documented cryptanalysis
+  campaign (Track 3).
 - Rejection-sampling ZK (Rényi) analysis is a new proof obligation
-  (v3's OTP argument died with the parameters).
+  (v3's OTP argument died with the parameters); gap G-B2' in
+  `docs/14-proof-sketches.md`.
 - No side-channel claim beyond timing; power/EM/fault remain out of
   scope as everywhere in this project.
 - No NIST category claim (unchanged stance).
@@ -228,7 +233,7 @@ pack23(b) ∥ P` with 7 B per triple (3 B c + 2 B v_i + 2 B v_j) =
 | G4.2 | tables + Python reference + v4 KATs, byte-exact | G4.1 — DONE 2026-10-18 |
 | G4.3 | C port, KATs byte-exact, forgery regression passes | G4.2 — DONE 2026-10-18 |
 | G4.4 | verification CT audit + M4 size report | G4.3 — DONE 2026-10-18 |
-| G4.5 | proof-sketch re-derivation for v4 (incl. P1 statement) | G4.3 |
+| G4.5 | proof-sketch re-derivation for v4 (incl. P1 statement) | G4.3 — DONE 2026-10-18 |
 | G4.6 | papers/README sync, v0.4 release after green CI | G4.4/G4.5 |
 
 ## 11. Decision points for the reviewer

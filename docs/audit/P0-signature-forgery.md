@@ -146,7 +146,9 @@ not a coding bug.
 - [x] tests/test_forge_rejected.py (v4: passes/rejects; wired into run_all.sh at G4.3)
 - [ ] README sig tables/claims (v4 numbers revised in docs/17 §6; README rewrite at G4.6)
 - [ ] papers (constructions/analysis sections + comparison tables — G4.6)
-- [ ] docs/12-sig-production.md, docs/14-proof-sketches.md (G4.5/G4.6)
+- [x] docs/14-proof-sketches.md: Section B re-derived for v4 (G4.5; exact
+      extraction under the new bounds; P1 named as the open assumption)
+- [ ] docs/12-sig-production.md (v4 status section at G4.6)
 - [x] KATs: v4 vectors tests/kat_sig4_{512,768,1024}.json (v3 vectors retained as corpus)
 - [x] v4 signature module c/sig4.c/.h + wire (py full-width binding in ctilde);
       v3 rmdq_api sig entry points remain the broken corpus until G4.6
