@@ -15,7 +15,7 @@ FIPS 203 Ch.5-7 and FIPS 204 Ch.5-7 shapes but with new `P` check.
 ## Notation
 
 * `R_q`, `A`, `b`, `s`, `e`, `P` as in `00`.
-* `encode(m)`: map 32B to `R_q` poly viaaj compress (`d_v` bits/coeff). `decode/compress/decompress` integer-only.
+* `encode(m)`: map 32 bits to `R_q` poly (`q//2` vs `0` per bit); `compress/decompress` integer-only (`d_u`/`d_v` bits/coeff).
 * `H` = hash (v0.1 SHAKE256; K5 BLAKE3-32), `XOF` = v0.1 SHAKE128; K5 BLAKE3-XOF (A-expand) / `rmdq_prf_stream` (all other stream squeezes). Domain separation bytes: `0x01` KEM, `0x02` SIG, `0x00` matrix expand.
 * `wt(), norm_inf()` checks enforce sparse-short.
 
@@ -55,7 +55,7 @@ Key same as KEM (shared `s,P` allowed; separate seeds recommended for domain sep
    * `c = H(mu || w_compressed || py || attempt)` interpreted as sparse challenge weight `tau` (like FIPS 204 `tau=39/49/60`).
    * `z = y + c*s` (polynomial mul by sparse `c`).
    * Rejection: if `||z||_inf >= gamma-beta` restart; if `wt(z)` too large restart.
-   * Compute `P(z)` and check consistency: since `P(s)=0`, `P(z) = P(y) + c*DP_y(s) + c^2*P(s) = P(y) + c*DP_y(s)`. Prover also sends `h = DP_y(s)` linear opening (or its hash) so verifier can check without `y`. In v0 toy we send `py` + `h` explicitly (size unoptimized; compression deferred).
+   * Compute `P(z)` and check consistency: since `P(s)=0`, `P(z) = P(y) + c*DP_y(s) + c^2*P(s) = P(y) + c*DP_y(s)`. Prover also sends `h = DP_y(s)` linear opening (or its hash) so verifier can check without `y`. In v0 toy we send `py` + `h` explicitly (size unoptimized; v3 production sizes below).
    * HARD REQUIREMENT (found by testing, 2026-09): `P` must be homogeneous-quadratic. With linear parts, `P(z) = P(y) + c*h + c^2*P_quad(s)` and the check fails unless `P_quad(s)=0` separately (toy sparsity masked this: both parts vanished by luck). `expand_mq`/planting emit quad-only systems; the opening asserts `vj != -1`.
    * If pass, output `sig = (c, z, h, py_hint)`.
 3. Hedged variant: `y` derived from `H(sk_seed || mu || fresh_random)`; deterministic variant from `H(sk_seed || mu)` only. Document both.
@@ -67,14 +67,18 @@ Key same as KEM (shared `s,P` allowed; separate seeds recommended for domain sep
 3. Check `P(z) == py + c*h` (quadratic consistency, since `P(s)=0` term drops). Check `c == H(mu || w'_compressed || py || ...)`.
 4. Accept iff all hold.
 
-Security sketch (not proof): EUF-CMA needs forging `(z,c)` satisfying both lattice approx + quadratic consistency without `s`; zero-knowledge from rejection sampling + masking `y` hiding `s` (MLWE-style). Concrete analysis deferred to kill-phase.
+Security sketch (not proof): EUF-CMA needs forging `(z,c)` satisfying both lattice approx + quadratic consistency without `s`; zero-knowledge from rejection sampling + masking `y` hiding `s` (MLWE-style). Concrete analysis: kill-phase + K7 (`docs/results/cryptanalysis.md`); the v3 track is suspended (P0).
 
-## Sizes (unoptimized v0, to be measured)
+## Sizes (measured; per-set table in 07)
 
-* Toy: `pk ~ k*n*logq bits + seeds`, `ct ~ 2 polys`, `sig ~ z + c + h`. Prod sketch Cat1: target `pk ~1.2KB, ct ~0.8KB, sig ~2.5-3KB` — conjectured, must measure after C packing.
+* KEM (K4.1 freeze, comp=1): pk/ct = 800/768 B (512), 1184/1248 B (768),
+  1568/1664 B (1024); `sk` embeds the full `pk` by design.
+* Signature v3 (shipped C serializer; suspended P0): 2158/3208/4275 B.
 
 ## Implementation notes
 
 * No float, integer divide only.
 * `P` eval must skip zero coeffs of `y/s` for speed on M4 later.
-* Side-channel: v0 Python is variable-time; production C must add constant-time CBD, masked SHAKE, hedged signing (deferred, tracked as TODO).
+* Side-channel: v0 Python is variable-time by design; the C path is
+  constant-time by default (K2.3–K4.2, `docs/results/constant-time.md`),
+  with CBMC/valgrind/objdump gates.

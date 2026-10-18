@@ -18,7 +18,7 @@ Reproduce:
 ```
 python3 attack/forge_sig.py        # production k=2 -> FORGERY ACCEPTED (0.4s)
 python3 attack/forge_sig.py --toy  # toy regression size
-gcc -O2 -std=c90 -Ic attack/forge_sig_c.c c/rmdq.c c/ntt.c c/fips202.c \
+gcc -O2 -std=c90 -Ic attack/forge_sig_c.c c/rmdq.c c/ntt.c c/blake3.c c/chacha20.c \
     -o attack/forge_sig_c && ./attack/forge_sig_c   # C API -> verify == 1
 ```
 

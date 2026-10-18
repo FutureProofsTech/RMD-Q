@@ -9,7 +9,7 @@
 | NTT butterflies (CT twins) | Masked adds/subs, Barrett-only | Branch-free; 0 sign-jumps |
 | Basemul / accumulation | Barrett + masked | Branch-free |
 | CBD sampling | Fixed loops, bit ops | Fixed-shape |
-| Pack/unpack, Keccak | Fixed loops | Fixed-shape |
+| Pack/unpack, sym suite (BLAKE3/ChaCha20) | Fixed loops | Fixed-shape |
 | Schoolbook mul/matvec (default) | Zero-skips | Variable-time (speed path) |
 | Sparse sampler (production) | Fixed-schedule rank count over 16-bit stream keys | Branch-free, fixed access pattern; no rejection loop |
 | Sparse sampler (legacy FY) | Rejection loop on secret stream | Variable-time; retained for historical KATs / offense probes only |
@@ -24,9 +24,9 @@ The earlier framing ("CBD is the fixed-shape option") does not hold:
   the rejection `do { ... } while (b >= bound)` loop, the `cnt > w` gate, and
   secret-indexed `sel[j]` accesses. It also cycles the stream (`used % rblen`)
   with **no termination bound** — a constant rejecting stream wedges it
-  (observed live during `sample_probe` bring-up; for SHAKE-derived streams the
-  wedge event is ~2^-512 per call, but it disappears entirely under a
-  fixed-schedule replacement).
+  (observed live during `sample_probe` bring-up; for the K2-era
+  SHAKE-derived streams the wedge event was ~2^-512 per call, and it
+  disappears entirely under the fixed-schedule replacement).
 - Callers (c/rmdq_api.c): keygen `s` at :78 uses it in **every** flavor
   (CBD does not cover `s`); sparse flavor additionally uses it for `e` (:91),
   `r` (:131), `e1` (:144), `e2` (:155) — i.e. encaps and, via FO
@@ -122,8 +122,9 @@ corner removed.
 
 ## Costs
 
-CT penalty 1.04–1.17× (measured). The CT-NTT is counterintuitively as fast
-as the branching twin because the inverse table killed its `pow()` calls.
+CT penalty 1.07–1.12× at n=256 (fresh `./c/bench`, 2026-10-18). The CT-NTT
+is counterintuitively as fast as the branching twin because the inverse
+table killed its `pow()` calls.
 
 ## Accepted residuals
 

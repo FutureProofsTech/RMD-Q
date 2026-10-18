@@ -13,7 +13,7 @@
  *
  * Exit 0 = forgery accepted (break reproduced), 1 = rejected.
  * Build: gcc -O2 -std=c90 -I c attack/forge_sig_c.c c/rmdq.c c/ntt.c \
- *        c/fips202.c -o attack/forge_sig_c
+ *        c/blake3.c c/chacha20.c -o attack/forge_sig_c
  */
 #include <stdio.h>
 #include <string.h>
@@ -31,12 +31,12 @@ static int mod_pow(int a, int e, int q) {
     return (int)r;
 }
 
-static void shake_stream(unsigned char *out, int len, const char *tag, int ctr) {
+static void det_stream(unsigned char *out, int len, const char *tag, int ctr) {
     unsigned char in[64];
     int tl = (int)strlen(tag);
     memcpy(in, tag, (size_t)tl);
     in[tl] = (unsigned char)(ctr & 0xFF);
-    rmdq_shake256(out, (unsigned long)len, in, (unsigned long)(tl + 1));
+    rmdq_prf_stream(out, (unsigned long)len, in, (unsigned long)(tl + 1));
 }
 
 int main(void) {
@@ -71,17 +71,17 @@ int main(void) {
     for (i = 0; i < kN; i++) in[6 + i] = (unsigned char)(b[i] & 0xFF);
     memcpy(in + 6 + kN, seedA2, 16);
     memcpy(in + 6 + kN + 16, seedP2, 16);
-    rmdq_shake256(pk_hash, 32, in, (unsigned long)(6 + kN + 32));
+    rmdq_blake3_xof(pk_hash, 32, in, (unsigned long)(6 + kN + 32));
     {
         static unsigned char m2[7 + 32 + sizeof(msg)];
         memcpy(m2, "\x02sig-mu", 7);
         memcpy(m2 + 7, pk_hash, 32);
         memcpy(m2 + 39, msg, sizeof(msg) - 1);
-        rmdq_shake256(mu, 32, m2, (unsigned long)(39 + msglen));
+        rmdq_blake3_xof(mu, 32, m2, (unsigned long)(39 + msglen));
     }
 
     /* 1. attacker-chosen w1, z_mq, T from a deterministic stream */
-    shake_stream(bufr, 2 * kN + 4 * t, "P0-forge-c", 7);
+    det_stream(bufr, 2 * kN + 4 * t, "P0-forge-c", 7);
     for (i = 0; i < kN; i++) w1[i] = bufr[i] & 0x03;
     for (i = 0; i < kN; i++)
         zmq[i] = (((int)bufr[kN + 2 * i] | ((int)bufr[kN + 2 * i + 1] << 8)) % Q);
@@ -98,7 +98,7 @@ int main(void) {
         p2 += 32;
         for (i = 0; i < kN; i++) ci[p2++] = (unsigned char)w1[i];
         for (i = 0; i < t; i++) ci[p2++] = (unsigned char)(T[i] & 0xFF);
-        rmdq_shake256(cseed, 32, ci, (unsigned long)p2);
+        rmdq_blake3_xof(cseed, 32, ci, (unsigned long)p2);
     }
     if (sigprod_sample_challenge(cseed, tau, N, Q, cpoly) != 0) {
         printf("challenge sampling failed\n");
@@ -109,7 +109,7 @@ int main(void) {
         unsigned char ib[42], ob[2];
         memcpy(ib, pre, 10);
         memcpy(ib + 10, cseed, 32);
-        rmdq_shake256(ob, 2, ib, 42);
+        rmdq_blake3_xof(ob, 2, ib, 42);
         cscalar = (((int)ob[0] | ((int)ob[1] << 8)) % 2) + 1;
     }
 

@@ -26,3 +26,8 @@ checked by the cited test", nothing more.
 - v0.1 (2026-09-25): first consolidated draft. KEM at n=256/q=3329/k=2 with
   NTT + CBD + FO, fully cross-checked C/Python. Signature v1 toy-only
   (n=16). Planted keygen v2 specified (analysis in ../docs/07).
+- v0.2 (2026-10-17): NIST-target sets RMD-Q-512/768/1024 frozen (K4.1 wire
+  freeze (10,4)/(12,3)/(12,4)); KEM at k=2/3/4 in both languages.
+- v0.2 suite update (K5, 2026-10-18): symmetric suite swapped to BLAKE3 +
+  ChaCha20; byte formats and domain tags unchanged, all KATs regenerated;
+  the v0.1 SHAKE/C99-Keccak module is retired.

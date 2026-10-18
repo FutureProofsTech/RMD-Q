@@ -136,9 +136,9 @@
   measured C sig wires 2158/3208/4275 B (2-bit-w1 projection
   1727/2573/3429 B kept as the redesign record), frozen
   (10,4)/(12,3)/(12,4) wires, failures 2^-184.9/2^-192.7/2^-205.3, CBMC
-  821 core properties + 3,531 challenge-sampler checks, bench 11.7x
-  multiply / 15.4x matvec-k2, NTT-KEM 1.36M M4 cycles projected, K5
-  suite throughout; PDFs rebuilt.
+  3,626 all-inputs core checks + 3,531 challenge-sampler checks (0
+  failed), bench 11.8x multiply / 15.0x matvec-k2 (fresh run), NTT-KEM
+  1.36M M4 cycles projected, K5 suite throughout; PDFs rebuilt.
 - K7 -- cryptanalysis closes (2026-10-18): BKW pinned to ACFFP
   2012/636 + PKC 2014 constants (2^296.7/2^437.7/2^578.5 classical;
   modulus switching p>=q; exponent-halving sensitivity still at/above

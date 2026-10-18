@@ -38,7 +38,7 @@ modular Fujisaki-Okamoto analysis of Hofheinz-Hövelmanns-Kiltz (HHK).
    Spreadness gamma must be quantified from (r,e1,e2) min-entropy.
 3. **FO with implicit rejection gives IND-CCA2** [GAP-3: proof by citation
    of HHK, not yet checked line-by-line against OUR instantiations of H
-   (SHAKE with our domain separation) and failure handling].
+   (the KDF, with our domain separation) and failure handling].
    Reduction loss: standard HHK terms O(qRO * (delta + 2^-gamma)) plus
    assumption advantage.
 4. **Quantum ROM**: HHK has a QROM lift with quartic-ish loss; our

@@ -1,5 +1,10 @@
 # 01 — Attack Catalog (try these first — kill the toy)
 
+> **Status (2026-10-18):** historical v0 catalog kept as the kill-phase
+> method record. Outcomes: TOY-16 broken (172 tries), TOY-32 broken (full
+> noisy MITM, 23.35M checks in C); production sets unbroken — see
+> `docs/results/cryptanalysis.md`.
+
 Goal of v0 is to **break** toy instances fast and calibrate cost models. Do not skip.
 
 ## A. Brute force / meet-in-the-middle over sparse-short space
@@ -30,10 +35,12 @@ Goal of v0 is to **break** toy instances fast and calibrate cost models. Do not 
 
 ## E. Structural / misuse
 
-* Weak seeds: `A` with small order, `P` with linear component → check seed expansion has no trapdoor (SHAKE uniform, no structure).
+* Weak seeds: `A` with small order, `P` with linear component → check seed expansion has no trapdoor (BLAKE3-XOF uniform, no structure).
 * Keygen bias: conditioning `P(s)=0` must not skew `s` distribution detectably; test chi-square on toy.
 * Failure oracle: KEM decrypt failures must be `<2^-40` toy, `<2^-138` prod sketch; measure.
-* Side-channel placeholders: Python ref is not constant-time; C backend later must be CBMC + valgrind gated (deferred).
+* Side-channel: Python ref is not constant-time by design; the C backend is
+  hardened and CT-by-default since K2.3/K4.2 (CBMC + valgrind + objdump
+  gates; `docs/results/constant-time.md`).
 
 ## Kill criteria for v0
 

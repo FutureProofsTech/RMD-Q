@@ -91,7 +91,7 @@ and conference [paper](paper/paper.pdf).
 | Ciphertext | 768 B | **768 B** | 1088 B | 1248 B | 1568 B | 1664 B |
 | Secret key | 1632 B | **1632 B** | 1632 B | **2400 B** | 3168 B | **3168 B** |
 | Lattice leg (classical) | 2^115 | **2^115** | 2^203 | **2^207** | 2^298 | **2^304** |
-| Failure rate | < 2⁻¹³⁸ | **2^-184.9** | < 2⁻¹³⁸ | **2^-192.7** | < 2⁻¹³⁸ | **2^-205.3** |
+| Failure rate | < 2^-138 | **2^-184.9** | < 2^-138 | **2^-192.7** | < 2^-138 | **2^-205.3** |
 
 Model outputs, not claims: lattice numbers are dual-BKZ proxies; per-N
 deviations vs published references (−3/+20/+42 bits at N=512/768/1024) and
@@ -134,7 +134,7 @@ implemented. Category I ciphertext ties ML-KEM-512 exactly; III/V trail by
 | `c/` | C implementation: core (`rmdq.c`), BLAKE3 + ChaCha20 (`blake3.c`, `chacha20.c`), NTT scalar (`ntt.c`) + AVX2 (`ntt_avx2.c`), public API (`rmdq_api.h/.c`), KAT harnesses, attack/measurement tools, Makefile-as-verification |
 | `ref/` | Independent Python reference, deterministic KAT generators, attack + analysis scripts |
 | `tests/` | Known-answer vectors (`kat_*.json`) + test suites |
-| `spec/` | v0.1 frozen spec + v0.2-draft NIST-target sets |
+| `spec/` | v0.1 spec + v0.2 NIST-target sets (frozen, K4.1) |
 | `docs/` | Design notes `00`–`15` (plan, proofs, joint-hardness, submission guide), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
 | `challenges/` | Public break-me instances L1–L4 (lattice + MQ tracks) with hashes and [`verify.py`](challenges/verify.py) |
 | `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
@@ -197,8 +197,8 @@ int rmdq_sig_verify(int k, int t, int m, /* pk, msg, sig... */);
 ```
 
 Key formats: `pk = seeds || pack12(b)` (+ packed MQ triples for sig);
-`sk` embeds secrets, hashes, and the full `pk` (decaps re-expands
-nothing wrong). Feed fresh random `m` per encapsulation in production.
+`sk` embeds secrets, hashes, and the full `pk` (kept verbatim, so decaps
+re-expands nothing). Feed fresh random `m` per encapsulation in production.
 Full layouts: [yellowpaper](paper/yellowpaper.pdf) §API.
 
 ---
@@ -213,7 +213,7 @@ Full layouts: [yellowpaper](paper/yellowpaper.pdf) §API.
 | TOY-16 / TOY-32 | — (attack calibration, kept permanently) | 1 | 4/6 | 2/4, 3/6 | raw | — |
 
 All share `(n,q) = (256,3329)`, `η = η_e = 2`. The wire rule is measured:
-the smallest wire whose exact per-set failure clears 2⁻¹⁶⁰. The K4
+the smallest wire whose exact per-set failure clears 2^-160. The K4
 full-grid sweep (`docs/audit/evidence/k4-failure-sweep.log`) tightened
 III/V to `(12,3)`/`(12,4)` (lossless `u`, compressed `v` — no weight
 change needed), so the ML-KEM ciphertext gap is 160 B at III and 96 B at
@@ -247,7 +247,7 @@ V (was 448/352 B), still recorded openly.
 | Tool | Verdict |
 |------|---------|
 | `run_all.sh` (KAT regen + all builds + all suites) | `ALL_OK`, fresh-clone green |
-| CBMC | 821 core properties, 3,531 challenge-sampler checks |
+| CBMC | 3,626 all-inputs core checks + 3,531 challenge-sampler checks, 0 failed |
 | GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
 | `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
 | ASan + UBSan / valgrind | clean, exit-code checked |
@@ -265,11 +265,11 @@ Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/RE
 
 | Operation | Measurement |
 |---|---|
-| NTT multiply (n=256) | 4.3 µs (**11.5×** over schoolbook, `make bench`) |
-| Matrix-vector (k=2, n=256) | 13.5 µs cold / 8.4 µs Ahat-hot |
+| NTT multiply (n=256) | 4.2 µs (**11.8×** over schoolbook, `make bench`, fresh run 2026-10-18) |
+| Matrix-vector (k=2, n=256) | 15.2 µs cold / 9.4 µs Ahat-hot (same run) |
 | KEM keygen/encap/decap (same-box, pinned) | k=2 25/35/49 µs, k=3 43/51/58 µs, k=4 58/67/84 µs (K7 AVX2 primitives) |
-| Signature sign / verify (n=256) | 0.02 s / 0.02 s Python; C verify NTT-speed |
-| CT penalty | 0.7–1.2× (`make bench` ratios) |
+| Signature sign / verify (n=256) | 0.02 s / 0.02 s Python; C verify NTT-speed — track suspended (P0) |
+| CT penalty | 1.07–1.12× at n=256 (`make bench` ratios) |
 | Cortex-M4 | 6.6 KiB linked core text (-Os, `--gc-sections`), frames ≤ 56 B, 24 KiB core workspace |
 | AVX2 backend | byte-identical: NTT twins + BLAKE3 compress/8-block XOF + 8-block ChaCha20 kernels (`blake3_avx2.c`, `chacha20_avx2.c`); `timing-smoke` 0 sign-jumps; portable C90 path unchanged off x86_64 |
 
@@ -312,10 +312,10 @@ cross-primitive reference; OpenSSL's ML-KEM internals were not audited.
 | Vision + full engineering detail | [whitepaper](paper/whitepaper.pdf) |
 | Exact formats, algorithms, tables | [yellowpaper](paper/yellowpaper.pdf) |
 | Conference narrative + metrics + proofs | [paper](paper/paper.pdf) |
-| Results by topic (8 files) | [`docs/results/`](docs/results/) |
+| Results by topic (9 files) | [`docs/results/`](docs/results/) |
 | NIST-grade plan with milestone checks | [`docs/11-nist-grade-plan.md`](docs/11-nist-grade-plan.md) |
 | Stranger's guide (build → API → bundle) | [`docs/13-submission.md`](docs/13-submission.md) |
-| Full spec (8 files + draft sets) | [`spec/`](spec/) |
+| Full spec (8 files, incl. frozen v0.2 sets) | [`spec/`](spec/) |
 
 ---
 

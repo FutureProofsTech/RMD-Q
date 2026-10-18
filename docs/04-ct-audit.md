@@ -1,6 +1,10 @@
 # CT Audit (v0 — variable-time inventory + hardening plan)
 
-Status: **NOT constant-time.** Research code with secret-dependent branches. Do not deploy.
+> **Historical document (v0, September 2026).** The inventory and plan
+> below record the starting state; every HIGH item was resolved in
+> K2.3/K2.4 and constant-time has been the default since K4.2. Suite and
+> size references below are as-of v0 (Keccak era). Current posture and
+> evidence: `docs/results/constant-time.md`.
 
 ## Inventory (c/rmdq.c, c/kem_fo.c sample_poly)
 

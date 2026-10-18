@@ -36,11 +36,11 @@ mapping. See 07 for the blocking list.
 
 ---
 
-# v0.2-draft — NIST-target sets (ACTIVE TRACK, 2026-10-16)
+# v0.2 — NIST-target sets (FROZEN, K4.1 2026-10-17)
 
-These sets target NIST categories I / III / V head-on. Status is
-"candidate": estimates + KATs + C cross-checks land with the freeze;
-external review (plan M6) is what promotes candidate → trusted.
+These sets target NIST categories I / III / V head-on. Status: frozen
+(wires + defaults, K4.1); estimates, KATs and C cross-checks landed at
+every set. External review (plan M6) is what promotes candidate → trusted.
 
 | set | NIST target | n | q | k | eta | w/poly | W_total | eta_e | t | m | wire | fail rate |
 |-----|-------------|---|---|---|-----|--------|---------|-------|---|---|------|-----------|

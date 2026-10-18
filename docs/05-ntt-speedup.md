@@ -11,8 +11,8 @@ Full KEM projected ~16M M4 cycles (~98ms) — feasible but ~15x off ML-KEM pace.
 Standard 7-layer DIT NTT for this exact ring (X^256+1, q=3329), the same
 transform shape standardized implementations use for ML-KEM. **Our novelty
 remains the RMD-Q cryptosystem, not the arithmetic**: ring arithmetic for a
-given ring is standard practice (like using SHAKE). Everything re-derived and
-independently verified:
+given ring is standard practice (like using a standard XOF). Everything
+re-derived and independently verified:
 
 1. `ref/ntt_gen.py` proves: forward pairs == direct CRT reduction mod
    (X^2-Z[i]) with odd-power moduli Z[i]=w^e (negacyclic proof), inv(fwd)==id,
@@ -21,7 +21,10 @@ independently verified:
    equivalence vs schoolbook on LCG vectors + fwd/inv roundtrip.
 3. Barrett q=3329 (MU=20158): **exhaustively** proven over all 11M products
    (`./barrett_test`), max 1 correction.
-4. `c/bench`: n=256 mul 48.6→7.5us (**6.0x**), mat-vec k=2 182.9→20.9us (**8.8x**).
+4. `c/bench`: n=256 mul 48.6→7.5us (**6.0x**), mat-vec k=2 182.9→20.9us
+   (**8.8x**). (Bring-up numbers; the current implementation measures
+   49.8→4.2 µs (11.8×) and mat-vec 203.5→13.6 µs (15.0×) — canonical
+   table in [ntt-performance](results/ntt-performance.md).)
 
 ## New numbers
 

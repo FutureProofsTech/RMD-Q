@@ -150,6 +150,10 @@ def analyze(n=256, q=3329, wt=64, eta=2, path="cbd"):
 
 
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) == 5 and sys.argv[1] == "comp":
+        analyze_compressed(wt=int(sys.argv[2]), du=int(sys.argv[3]), dv=int(sys.argv[4]))
+        raise SystemExit(0)
     for wt in [64, 128, 192, 256]:
         analyze(wt=wt, path="cbd")
     analyze(wt=64, path="sparse")

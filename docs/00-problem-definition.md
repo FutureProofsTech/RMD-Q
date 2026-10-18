@@ -1,5 +1,10 @@
 # 00 — RMD-Q Problem Definition (v0, conjectured)
 
+> **K5 note:** deterministic expansions are BLAKE3-XOF (`rmdq_blake3_xof`,
+> matrix/MQ) and `rmdq_prf_stream` (ChaCha20) streams since K5; the
+> `SHAKE` names below are the v0 wording. Input layouts and output lengths
+> are unchanged, and all KATs were regenerated.
+
 ## Ring and distributions
 
 * `R_q = Z_q[X]/(X^n+1)`, prod `n=256`, toy `n=16,32`. `q` prime NTT-friendly: prod candidates `3329, 7681`; toy `17, 97, 3329`.

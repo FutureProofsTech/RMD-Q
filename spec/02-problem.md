@@ -11,7 +11,7 @@ assumption. Security analysis status: models only, see 06/07.
 
 Parameters `(n, q, k, eta, w, eta_e, t, m)` per 03. Let `N = k*n`.
 
-- `Gen`: sample `A <- U(R_q^{k x k})` (via SHAKE128),
+- `Gen`: sample `A <- U(R_q^{k x k})` (via BLAKE3-XOF, matrix-expand),
   `s <- S(eta, w)^k`, `e <- noise(eta_e)`,
   `P <- MQ(t, m)` (distribution below), conditioned on `P(s) = 0`;
   `b = A*s + e`. Output instance `x = (A, b, P)`, witness `s`.

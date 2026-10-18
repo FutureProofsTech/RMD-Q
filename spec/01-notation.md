@@ -27,7 +27,11 @@ NTT backend (`c/ntt.c`, valid only for `(n,q) = (256,3329)`) follow
 
 ## Symmetric primitives (only these)
 
-- `SHAKE128`, `SHAKE256` (FIPS 202; `c/fips202.c`, vendored Keccak).
+- `BLAKE3` (hash-32 + XOF; `c/blake3.c`) and ChaCha20 streams:
+  `rmdq_prf_stream(in) = ChaCha20(keystream under
+  BLAKE3(b"RMDQ-prf"||in, 32), nonce 0, ctr 0)` (`c/chacha20.c`).
+  K5 suite; v0.1 used `SHAKE128/256` (FIPS 202, `c/fips202.c` — retired
+  and deleted; byte formats unchanged, KATs regenerated).
 - Domain separation bytes: `0x00||"kem-a"` matrix expand,
   `0x01||"kem-coins"` / `0x01||"kem-shared"` FO, `0x02||"sig-*"` signatures,
   `"reject"` implicit-rejection. Exact byte layouts are defined by the
@@ -42,9 +46,10 @@ NTT backend (`c/ntt.c`, valid only for `(n,q) = (256,3329)`) follow
   `n` bits packed little-endian. Correct iff per-coeff noise `< q/4`.
 - `pack/unpack(bits)`: little-endian bit packing of coefficient vectors
   (`rmdq_pack/unpack`, cross-checked at 4/7/10/12-bit widths).
-- Wire format v0.1: UNCOMPRESSED (12-bit packing, lossless since q < 4096).
-  Compressed `(du,dv)` options are analyzed (`ref/failure_exact.py`) but NOT
-  wired into KATs.
+- Wire formats (K4.1 freeze): `comp=0` raw 12-bit lossless
+  (1152/1536/1920 B) or `comp=1` compressed `(du,dv)` =
+  (10,4)/(12,3)/(12,4) for RMD-Q-512/768/1024 (768/1248/1664 B). Both
+  are wired into KATs (`tests/kat_kem*_comp*.json`).
 
 ## Norms and checks
 

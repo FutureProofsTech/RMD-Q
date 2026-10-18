@@ -13,7 +13,7 @@ shared key from `(m, wire)`, reject key from `(sigma, wire)`).
 
 Hop outline (standard HHK/FO modularization, adapted to sparse secrets):
 1. `G0` = IND-CCA game with implicit rejection.
-2. `G1`: replace the KDF (SHAKE256) outputs with random (ROM programming;
+2. `G1`: replace the KDF (BLAKE3-XOF) outputs with random (ROM programming;
    standard; spreadness of ciphertexts required -- see gap G-A1).
 3. `G2`: replace `coins` derivation with random (plaintext awareness /
    injectivity of encryption; requires CPA ciphertexts to be

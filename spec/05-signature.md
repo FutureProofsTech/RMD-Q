@@ -1,16 +1,23 @@
-# 05 — Signature (Fiat-Shamir v1, TOY STATUS)
+# 05 — Signature (Fiat-Shamir v1 toy mechanism; v3 track suspended)
 
-STATUS: toy-only (n=16 KATs; n=256 Python roundtrip exists). NOT specified
-for use. This section documents the mechanism as built, with its
-limitations, so review can proceed.
+> **STATUS (2026-10-17): SIGNATURE TRACK SUSPENDED (P0).** The v3 track
+> (t/m per set 8/12, 10/12, 12/16; signed-hint wire; shipped C serializer)
+> was found existentially forgeable with public data only — v3 verification
+> has no response-norm bound
+> (`docs/audit/P0-signature-forgery.md`, confirmed on Python and C). This
+> document records the v1 toy mechanism the v3 design builds on; the v3
+> spec is the yellowpaper §Signature. Do not implement.
+
+The mechanism as built (n=16 KATs; n=256 Python roundtrip), with its
+limitations, so the redesign has a reviewed baseline:
 
 ## Mechanism (v1 dual opening)
 
 Same keypair shape as KEM (shared `s`, `P`). To sign `msg`:
-1. `mu = SHAKE256(0x02||"sig-mu"||pk_hash||msg)`.
+1. `mu = BLAKE3-XOF(0x02||"sig-mu"||pk_hash||msg)`.
 2. Loop: sample masking `y` (dense uniform `[-gamma,gamma]`, fixed-shape);
    `w = A*y`, `py = P(y)`;
-   `c_poly` = sparse weight-tau challenge from `SHAKE256(mu||w||py)`,
+   `c_poly` = sparse weight-tau challenge from `BLAKE3-XOF(mu||w||py)`,
    `c_scalar` bound to the same hash (toy: `{1,2}` scalar);
    `z_lat = y + c_poly*s`, `z_mq = y + c_scalar*s`;
    `h` = bilinear opening with `P(z_mq) = py + c_scalar*h`;
@@ -26,12 +33,13 @@ sparsity masked this (both parts vanished independently by luck). Enforced:
 `expand_mq`/planting emit quad-only; opening asserts `vj != -1`.
 Homogenization for affine use-cases (dummy `x_0=1`) is future work.
 
-## Explicitly unspecified in v0.1
+## Explicitly unspecified in v0.1 (all later superseded by v3)
 
-Prod challenge `(tau, gamma1, beta)` with size analysis; signature wire
-sizes; Hedged-vs-deterministic policy beyond the existing variants;
-rejection-rate analysis; C implementation at n=256 (Python only);
-zero-knowledge property (no proof sketch yet).
+Prod challenge sets with size analysis, signature wire sizes,
+hedged-vs-deterministic policy, rejection-rate analysis, C at n=256, and
+zero-knowledge sketches all landed with the v3 track (t/m 8/12, 10/12,
+12/16; wire 2158/3208/4275 B measured; docs/14 and paper §proofs) — that
+track is suspended per the P0 banner above, so the list is historical.
 
 ## KAT references
 
