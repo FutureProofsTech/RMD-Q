@@ -34,3 +34,13 @@ round 3: base 51349 ns   new 50663 ns   (-1.3%)
 # new <= base in every interleaved round. Expected e2e share at k=2:
 # 4 squeezes/attempt x ~136 ns saved ~= 0.5 us of ~46-51 us ~= 1%; the
 # probe isolates the lever, e2e stays within session noise at this k.
+
+== rejected candidate: ChaCha20 blocks8 register rescheduling ==
+# tried: rebuild the initial state after the 20 rounds (only x[16] live
+# during rounds; was x+s = 32 live ymm, presumed spills). kernel probe
+# (512 B blocks8 squeeze, 200000 iters, taskset -c 2, interleaved):
+# base 265.9-283.7 ns vs variant 263.5-284.2 ns -- identical within
+# session noise, no consistent direction. The kernel is dependency-bound
+# (4 independent QR chains per round), not spill-bound; variant NOT
+# adopted (c/chacha20_avx2.c unchanged). A real chacha lever would need
+# a different data layout (e.g. 4-block diagonal schedule); parked.
