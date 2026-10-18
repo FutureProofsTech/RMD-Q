@@ -114,9 +114,127 @@ static int sub_q_m(int x) {
     return x;
 }
 
+/* K8 tail-layer kernels (len=4 and len=2). These two layers carry half of
+ * all butterflies and the scalar tail dominated fwd/inv time; the merges
+ * below process 2 blocks (len=4) or 4 blocks (len=2) per 8-lane vector
+ * using exactly the same per-butterfly arithmetic (barrett8 / add_q8 /
+ * sub_q8 are value-identical to the scalar tail's helpers). Zetas are the
+ * same table entries in the same block order, so outputs are bit-identical
+ * (differentially verified against the pre-K8 build). */
+
+/* fwd len=4: blocks 2m,2m+1 share one vector: lo=[b0 j0..3 | b1 j0..3],
+ * hi=[b0 j4..7 | b1 j4..7]; t = barrett(hi, z); hi' = addq(lo-t);
+ * lo' = subq(lo+t). Z_b = RMDQ_FWT[32+b]. */
+static void fwd_len4_avx2(int *a) {
+    int m;
+    for (m = 0; m < 16; m++) {
+        int base = 16 * m;
+        __m256i lo = _mm256_inserti128_si256(_mm256_castsi128_si256(
+            _mm_loadu_si128((const __m128i *)(a + base))),
+            _mm_loadu_si128((const __m128i *)(a + base + 8)), 1);
+        __m256i hi = _mm256_inserti128_si256(_mm256_castsi128_si256(
+            _mm_loadu_si128((const __m128i *)(a + base + 4))),
+            _mm_loadu_si128((const __m128i *)(a + base + 12)), 1);
+        __m256i z = _mm256_setr_epi32(RMDQ_FWT[32 + 2 * m], RMDQ_FWT[32 + 2 * m],
+                                      RMDQ_FWT[32 + 2 * m], RMDQ_FWT[32 + 2 * m],
+                                      RMDQ_FWT[32 + 2 * m + 1], RMDQ_FWT[32 + 2 * m + 1],
+                                      RMDQ_FWT[32 + 2 * m + 1], RMDQ_FWT[32 + 2 * m + 1]);
+        __m256i t = barrett8(hi, z);
+        __m256i nlo = sub_q8(_mm256_add_epi32(lo, t));
+        __m256i nhi = add_q8(_mm256_sub_epi32(lo, t));
+        _mm_storeu_si128((__m128i *)(a + base), _mm256_castsi256_si128(nlo));
+        _mm_storeu_si128((__m128i *)(a + base + 8), _mm256_extracti128_si256(nlo, 1));
+        _mm_storeu_si128((__m128i *)(a + base + 4), _mm256_castsi256_si128(nhi));
+        _mm_storeu_si128((__m128i *)(a + base + 12), _mm256_extracti128_si256(nhi, 1));
+    }
+}
+
+/* fwd len=2: blocks 4m..4m+3 (16 coeffs) per vector; shuffle [0,1,4,5,
+ * 2,3,6,7] + 128-lane split gathers lo=[a0,a1,a4,a5,a8,a9,a12,a13] and
+ * hi=[a2,a3,a6,a7,a10,a11,a14,a15] (involution restores order).
+ * Z_b = RMDQ_FWT[64+b]. */
+static void fwd_len2_avx2(int *a) {
+    const __m256i idx = _mm256_setr_epi32(0, 1, 4, 5, 2, 3, 6, 7);
+    int m;
+    for (m = 0; m < 16; m++) {
+        int base = 16 * m;
+        __m256i v0 = _mm256_loadu_si256((const __m256i *)(a + base));
+        __m256i v1 = _mm256_loadu_si256((const __m256i *)(a + base + 8));
+        __m256i p0 = _mm256_permutevar8x32_epi32(v0, idx);
+        __m256i p1 = _mm256_permutevar8x32_epi32(v1, idx);
+        __m256i lo = _mm256_permute2x128_si256(p0, p1, 0x20);
+        __m256i hi = _mm256_permute2x128_si256(p0, p1, 0x31);
+        __m256i z = _mm256_setr_epi32(RMDQ_FWT[64 + 4 * m], RMDQ_FWT[64 + 4 * m],
+                                      RMDQ_FWT[64 + 4 * m + 1], RMDQ_FWT[64 + 4 * m + 1],
+                                      RMDQ_FWT[64 + 4 * m + 2], RMDQ_FWT[64 + 4 * m + 2],
+                                      RMDQ_FWT[64 + 4 * m + 3], RMDQ_FWT[64 + 4 * m + 3]);
+        __m256i t = barrett8(hi, z);
+        __m256i nlo = sub_q8(_mm256_add_epi32(lo, t));
+        __m256i nhi = add_q8(_mm256_sub_epi32(lo, t));
+        p0 = _mm256_permute2x128_si256(nlo, nhi, 0x20);
+        p1 = _mm256_permute2x128_si256(nlo, nhi, 0x31);
+        _mm256_storeu_si256((__m256i *)(a + base), _mm256_permutevar8x32_epi32(p0, idx));
+        _mm256_storeu_si256((__m256i *)(a + base + 8), _mm256_permutevar8x32_epi32(p1, idx));
+    }
+}
+
+/* inv len=2 (bb = 0..63, zi = RMDQ_ZINVW[64+bb]): same gather; per lane
+ * lo' = subq(lo+hi); hi' = barrett(addq(lo-hi), z). */
+static void inv_len2_avx2(int *a) {
+    const __m256i idx = _mm256_setr_epi32(0, 1, 4, 5, 2, 3, 6, 7);
+    int m;
+    for (m = 0; m < 16; m++) {
+        int base = 16 * m;
+        __m256i v0 = _mm256_loadu_si256((const __m256i *)(a + base));
+        __m256i v1 = _mm256_loadu_si256((const __m256i *)(a + base + 8));
+        __m256i p0 = _mm256_permutevar8x32_epi32(v0, idx);
+        __m256i p1 = _mm256_permutevar8x32_epi32(v1, idx);
+        __m256i lo = _mm256_permute2x128_si256(p0, p1, 0x20);
+        __m256i hi = _mm256_permute2x128_si256(p0, p1, 0x31);
+        __m256i z = _mm256_setr_epi32(RMDQ_ZINVW[64 + 4 * m], RMDQ_ZINVW[64 + 4 * m],
+                                      RMDQ_ZINVW[64 + 4 * m + 1], RMDQ_ZINVW[64 + 4 * m + 1],
+                                      RMDQ_ZINVW[64 + 4 * m + 2], RMDQ_ZINVW[64 + 4 * m + 2],
+                                      RMDQ_ZINVW[64 + 4 * m + 3], RMDQ_ZINVW[64 + 4 * m + 3]);
+        {
+            __m256i nlo = sub_q8(_mm256_add_epi32(lo, hi));
+            __m256i nhi = barrett8(add_q8(_mm256_sub_epi32(lo, hi)), z);
+            p0 = _mm256_permute2x128_si256(nlo, nhi, 0x20);
+            p1 = _mm256_permute2x128_si256(nlo, nhi, 0x31);
+            _mm256_storeu_si256((__m256i *)(a + base), _mm256_permutevar8x32_epi32(p0, idx));
+            _mm256_storeu_si256((__m256i *)(a + base + 8), _mm256_permutevar8x32_epi32(p1, idx));
+        }
+    }
+}
+
+/* inv len=4 (bb = 0..31, zi = RMDQ_ZINVW[32+bb]): 2-block merge. */
+static void inv_len4_avx2(int *a) {
+    int m;
+    for (m = 0; m < 16; m++) {
+        int base = 16 * m;
+        __m256i lo = _mm256_inserti128_si256(_mm256_castsi128_si256(
+            _mm_loadu_si128((const __m128i *)(a + base))),
+            _mm_loadu_si128((const __m128i *)(a + base + 8)), 1);
+        __m256i hi = _mm256_inserti128_si256(_mm256_castsi128_si256(
+            _mm_loadu_si128((const __m128i *)(a + base + 4))),
+            _mm_loadu_si128((const __m128i *)(a + base + 12)), 1);
+        __m256i z = _mm256_setr_epi32(RMDQ_ZINVW[32 + 2 * m], RMDQ_ZINVW[32 + 2 * m],
+                                      RMDQ_ZINVW[32 + 2 * m], RMDQ_ZINVW[32 + 2 * m],
+                                      RMDQ_ZINVW[32 + 2 * m + 1], RMDQ_ZINVW[32 + 2 * m + 1],
+                                      RMDQ_ZINVW[32 + 2 * m + 1], RMDQ_ZINVW[32 + 2 * m + 1]);
+        {
+            __m256i nlo = sub_q8(_mm256_add_epi32(lo, hi));
+            __m256i nhi = barrett8(add_q8(_mm256_sub_epi32(lo, hi)), z);
+            _mm_storeu_si128((__m128i *)(a + base), _mm256_castsi256_si128(nlo));
+            _mm_storeu_si128((__m128i *)(a + base + 8), _mm256_extracti128_si256(nlo, 1));
+            _mm_storeu_si128((__m128i *)(a + base + 4), _mm256_castsi256_si128(nhi));
+            _mm_storeu_si128((__m128i *)(a + base + 12), _mm256_extracti128_si256(nhi, 1));
+        }
+    }
+}
+
 void rmdq_ntt_fwd_avx2(int *a) {
     int len, start, j, k = 1;
-    for (len = 128; len >= 2; len >>= 1) {
+    for (len = 128; len >= 8; len >>= 1) {
         for (start = 0; start < 256; start += 2 * len) {
             __m256i zeta = _mm256_set1_epi32(RMDQ_FWT[k++]);
             int jend = start + len - 7;
@@ -138,6 +256,8 @@ void rmdq_ntt_fwd_avx2(int *a) {
             }
         }
     }
+    fwd_len4_avx2(a);
+    fwd_len2_avx2(a);
 }
 
 void rmdq_ntt_inv_avx2(int *a) {
@@ -145,7 +265,9 @@ void rmdq_ntt_inv_avx2(int *a) {
     int len, L = 128;
     int k = 1, kk;
     while (L >= 2) { lens[li] = L; starts[li] = k; k += 128 / L; L >>= 1; li++; }
-    for (li = 6; li >= 0; li--) {
+    inv_len2_avx2(a);
+    inv_len4_avx2(a);
+    for (li = 4; li >= 0; li--) {
         int B, bb, j;
         len = lens[li];
         B = 128 / len;
@@ -206,9 +328,63 @@ void rmdq_poly_mul_ntt_avx2(const int *a, const int *b, int *out, int n, int q) 
 }
 
 /* Mat-vec via AVX2 NTT: identical body to rmdq_mat_vec_mul_ntt_ct with
- * avx2 transforms and local Barrett/masked helpers. Own 24KB static
+ * avx2 transforms and local Barrett/masked helpers. Own 28KB static
  * workspace mirror (single-threaded, same discipline as ntt.c). */
-static int avx_ws[16 * 256 + 4 * 256 + 4 * 256];
+static int avx_ws[28 * 256];
+
+/* Core: out[i] = inv(sum_j Ahat[(i*k+j)*256] * shat[j*256]) for i < k,
+ * 16 blocks x 16 coeffs per row, canonical hat-products accumulated with
+ * basemul_acc8 exactly as the K4 matvec did. scratch: 256-int tail. */
+static void mvn_core_avx2(const int *Ahat, const int *shat, int k, int *scratch, int *out) {
+    int i, blk, j, t;
+    for (i = 0; i < k; i++) {
+        for (blk = 0; blk < 16; blk++) {   /* 16 blocks x 16 coeffs */
+            int base = 16 * blk;
+            __m256i zl = zeta8(base / 2, ZDUP_LO);
+            __m256i zh = zeta8(base / 2, ZDUP_HI);
+            __m256i acc0 = _mm256_setzero_si256();
+            __m256i acc1 = _mm256_setzero_si256();
+            for (j = 0; j < k; j++) {
+                const int *ar = Ahat + (i * k + j) * 256 + base;
+                const int *br = shat + j * 256 + base;
+                acc0 = basemul_acc8(acc0, _mm256_loadu_si256((const __m256i *)ar),
+                                    _mm256_loadu_si256((const __m256i *)br), zl);
+                acc1 = basemul_acc8(acc1, _mm256_loadu_si256((const __m256i *)(ar + 8)),
+                                    _mm256_loadu_si256((const __m256i *)(br + 8)), zh);
+            }
+            _mm256_storeu_si256((__m256i *)(scratch + base), acc0);
+            _mm256_storeu_si256((__m256i *)(scratch + base + 8), acc1);
+        }
+        rmdq_ntt_inv_avx2(scratch);
+        for (t = 0; t < 256; t++) out[i * 256 + t] = scratch[t];
+    }
+}
+
+/* Core: out[0..255] = inv(sum_j ahat[j*256] * bhat[j*256]) with a single
+ * inverse (hat-domain accumulation, same star operator and canonical
+ * reductions). scratch: 256 ints. */
+static void dot_core_avx2(const int *ahat, const int *bhat, int k, int *scratch, int *out) {
+    int blk, j, t;
+    for (blk = 0; blk < 16; blk++) {
+        int base = 16 * blk;
+        __m256i zl = zeta8(base / 2, ZDUP_LO);
+        __m256i zh = zeta8(base / 2, ZDUP_HI);
+        __m256i acc0 = _mm256_setzero_si256();
+        __m256i acc1 = _mm256_setzero_si256();
+        for (j = 0; j < k; j++) {
+            const int *ar = ahat + j * 256 + base;
+            const int *br = bhat + j * 256 + base;
+            acc0 = basemul_acc8(acc0, _mm256_loadu_si256((const __m256i *)ar),
+                                _mm256_loadu_si256((const __m256i *)br), zl);
+            acc1 = basemul_acc8(acc1, _mm256_loadu_si256((const __m256i *)(ar + 8)),
+                                _mm256_loadu_si256((const __m256i *)(br + 8)), zh);
+        }
+        _mm256_storeu_si256((__m256i *)(scratch + base), acc0);
+        _mm256_storeu_si256((__m256i *)(scratch + base + 8), acc1);
+    }
+    rmdq_ntt_inv_avx2(scratch);
+    for (t = 0; t < 256; t++) out[t] = scratch[t];
+}
 
 void rmdq_mat_vec_mul_ntt_avx2(const int *A, const int *s, int *out, const rmdq_params *p) {
     if (p->n != 256 || p->q != Q || p->k > 4) {
@@ -216,7 +392,7 @@ void rmdq_mat_vec_mul_ntt_avx2(const int *A, const int *s, int *out, const rmdq_
         return;
     }
     {
-        int *Ahat = avx_ws, *shat = avx_ws + 16 * 256, *ohat = avx_ws + 16 * 256 + 4 * 256;
+        int *Ahat = avx_ws, *shat = avx_ws + 16 * 256, *scratch = avx_ws + 27 * 256;
         int i, j, t;
         for (i = 0; i < p->k; i++)
             for (j = 0; j < p->k; j++) {
@@ -231,29 +407,56 @@ void rmdq_mat_vec_mul_ntt_avx2(const int *A, const int *s, int *out, const rmdq_
             rmdq_ntt_fwd_avx2(tmp);
             for (t = 0; t < 256; t++) shat[j * 256 + t] = tmp[t];
         }
-        for (i = 0; i < p->k; i++) {
-            int blk;
-            for (blk = 0; blk < 16; blk++) {   /* 16 blocks x 16 coeffs */
-                int base = 16 * blk;
-                __m256i zl = zeta8(base / 2, ZDUP_LO);
-                __m256i zh = zeta8(base / 2, ZDUP_HI);
-                __m256i acc0 = _mm256_setzero_si256();
-                __m256i acc1 = _mm256_setzero_si256();
-                for (j = 0; j < p->k; j++) {
-                    const int *ar = Ahat + (i * p->k + j) * 256 + base;
-                    const int *br = shat + j * 256 + base;
-                    acc0 = basemul_acc8(acc0, _mm256_loadu_si256((const __m256i *)ar),
-                                        _mm256_loadu_si256((const __m256i *)br), zl);
-                    acc1 = basemul_acc8(acc1, _mm256_loadu_si256((const __m256i *)(ar + 8)),
-                                        _mm256_loadu_si256((const __m256i *)(br + 8)), zh);
-                }
-                _mm256_storeu_si256((__m256i *)(ohat + i * 256 + base), acc0);
-                _mm256_storeu_si256((__m256i *)(ohat + i * 256 + base + 8), acc1);
-            }
-            rmdq_ntt_inv_avx2(ohat + i * 256);
-            for (t = 0; t < 256; t++) out[i * 256 + t] = ohat[i * 256 + t];
-        }
+        mvn_core_avx2(Ahat, shat, p->k, scratch, out);
     }
+}
+
+/* Encaps-side shared-transform algebra (K8): with rhat computed once,
+ * u = A^T r (A in natural order, transposed on fill) and v = b^T r is a
+ * single hat-domain accumulation + one inverse instead of k fresh
+ * transform pairs. Byte-identical to the per-product K4 composition
+ * (canonical outputs; proven by test-api KATs). k in [1,4]. */
+void rmdq_encaps_uv_avx2(const int *A, const int *b, const int *r, int k, int *u, int *v) {
+    int *Ahat = avx_ws, *rhat = avx_ws + 16 * 256, *bhat = avx_ws + 20 * 256,
+        *scratch = avx_ws + 24 * 256;
+    int i, j, t;
+    for (i = 0; i < k; i++)
+        for (j = 0; j < k; j++) {
+            int tmp[256];
+            for (t = 0; t < 256; t++) tmp[t] = A[(j * k + i) * 256 + t];
+            rmdq_ntt_fwd_avx2(tmp);
+            for (t = 0; t < 256; t++) Ahat[(i * k + j) * 256 + t] = tmp[t];
+        }
+    for (j = 0; j < k; j++) {
+        int tmp[256];
+        for (t = 0; t < 256; t++) tmp[t] = r[j * 256 + t];
+        rmdq_ntt_fwd_avx2(tmp);
+        for (t = 0; t < 256; t++) rhat[j * 256 + t] = tmp[t];
+    }
+    for (j = 0; j < k; j++) {
+        int tmp[256];
+        for (t = 0; t < 256; t++) tmp[t] = b[j * 256 + t];
+        rmdq_ntt_fwd_avx2(tmp);
+        for (t = 0; t < 256; t++) bhat[j * 256 + t] = tmp[t];
+    }
+    mvn_core_avx2(Ahat, rhat, k, scratch, u);
+    dot_core_avx2(bhat, rhat, k, scratch, v);
+}
+
+/* out[0..255] = sum_j a[j*256] * b[j*256] (single inverse). k in [1,4]. */
+void rmdq_ntt_dot_avx2(const int *a, const int *b, int k, int *out) {
+    int *ahat = avx_ws, *bhat = avx_ws + 4 * 256, *scratch = avx_ws + 8 * 256;
+    int j, t;
+    for (j = 0; j < k; j++) {
+        int tmp[256];
+        for (t = 0; t < 256; t++) tmp[t] = a[j * 256 + t];
+        rmdq_ntt_fwd_avx2(tmp);
+        for (t = 0; t < 256; t++) ahat[j * 256 + t] = tmp[t];
+        for (t = 0; t < 256; t++) tmp[t] = b[j * 256 + t];
+        rmdq_ntt_fwd_avx2(tmp);
+        for (t = 0; t < 256; t++) bhat[j * 256 + t] = tmp[t];
+    }
+    dot_core_avx2(ahat, bhat, k, scratch, out);
 }
 
 #endif /* __AVX2__ */

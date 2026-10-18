@@ -28,6 +28,11 @@ void rmdq_ntt_fwd_avx2(int *a);
 void rmdq_ntt_inv_avx2(int *a);
 void rmdq_poly_mul_ntt_avx2(const int *a, const int *b, int *out, int n, int q);
 void rmdq_mat_vec_mul_ntt_avx2(const int *A, const int *s, int *out, const rmdq_params *p);
+/* K8 shared-transform helpers (byte-identical outputs; k in [1,4]):
+ * u = A^T r and v = b^T r with rhat computed once and v finished by a
+ * single inverse; dot = sum_j a_j b_j (one inverse). */
+void rmdq_encaps_uv_avx2(const int *A, const int *b, const int *r, int k, int *u, int *v);
+void rmdq_ntt_dot_avx2(const int *a, const int *b, int k, int *out);
 #endif
 #ifndef RMDQ_NTT
 #ifdef __AVX2__

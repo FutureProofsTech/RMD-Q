@@ -87,39 +87,52 @@
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors
    (selftest/kem_fo/kem256), M4    `-Werror` clean (K5.5 re-measure, 2026-10-18;
-   evidence k5-m4-size.log: rmdq 1868B + blake3 1588B + chacha20 436B +
-   ntt 4904B raw text = 8796B core objects; linked deployment footprint
-   6784B via `make m4-footprint`, gc-sections, +404B vs the Keccak suite
-   (fips202 was 1620B); v0.1 was 7382B; frames ≤56B). fpylll installed: BKZ-constant
+   evidence k5-m4-size.log: rmdq 2540B (K8 +672B portable fast codecs;
+   the K8 AVX2 kernels are host-only `#ifdef`) + blake3 1588B + chacha20
+   436B + ntt 4904B raw text = 9468B core objects; linked deployment
+   footprint 7456B via `make m4-footprint`, gc-sections (K5 was 6784B,
+   +404B vs the Keccak suite fips202 1620B); v0.1 was 7382B; frames
+   ≤56B). fpylll installed: BKZ-constant
    cross-check agrees 0.3% at β=20/25/35 (β=45 dim-200 exceeds patience;
    trend flat, documented).
    NOTE: ntt.o bss dieted to 24KB shared workspace (was 60KB per-function
    statics); still too fat for small MCUs — streaming path or
    caller-provided buffers required first (`make m4-check` pins).
- 6. **Perf [K7 SIMD MEASURED 2026-10-18]**: taskset-pinned medians,
-     3000 reps, production build vs OpenSSL 3.5.9 ML-KEM as-shipped
-     (evidence `docs/audit/evidence/k7-simd-bench.log`; K5 baseline
-     `k5-parity-bench.log`): keygen/encap/decap us, median-of-medians
-     over three runs (per-run spread up to ~14% under background load) —
-     k=2 25/35/49 vs 20/14/21; k=3 43/51/58 vs 30/18/29;
-     k=4 58/67/84 vs 46/25/39. K7 added AVX2 BLAKE3+ChaCha20 kernels
-     (primitive squeezes 2.1-2.4x; strict + KAT byte-exact) — E2E gain
-     scales with k^2: ~-1us k=2, ~-3..-4us k=3, ~-5..-6.5us k=4 vs K5.
-     We trail ~1.3-2.8x on this box; OpenSSL ML-KEM is Keccak-based, so
+ 6. **Perf [K8 SIMD+ALGORITHMIC MEASURED 2026-10-18]**: taskset-pinned
+     medians, 3000 reps, interleaved A/B (K7 binary vs K8 tree) and
+     OpenSSL 3.5.9 ML-KEM as-shipped in the same runs (evidence
+     `docs/audit/evidence/k8-simd-bench.log`; K5/K7 history in
+     `k5-parity-bench.log`, `k7-simd-bench.log`): keygen/encap/decap us,
+     median-of-medians over three runs (per-run spread up to ~14% under
+     background load) — k=2 14/12/16 vs OpenSSL 22/14/21;
+     k=3 27/22/26 vs 30/19/33; k=4 41/33/38 vs 51/28/43. RMD-Q is now
+     AHEAD in 7 of 9 op/size cells (0.64-0.88x); only encapsulate at
+     k=3/k=4 trails (1.18x/1.17x). K8 cut the K7 build by keygen
+     -29..-43%, encaps -50..-67%, decaps -54..-67% via: shared-transform
+     encaps/decaps (`rmdq_encaps_uv_avx2`/`rmdq_ntt_dot_avx2` — one
+     rhat/bhat pointwise pass serves u and v, no redundant per-vector
+     forward transforms), AVX2 compress/decompress (fast division,
+     exhaustively domain-checked) + CBD eta=2, scalar-specialized
+     pack/unpack (12/10/4/3-bit; codecs ~10.7% -> ~2%), and SIMD
+     tail-layer NTT kernels (fwd_len4/len2 + inv_len2/len4; fwd
+     1.10us -> 0.41us, inv 1.05 -> 0.40; the len<=4 layers were ~70% of
+     forward time). Byte-exactness: all KATs + 64-round NTT dump parity
+     vs the pre-K8 binary + exhaustive codec differentials;
+     timing-smoke still 0 sign-jumps. OpenSSL ML-KEM is Keccak-based, so
      this column is a CROSS-PRIMITIVE reference, kept clearly labelled.
      Accumulated wins since K4.1: -O3 build + 32-bit-lane barrett8 +
-     CBD idiv removal + AVX2 vectorized pointwise basemul8 + K5 suite
-     (all equiv-checked, KATs byte-exact). K4.4 exhaustively settled the
-     barrett8 second-correction question (docs/audit/barrett_bound.c;
-     2nd correction required for 12675 of 3329^2 products — code was
-     already correct, comment fixed). Remaining levers: lazy NTT
-     reduction (fwd+inv ~31% self; needs a bound analysis); SIMD
-     BLAKE3/ChaCha20 backends; the per-poly SHAKE-stream batching and
-     scalar-Keccak-asm levers are superseded by K5 (keccak4x deleted).
-     Ahat: hot 25.6us vs cold 32us (~20%; pointwise+inverse
-     dominate — honest, smaller than hoped). Montgomery: EVALUATED AND
-     DEFERRED (Barrett exhaustive-proven; K4.2 got the cheap factor
-     without touching semantics). M4 DSP assembly after C freeze.
+     CBD idiv removal + AVX2 vectorized pointwise basemul8 + K5 suite +
+     K7 AVX2 BLAKE3/ChaCha20 (all equiv-checked, KATs byte-exact).
+     K4.4 exhaustively settled the barrett8 second-correction question
+     (docs/audit/barrett_bound.c; 2nd correction required for 12675 of
+     3329^2 products — code was already correct, comment fixed).
+     Remaining levers: NTT wide-layer fusion/radix-4 (fwd+inv ~36% self
+     post-K8; needs new bound analysis); BLAKE3 XOF batching beyond
+     8-way; sampler/matvec micro-tiling. Ahat precompute is now in the
+     hot path (bench: cold 14.7us vs Ahat-hot 9.2us). Montgomery:
+     EVALUATED AND DEFERRED (Barrett exhaustive-proven; K4.2 got the
+     cheap factor without touching semantics). M4 DSP assembly after C
+     freeze.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers

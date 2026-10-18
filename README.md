@@ -267,23 +267,24 @@ Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/RE
 |---|---|
 | NTT multiply (n=256) | 4.2 µs (**11.8×** over schoolbook, `make bench`, fresh run 2026-10-18) |
 | Matrix-vector (k=2, n=256) | 15.2 µs cold / 9.4 µs Ahat-hot (same run) |
-| KEM keygen/encap/decap (same-box, pinned) | k=2 25/35/49 µs, k=3 43/51/58 µs, k=4 58/67/84 µs (K7 AVX2 primitives) |
+| KEM keygen/encap/decap (same-box, pinned) | k=2 14/12/16 µs, k=3 27/22/26 µs, k=4 41/33/38 µs (K8: shared transforms, SIMD codecs, NTT tail kernels) |
+| AVX2 NTT forward / inverse (n=256) | 0.41 µs / 0.40 µs (K8 tail-layer kernels; 2.6× vs K7) |
 | Signature sign / verify (n=256) | 0.02 s / 0.02 s Python; C verify NTT-speed — track suspended (P0) |
 | CT penalty | 1.07–1.12× at n=256 (`make bench` ratios) |
-| Cortex-M4 | 6.6 KiB linked core text (-Os, `--gc-sections`), frames ≤ 56 B, 24 KiB core workspace |
-| AVX2 backend | byte-identical: NTT twins + BLAKE3 compress/8-block XOF + 8-block ChaCha20 kernels (`blake3_avx2.c`, `chacha20_avx2.c`); `timing-smoke` 0 sign-jumps; portable C90 path unchanged off x86_64 |
+| Cortex-M4 | 7.3 KiB linked core text (-Os, `--gc-sections`), frames ≤ 56 B, 24 KiB core workspace |
+| AVX2 backend | byte-identical: NTT twins + shared-transform encaps/decaps + tail-layer fwd/inv kernels + AVX2 compress/CBD + BLAKE3/ChaCha20 8-block kernels; `timing-smoke` 0 sign-jumps; portable C90 path unchanged off x86_64 |
 
 Same-box vs OpenSSL 3.5.9 ML-KEM as-shipped (`taskset -c 2` pinned
-medians, 3000 reps, median-of-medians over three runs; K5 evidence
-`docs/audit/evidence/k5-parity-bench.log`, K7 SIMD evidence
-`docs/audit/evidence/k7-simd-bench.log`): RMD-Q trails
-keygen ~1.3-1.4×, encaps ~2.6-2.8×, decaps ~2.0-2.3× (was 3-7× before
-the K4.2-K7 optimizations) — measured and stated plainly. K7 added AVX2
-BLAKE3/ChaCha20 kernels (2.1-2.4× on the primitive squeezes; end-to-end
-gain scales with k²: ~1-2% k=2, ~6% k=3, ~8% k=4 on a shared loaded
-host, so treat the deltas as directional). Since K5 the implementation
-uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses Keccak, so this is a
-cross-primitive reference; OpenSSL's ML-KEM internals were not audited.
+medians, 3000 reps, median-of-medians over three runs, interleaved A/B
+vs the K7 binary; evidence `docs/audit/evidence/k8-simd-bench.log`, plus
+K5/K7 history in `k5-parity-bench.log`, `k7-simd-bench.log`): RMD-Q is
+now **ahead in 7 of 9 op/size cells (0.64×–0.88× of OpenSSL)**, trailing
+only encapsulate at k=3/k=4 (1.17–1.18×). The K8 round cut the K7 build
+by keygen −29..−43%, encaps −50..−67%, decaps −54..−67% via
+shared-transform NTT planning, SIMD codecs/CBD, and tail-layer NTT
+kernels. Since K5 the implementation uses BLAKE3 + ChaCha20 while OpenSSL
+ML-KEM uses Keccak, so this is a cross-primitive reference; OpenSSL's
+ML-KEM internals were not audited.
 
 ---
 

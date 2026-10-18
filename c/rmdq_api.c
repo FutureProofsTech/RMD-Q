@@ -141,10 +141,8 @@ int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
 static void encaps_uv(int k, int cbd, int w, int eta_e,
                       const int *A, const int *b, const unsigned char *coins,
                       const unsigned char *m, int *u, int *v) {
-    static int r[KMAX * 256], e1[KMAX * 256], e2[256], AT[KMAX * KMAX * 256];
-    rmdq_params pp;
-    int i, j, kk, lr;
-    pp.n = N; pp.q = Q; pp.k = k;
+    static int r[KMAX * 256], e1[KMAX * 256], e2[256];
+    int i, kk, lr;
     lr = (N * ETA * 2 + 7) / 8;
     for (kk = 0; kk < k; kk++) {
         unsigned char in[34], rb[3 * N];
@@ -182,17 +180,19 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
             }
         }
     }
-    for (i = 0; i < k; i++)
-        for (j = 0; j < k; j++)
-            memcpy(AT + (i * k + j) * N, A + (j * k + i) * N, N * sizeof(int));
-    RMDQ_MATVEC_NTT(AT, r, u, &pp);
-    for (i = 0; i < k * N; i++) {
-        int t = u[i] + e1[i];
-        if (t >= Q) t -= Q;
-        u[i] = t;
-    }
+#ifdef __AVX2__
+    /* K8: rhat once; u = A^T r and v = b^T r with a single v-inverse. */
+    rmdq_encaps_uv_avx2(A, b, r, k, u, v);
+#else
     {
-        int acc[256], tmp[256];
+        static int AT[KMAX * KMAX * 256];
+        rmdq_params pp;
+        int j, acc[256], tmp[256];
+        pp.n = N; pp.q = Q; pp.k = k;
+        for (i = 0; i < k; i++)
+            for (j = 0; j < k; j++)
+                memcpy(AT + (i * k + j) * N, A + (j * k + i) * N, N * sizeof(int));
+        RMDQ_MATVEC_NTT(AT, r, u, &pp);
         for (i = 0; i < N; i++) acc[i] = 0;
         for (kk = 0; kk < k; kk++) {
             RMDQ_NTT(b + kk * N, r + kk * N, tmp, N, Q);
@@ -202,14 +202,21 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
                 acc[i] = t;
             }
         }
-        for (i = 0; i < N; i++) {
-            int bit = (m[(i / 8) % 32] >> (i % 8)) & 1;
-            int t = acc[i] + e2[i];
-            if (t >= Q) t -= Q;
-            t += bit ? Q / 2 : 0;
-            if (t >= Q) t -= Q;
-            v[i] = t;
-        }
+        for (i = 0; i < N; i++) v[i] = acc[i];
+    }
+#endif
+    for (i = 0; i < k * N; i++) {
+        int t = u[i] + e1[i];
+        if (t >= Q) t -= Q;
+        u[i] = t;
+    }
+    for (i = 0; i < N; i++) {
+        int bit = (m[(i / 8) % 32] >> (i % 8)) & 1;
+        int t = v[i] + e2[i];
+        if (t >= Q) t -= Q;
+        t += bit ? Q / 2 : 0;
+        if (t >= Q) t -= Q;
+        v[i] = t;
     }
 }
 
@@ -318,16 +325,24 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
     }
     /* decrypt -> mrec */
     {
-        int acc[256], tmp[256], mp[256];
-        for (i = 0; i < N; i++) acc[i] = 0;
-        for (kk = 0; kk < k; kk++) {
-            RMDQ_NTT(s + kk * N, u + kk * N, tmp, N, Q);
-            for (i = 0; i < N; i++) {
-                int t = acc[i] + tmp[i];
-                if (t >= Q) t -= Q;
-                acc[i] = t;
+        int acc[256], mp[256];
+#ifdef __AVX2__
+        /* K8: s^T u with one shared inverse. */
+        rmdq_ntt_dot_avx2(s, u, k, acc);
+#else
+        {
+            int tmp[256];
+            for (i = 0; i < N; i++) acc[i] = 0;
+            for (kk = 0; kk < k; kk++) {
+                RMDQ_NTT(s + kk * N, u + kk * N, tmp, N, Q);
+                for (i = 0; i < N; i++) {
+                    int t = acc[i] + tmp[i];
+                    if (t >= Q) t -= Q;
+                    acc[i] = t;
+                }
             }
         }
+#endif
         rmdq_poly_sub(v, acc, mp, N, Q);
         for (i = 0; i < 32; i++) mrec[i] = 0;
         for (i = 0; i < N; i++) {

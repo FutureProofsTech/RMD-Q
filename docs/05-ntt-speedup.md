@@ -36,7 +36,11 @@ re-derived and independently verified:
 
 ## Still to do (speed)
 
-- Precompute Ahat (NTT-domain matrix) to skip k^2 forward transforms per op.
+- Precompute Ahat — DONE (K8): keygen hot path + shared-transform
+  encaps/decaps in `c/ntt_avx2.c` (`rmdq_encaps_uv_avx2` /
+  `rmdq_ntt_dot_avx2`), plus AVX2 codecs/CBD and tail-layer NTT kernels
+  (fwd 1.10→0.41 µs, inv 1.05→0.40 µs). Current table and evidence in
+  [ntt-performance](results/ntt-performance.md) / `k8-simd-bench.log`.
 - M4 DSP assembly only after portable C is frozen.
 
 ## CT-NTT (landed)

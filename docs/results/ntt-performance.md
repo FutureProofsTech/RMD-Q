@@ -11,7 +11,8 @@ Other params fall back to schoolbook automatically. Reproduce: `./c/bench`.
 | Poly multiply | 49.8 µs | 4.2 µs | **11.8×** |
 | Matrix-vector k=2 | 203.5 µs | 13.6 µs | **15.0×** |
 | Matrix-vector k=2 cold / Ahat-hot | — | 15.2 µs / 9.4 µs | — |
-| Full KEM k=2 (measured, same box) | — | keygen/encap/decap ≈ 25/35/49 µs | — |
+| Full KEM k=2 (measured, same box) | — | keygen/encap/decap ≈ 14/12/16 µs (K8; was 25/35/49 at K7) | — |
+| Full KEM k=3 / k=4 (K8) | — | 27/22/26 µs / 41/33/38 µs | — |
 
 CT twins: 1.12× (NTT 4.0 → 4.5 µs) and 1.07× (schoolbook, n=256). CT-NTT
 being near-parity is explained: the tables killed the fast path's
@@ -21,7 +22,28 @@ KAT-proven). The fixed-schedule rank-count subsetter replaced the
 sort/Fisher-Yates samplers (byte-exact regen): full-trial CBD 0.10 ms,
 sparse 0.12 ms (`trial_kem`, 20k trials). Same-box ML-KEM baseline
 (OpenSSL 3.5.9) is measured — full context and caveats in the README
-performance note; evidence `k5-parity-bench.log` and `k7-simd-bench.log`.
+performance note; evidence `k5-parity-bench.log`, `k7-simd-bench.log`,
+`k8-simd-bench.log`.
+
+## K8 AVX2 kernels (measured 2026-10-18; `k8-simd-bench.log`)
+
+The `./c/bench` rows above measure the portable C90 paths
+(`rmdq_poly_mul_ntt` / `rmdq_mat_vec_mul_ntt`, `nm`-verified); the
+shipped AVX2 build runs `rmdq_ntt_*_avx2` through the KEM API.
+
+- Tail-layer kernels (`fwd_len4/len2`, `inv_len2/len4`: 2/4-block merges
+  with in-register permutes, FWT/ZINVW table drives, byte-identical):
+  forward 1.10 µs → 0.41 µs, inverse 1.05 µs → 0.40 µs (~2.6×). The
+  len≤4 layers had been ~70% of forward time (tail-off probe: 0.28 µs).
+- Shared-transform planning (`rmdq_encaps_uv_avx2`, `rmdq_ntt_dot_avx2`):
+  encaps/decaps pass u and v through one rhat/bhat pointwise pass instead
+  of `k` redundant forward transforms per side.
+- AVX2 compress/decompress (fast division, exhaustively domain-checked)
+  and CBD eta=2; pack/unpack got scalar fast paths (codecs were ~10.7% of
+  the op, now ~2%).
+- End-to-end k=2 improves to 14/12/16 µs; vs OpenSSL 3.5.9 as-shipped
+  RMD-Q leads 7 of 9 op/size cells (0.64×–0.88×), trailing only
+  encapsulate at k=3/k=4 (1.17×); all KATs byte-exact.
 
 ## Projected Cortex-M4 (static model, `ref/m4_cycles.py`)
 

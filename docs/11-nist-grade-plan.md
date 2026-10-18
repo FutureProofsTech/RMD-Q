@@ -39,9 +39,9 @@
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 2158 / 3208 / 4275 B measured in C (2-bit-w1 projection 1727/2573/3429) | MEASURED; track suspended after P0 forgery |
-| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | 43/51/58 µs k=3 keygen/encap/decap | MEASURED; trails 1.4/2.8/2.0x (K7 SIMD note; cross-primitive) |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | k=3 27/22/26 µs keygen/encap/decap | MEASURED; ahead in 7/9 op-size cells (0.64-0.88x), encaps k=3/k=4 1.17-1.18x (K8; cross-primitive) |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
-| Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 6.6 KiB linked core (M4 -Os); raw 8.6 KiB (K5 note) |
+| Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 7.3 KiB linked core (M4 -Os); raw 9.2 KiB (K8 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |
 | Public review period | Years | Open now | OPEN |
 
@@ -99,23 +99,28 @@
   `make test`. Verified byte-exact: 8/8 KEM KATs, sigprod 512/768/1024,
   sig_v1, toy/fo KEMs; full gate ALL_OK.
   Perf (same method as K4.4; loadavg ~1.5-1.8; evidence
-  k5-parity-bench.log); K7 SIMD refresh (k7-simd-bench.log): k=2
-  25/35/49, k=3 43/51/58, k=4 58/67/84 µs vs
-  OpenSSL 20/14/21, 30/18/29, 46/25/39 — trail ~1.3-2.8x; every cell
-  faster than the K4.4 Keccak suite (keygen -11..-20%). The OpenSSL row
-  is now a cross-primitive reference (ML-KEM is Keccak-based), kept and
-  clearly labelled. EVA refreshed: 48 alarms (better than 51 pre-K5),
-  zero from the new primitives; coverage 1307/1449 statements (90%).
-  M4 -Os: linked core 6784 B (+404 B vs Keccak), API 16352+32 B.
+  k5-parity-bench.log); K7 SIMD refresh (k7-simd-bench.log) and K8
+  SIMD+algorithmic round (k8-simd-bench.log): k=2 14/12/16, k=3
+  27/22/26, k=4 41/33/38 µs vs
+  OpenSSL 22/14/21, 30/19/33, 51/28/43 — RMD-Q ahead in 7/9 cells
+  (0.64-0.88x; only encapsulate at k=3/k=4 trails, 1.17-1.18x); every
+  cell faster than the K4.4 Keccak suite (keygen -11..-20%). The OpenSSL
+  row is now a cross-primitive reference (ML-KEM is Keccak-based), kept
+  and clearly labelled. EVA refreshed: 48 alarms (better than 51
+  pre-K5), zero from the new primitives; coverage 1307/1449 statements
+  (90%). M4 -Os: linked core 7456 B (K8 +672 B portable codecs; K5 was
+  6784 B, +404 B vs Keccak), API 17028+32 B.
   Superseded levers: per-poly SHAKE batching (K4.3 keccak4x removed),
   scalar-Keccak tuning.
 - Object size (`make -C c m4-check m4-footprint`; evidence
-  `docs/audit/evidence/k5-m4-size.log`): linked core footprint 6784 B
+  `docs/audit/evidence/k5-m4-size.log`): linked core footprint 7456 B
   text at Cortex-M4 -Os with `--gc-sections` (production entry set of
   `rmdq_api.o` via `nm -u`; test-only cross-check NTT variants dropped
-  as dead code) — under the 8 KB target;   raw core objects 8796 B
-  (1868 rmdq + 1588 blake3 + 436 chacha20 + 4904 ntt; K5 +404 B vs
-  Keccak's fips202 1620 B). Full KEM+signature API package: 16352+32 B
+  as dead code) — under the 8 KB target;   raw core objects 9468 B
+  (2540 rmdq + 1588 blake3 + 436 chacha20 + 4904 ntt; K8 added +672 B
+  portable fast codecs — the AVX2 kernels are host-only `#ifdef`; K5
+  was 8796 B, +404 B vs Keccak's fips202 1620 B). Full
+  KEM+signature API package: 17028+32 B
   text+data (K5 +380 B text). RAM: core 24 KiB static workspace (k=4
   matvec), API layer ~354 KiB static scratch (bss 363328 B) — relevant
   for small-MCU users, not a size row.
@@ -162,6 +167,19 @@
   caveat). Byte-exactness: all KATs + portable-vs-avx2 dump parity
   (200 cases) + Python model cross-check (400 lines); strict
   -Wconversion on the SIMD TUs; M4 objects unchanged.
+- K8 — SIMD + algorithmic optimizations (2026-10-18): shared-transform
+  encaps/decaps (`rmdq_encaps_uv_avx2`/`rmdq_ntt_dot_avx2`: one Ahat
+  pass, one rhat/bhat pointwise pass per side, `k` redundant forward
+  NTTs removed), AVX2 compress/decompress + CBD eta=2, scalar fast
+  pack/unpack 12/10/4/3-bit, and SIMD tail-layer NTT kernels
+  (fwd_len4/len2, inv_len2/len4). Measured (`k8-simd-bench.log`, pooled
+  interleaved 3x3000 vs the K7 binary): k=2 14/12/16, k=3 27/22/26,
+  k=4 41/33/38 µs vs OpenSSL 22/14/21, 30/19/33, 51/28/43 — ahead in
+  7/9 cells (0.64-0.88x; only encapsulate at k=3/k=4 trails at
+  1.17-1.18x). NTT microbench fwd 1.10 -> 0.41 µs, inv 1.05 -> 0.40 µs.
+  Byte-exact: all KATs + exhaustive codec differentials + 64-round NTT
+  dump parity vs the pre-K8 binary; strict/m4/sanitize graded; M4
+  portable path +672 B (host-only AVX2 `#ifdef`'d out).
 
 ## Milestones
 

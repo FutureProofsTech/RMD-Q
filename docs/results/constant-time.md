@@ -119,6 +119,14 @@ corner removed.
 - `make analyze`: GCC analyzer silent.
 - ASan + UBSan: clean on all KAT binaries. valgrind: 0 errors
   (selftest, kem_fo, kem256).
+- K8 SIMD paths (NTT tail kernels, compress/decompress, CBD eta=2,
+  pack/unpack specializations): data-independent — no secret-indexed
+  loads/stores, no data branches in the kernels; `timing-smoke` still 0
+  sign-jumps, all KATs byte-exact under `make ct-test`. The compressor's
+  canonical-input pre-scan is defensive only: every call site reduces
+  mod q first (post-NTT/Bat/CBD values), so its outcome is constant in
+  every production execution; out-of-invariant inputs take the scalar
+  path, which reduces mod q.
 
 ## Costs
 

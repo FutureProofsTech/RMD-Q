@@ -1,0 +1,66 @@
+# K8 SIMD + algorithmic evidence: shared-transform NTT, SIMD codecs, tail kernels
+# host: same dev box as K5/K6/K7 evidence; shared, loadavg ~1-3 during runs.
+# method: parity pool = median across 3 runs x 3000 reps (K7 method), each run
+# taskset -c 2; A/B = K7 baseline binary (git ddb68a8 worktree) vs K8 working
+# tree, interleaved in the same session; microbench = best of 7 x 20000,
+# taskset -c 2, builds run interleaved old/new in one session.
+# build (x86_64): make (gcc -O3 -mavx2); base = swap-in of the K7 worktree.
+# K8 changes (all KAT byte-exact, strict-C90 clean):
+#  1) shared-transform encaps/decaps: rmdq_encaps_uv_avx2 (one Ahat pass, one
+#     rhat/bhat pointwise pass, v through a single inverse) + rmdq_ntt_dot_avx2
+#     (u and v share the same rhat/bhat) -- removes k redundant forward NTTs
+#     per side (k^2+k+1 -> k^2+2 forward per operation at k).
+#  2) AVX2 compress/decompress (fast division M=ceil(2^40/3329), exhaustive
+#     domain check over all x<3329 x d in 1..12) + scalar-specialized
+#     pack/unpack 12/10/4/3-bit + AVX2 CBD eta=2.
+#  3) tail-layer NTT kernels fwd_len4/len2 + inv_len2/len4 (2/4-block merges
+#     with in-register permutes; FWT[32+b]/FWT[64+b] and ZINVW drives; same
+#     barrett8/add_q8/sub_q8 arithmetic): fwd 1.10us -> 0.41us, inv
+#     1.05us -> 0.40us; the len<=4 layers were ~70% of forward time.
+# correctness this round: all KATs (test/test768/test1024/test-sigprod/
+# test-api x12/ct-test/no-legacy-test) rc=0; codec_diff exhaustive (all
+# x<3329 x d 1..12 compress, all c<2^d decompress, random CBD/pack sets)
+# ALL OK; pack/compress/cbd cross-check tests pass; strict + m4-check +
+# sanitize pass; timing-smoke 0 sign-jumps; NTT fwd/inv/dump byte-identical
+# vs pre-K8 binary over 64 rounds.
+
+== parity bench vs OpenSSL 3.5.9 ML-KEM (median us, pooled 3 runs x 3000 reps) ==
+# K8 (this round) vs K7 baseline (same box/method, k7-simd-bench.log)
+rmdq    512 keygen  13.96  (K7 24.61, -43%)
+rmdq    512 encaps  11.81  (K7 35.37, -67%)
+rmdq    512 decaps  16.32  (K7 49.11, -67%)
+rmdq    768 keygen  27.11  (K7 42.74, -37%)
+rmdq    768 encaps  22.06  (K7 51.02, -57%)
+rmdq    768 decaps  26.15  (K7 58.48, -55%)
+rmdq   1024 keygen  41.17  (K7 58.25, -29%)
+rmdq   1024 encaps  33.32  (K7 67.21, -50%)
+rmdq   1024 decaps  38.42  (K7 83.98, -54%)
+# OpenSSL same-run anchor (confirms no host drift):
+openssl 512  21.89/13.59/21.10   768  30.33/18.71/32.53   1024  50.90/28.40/43.44
+# vs OpenSSL: RMD-Q ahead in 7/9 op-size cells (0.64x-0.88x); only encaps
+# at k=3/k=4 trails (1.18x/1.17x). Cross-primitive caveat stands (BLAKE3 +
+# ChaCha20 vs Keccak); single machine, shared load -- directional only.
+
+== NTT microbench (ns/op, best of 7 x 20000, paired interleaved runs) ==
+fwd  K7 1095-1226  ->  K8 407-453   (~2.5-2.7x)
+inv  K7 1053-1172  ->  K8 396-441   (~2.5-2.8x)
+fwd tail-off probe (len<8 layers skipped, invalid output, timing only):
+~275-309 ns on both builds -> tail layers were ~70% of forward time at K7,
+which motivated the merged kernels (K8 top layers unchanged).
+
+== profile after K8 (perf, loop512 = keygen+encaps+decaps, k=2, cbd=1) ==
+fwd 26.3%, sparse sampler 12.8% (already AVX2 auto-vectorized, objdump-checked),
+basemul8 11.2% (matvec/dot pointwise), inv 9.7%, BLAKE3 ~17.4% (compress 6.9
++ root8 6.7 + chunk 3.8), ChaCha20 ~8.0%, CBD 2.3%, pack/unpack ~2.0% (was
+~10.7% pre-specialization), expand_A 1.6%.
+
+== raw run medians (reps=3000, taskset -c 2; order: 512/768/1024 x kg/en/de) ==
+base r1: 24.47 35.41 49.10  42.62 51.21 65.49  64.94 67.21 83.79
+base r2: 24.58 35.50 49.16  42.74 51.32 65.51  64.92 75.09 93.94
+base r3: 21.98 35.28 48.97  42.78 46.01 65.34  64.98 75.26 93.92
+new3 r1: 15.65 13.22 16.32  27.11 22.06 26.16  41.17 33.32 38.44
+new3 r2: 13.96 11.81 16.35  27.22 22.08 26.15  41.25 33.35 38.42
+new3 r3: 13.95 11.75 16.22  24.75 22.03 26.09  41.12 29.69 34.21
+# note: canonical ./c/bench numbers are unchanged by K8 -- `rmdq_poly_mul_ntt`
+# measures the portable scalar path (nm/objdump-verified); the AVX2 kernels
+# are exercised through the KEM API and the microbench above.

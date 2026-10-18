@@ -1,5 +1,8 @@
 /* Portable C90 implementation. No malloc, no float. */
 #include "rmdq.h"
+#ifdef __AVX2__
+#include <immintrin.h>
+#endif
 
 void rmdq_mat_vec_mul_stream(const int *A, const int *s, int *out, const rmdq_params *p);
 
@@ -249,6 +252,42 @@ void rmdq_poly_scalar_mul(const int *a, int c, int *out, int n, int q) {
     for (i = 0; i < n; i++) out[i] = (int)(((long)a[i] * c) % q);
 }
 
+#ifdef __AVX2__
+/* K8 CBD_2 fast path: 8 coefficients per 32-bit word (4 stream bytes),
+ * nibble k = coefficient k, d = bit0 + bit1 - bit2 - bit3 of the nibble
+ * (the eta=2 left/right 2-bit sums), masked add exactly as scalar.
+ * Fixed loop, shifts/masks only; no tables, no data branches. */
+static void rmdq_cbd2_avx2(const unsigned char *buf, int n, int q, int *out) {
+    const __m256i sh = _mm256_setr_epi32(0, 4, 8, 12, 16, 20, 24, 28);
+    const __m256i one = _mm256_set1_epi32(1);
+    const __m256i qv = _mm256_set1_epi32(q);
+    int i;
+    for (i = 0; i + 8 <= n; i += 8) {
+        unsigned int w;
+        __m256i x, d, t;
+        w = (unsigned int)buf[i / 2]
+          | ((unsigned int)buf[i / 2 + 1] << 8)
+          | ((unsigned int)buf[i / 2 + 2] << 16)
+          | ((unsigned int)buf[i / 2 + 3] << 24);
+        x = _mm256_srlv_epi32(_mm256_set1_epi32((int)w), sh);
+        t = _mm256_and_si256(x, one);
+        d = _mm256_add_epi32(t, _mm256_and_si256(_mm256_srli_epi32(x, 1), one));
+        d = _mm256_sub_epi32(d, _mm256_and_si256(_mm256_srli_epi32(x, 2), one));
+        d = _mm256_sub_epi32(d, _mm256_and_si256(_mm256_srli_epi32(x, 3), one));
+        _mm256_storeu_si256((__m256i *)(out + i),
+                            _mm256_add_epi32(d, _mm256_and_si256(qv, _mm256_srai_epi32(d, 31))));
+    }
+    for (; i < n; i++) {
+        int bitpos0 = 4 * i;
+        int d = ((buf[bitpos0 >> 3] >> (bitpos0 & 7)) & 1)
+              + ((buf[(bitpos0 + 1) >> 3] >> ((bitpos0 + 1) & 7)) & 1)
+              - ((buf[(bitpos0 + 2) >> 3] >> ((bitpos0 + 2) & 7)) & 1)
+              - ((buf[(bitpos0 + 3) >> 3] >> ((bitpos0 + 3) & 7)) & 1);
+        out[i] = d + (q & (d >> 31));
+    }
+}
+#endif
+
 void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /* Kyber-style CBD_eta: d = sum_{j<eta} bit(2*i*eta+j) - bit((2*i+1)*eta+j).
      * Branch-free: fixed loops, bit ops only. buf layout: consecutive bits. */
     int i, j;
@@ -256,6 +295,9 @@ void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /*
        (no idiv; the old `d %= q` was a per-coefficient division), else the
        general modulo (parameters are public -- branch is not on data). */
     int fast = (eta < q);
+#ifdef __AVX2__
+    if (fast && eta == 2) { rmdq_cbd2_avx2(buf, n, q, out); return; }
+#endif
     for (i = 0; i < n; i++) {
         int d = 0;
         for (j = 0; j < eta; j++) {
@@ -275,6 +317,119 @@ void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /*
     }
 }
 
+/* K8 scalar-specialized codec bodies for the frozen production bit widths
+ * (12/10/4/3). Exact same LSB-first stream as the generic accumulator
+ * (grouping whole coeffs into fixed words), byte-identical by construction
+ * and by the differential test in codec_diff. Whole-group dispatch only
+ * (n a multiple of the group size), generic path otherwise. */
+static int pack12_fast(const int *c, int n, unsigned char *out) {
+    int i, oi = 0;
+    for (i = 0; i < n; i += 2) {
+        unsigned int t = ((unsigned int)c[i] & 0xFFFu) |
+                         (((unsigned int)c[i + 1] & 0xFFFu) << 12);
+        out[oi++] = (unsigned char)(t & 0xFFu);
+        out[oi++] = (unsigned char)((t >> 8) & 0xFFu);
+        out[oi++] = (unsigned char)(t >> 16);
+    }
+    return oi;
+}
+static int unpack12_fast(const unsigned char *in, int n, int *coeffs) {
+    int i, ii = 0;
+    for (i = 0; i < n; i += 2) {
+        unsigned int t = (unsigned int)in[ii] |
+                         ((unsigned int)in[ii + 1] << 8) |
+                         ((unsigned int)in[ii + 2] << 16);
+        coeffs[i] = (int)(t & 0xFFFu);
+        coeffs[i + 1] = (int)((t >> 12) & 0xFFFu);
+        ii += 3;
+    }
+    return ii;
+}
+static int pack10_fast(const int *c, int n, unsigned char *out) {
+    int i, oi = 0;
+    for (i = 0; i < n; i += 4) {
+        unsigned long w = ((unsigned long)c[i] & 0x3FFuL) |
+                          (((unsigned long)c[i + 1] & 0x3FFuL) << 10) |
+                          (((unsigned long)c[i + 2] & 0x3FFuL) << 20);
+        unsigned long c3 = (unsigned long)c[i + 3] & 0x3FFuL;
+        out[oi++] = (unsigned char)(w & 0xFFuL);
+        out[oi++] = (unsigned char)((w >> 8) & 0xFFuL);
+        out[oi++] = (unsigned char)((w >> 16) & 0xFFuL);
+        out[oi++] = (unsigned char)(((w >> 24) & 0x3FuL) | ((c3 & 0x3uL) << 6));
+        out[oi++] = (unsigned char)((c3 >> 2) & 0xFFuL);
+    }
+    return oi;
+}
+static int unpack10_fast(const unsigned char *in, int n, int *coeffs) {
+    int i, ii = 0;
+    for (i = 0; i < n; i += 4) {
+        unsigned long w = (unsigned long)in[ii] |
+                          ((unsigned long)in[ii + 1] << 8) |
+                          ((unsigned long)in[ii + 2] << 16) |
+                          ((unsigned long)in[ii + 3] << 24);
+        unsigned long b4 = (unsigned long)in[ii + 4];
+        coeffs[i] = (int)(w & 0x3FFuL);
+        coeffs[i + 1] = (int)((w >> 10) & 0x3FFuL);
+        coeffs[i + 2] = (int)((w >> 20) & 0x3FFuL);
+        coeffs[i + 3] = (int)(((w >> 30) | (b4 << 2)) & 0x3FFuL);
+        ii += 5;
+    }
+    return ii;
+}
+static int pack4_fast(const int *c, int n, unsigned char *out) {
+    int i, oi = 0;
+    for (i = 0; i < n; i += 2) {
+        out[oi++] = (unsigned char)(((unsigned int)c[i] & 0xFu) |
+                                    (((unsigned int)c[i + 1] & 0xFu) << 4));
+    }
+    return oi;
+}
+static int unpack4_fast(const unsigned char *in, int n, int *coeffs) {
+    int i, ii = 0;
+    for (i = 0; i < n; i += 2) {
+        unsigned int t = in[ii++];
+        coeffs[i] = (int)(t & 0xFu);
+        coeffs[i + 1] = (int)((t >> 4) & 0xFu);
+    }
+    return ii;
+}
+static int pack3_fast(const int *c, int n, unsigned char *out) {
+    int i, oi = 0;
+    for (i = 0; i < n; i += 8) {
+        unsigned long t =
+            ((unsigned long)c[i] & 7u) |
+            (((unsigned long)c[i + 1] & 7u) << 3) |
+            (((unsigned long)c[i + 2] & 7u) << 6) |
+            (((unsigned long)c[i + 3] & 7u) << 9) |
+            (((unsigned long)c[i + 4] & 7u) << 12) |
+            (((unsigned long)c[i + 5] & 7u) << 15) |
+            (((unsigned long)c[i + 6] & 7u) << 18) |
+            (((unsigned long)c[i + 7] & 7u) << 21);
+        out[oi++] = (unsigned char)(t & 0xFFu);
+        out[oi++] = (unsigned char)((t >> 8) & 0xFFu);
+        out[oi++] = (unsigned char)((t >> 16) & 0xFFu);
+    }
+    return oi;
+}
+static int unpack3_fast(const unsigned char *in, int n, int *coeffs) {
+    int i, ii = 0;
+    for (i = 0; i < n; i += 8) {
+        unsigned long t = (unsigned long)in[ii] |
+                          ((unsigned long)in[ii + 1] << 8) |
+                          ((unsigned long)in[ii + 2] << 16);
+        coeffs[i] = (int)(t & 7u);
+        coeffs[i + 1] = (int)((t >> 3) & 7u);
+        coeffs[i + 2] = (int)((t >> 6) & 7u);
+        coeffs[i + 3] = (int)((t >> 9) & 7u);
+        coeffs[i + 4] = (int)((t >> 12) & 7u);
+        coeffs[i + 5] = (int)((t >> 15) & 7u);
+        coeffs[i + 6] = (int)((t >> 18) & 7u);
+        coeffs[i + 7] = (int)((t >> 21) & 7u);
+        ii += 3;
+    }
+    return ii;
+}
+
 /*@ requires n >= 0 && 1 <= bits <= 16;
     requires \valid_read(coeffs + (0..n-1));
     requires \valid(out + (0..(n * bits + 7) / 8 - 1));
@@ -285,6 +440,10 @@ void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /*
 int rmdq_pack(const int *coeffs, int n, int bits, unsigned char *out) {
     long acc = 0;
     int accbits = 0, oi = 0, i;
+    if (bits == 12 && (n % 2) == 0) return pack12_fast(coeffs, n, out);
+    if (bits == 10 && (n % 4) == 0) return pack10_fast(coeffs, n, out);
+    if (bits == 4 && (n % 2) == 0) return pack4_fast(coeffs, n, out);
+    if (bits == 3 && (n % 8) == 0) return pack3_fast(coeffs, n, out);
     /*@ loop invariant 0 <= i <= n;
         loop invariant 0 <= accbits < 8;
         loop invariant 8 * oi + accbits == i * bits;
@@ -319,6 +478,10 @@ int rmdq_pack(const int *coeffs, int n, int bits, unsigned char *out) {
 int rmdq_unpack(const unsigned char *in, int n, int bits, int *coeffs) {    long acc = 0;
     int accbits = 0, ii = 0, i;
     int mask = (1 << bits) - 1;
+    if (bits == 12 && (n % 2) == 0) return unpack12_fast(in, n, coeffs);
+    if (bits == 10 && (n % 4) == 0) return unpack10_fast(in, n, coeffs);
+    if (bits == 4 && (n % 2) == 0) return unpack4_fast(in, n, coeffs);
+    if (bits == 3 && (n % 8) == 0) return unpack3_fast(in, n, coeffs);
     /*@ loop invariant 0 <= i <= n;
         loop invariant 0 <= accbits < 8;
         loop invariant 8 * ii == i * bits + accbits;
@@ -423,6 +586,36 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
     }
 }
 
+#ifdef __AVX2__
+/* K8 AVX2 codec fast paths (q=3329 only, d in [1,12], canonical inputs;
+ * guarded by an exactness-preserving pre-scan, scalar path otherwise).
+ * Fast division: floor(v*M/2^40) with M = ceil(2^40/3329) = 330282857 is
+ * exact for ALL v < 2^40/3177 (~346M), strictly above the largest possible
+ * v = 3328*2^12 + 3329/2 (13.6M): exhaustive differential check over every
+ * (x, d) pair lives in compress_test. 32x32->64 via vpmuludq (even/odd
+ * lane split). Pure integer SIMD, no tables, no secret-dependent branches. */
+#define RMDQ_Q3329 3329
+#define RMDQ_CMUL 330282857
+
+static __m256i rmdq_compress8(__m256i x, int d) {
+    __m256i v = _mm256_add_epi32(_mm256_sllv_epi32(x, _mm256_set1_epi32(d)),
+                                 _mm256_set1_epi32(RMDQ_Q3329 / 2));
+    __m256i m = _mm256_set1_epi32(RMDQ_CMUL);
+    __m256i ev = _mm256_mul_epu32(v, m);
+    __m256i od = _mm256_mul_epu32(_mm256_srli_epi64(v, 32), m);
+    __m256i re = _mm256_srli_epi64(ev, 40);
+    __m256i ro = _mm256_slli_epi64(_mm256_srli_epi64(od, 40), 32);
+    __m256i c = _mm256_blend_epi32(re, ro, 0xAA);
+    return _mm256_and_si256(c, _mm256_set1_epi32((1 << d) - 1));
+}
+
+static __m256i rmdq_decompress8(__m256i c, int d) {
+    __m256i y = _mm256_add_epi32(_mm256_mullo_epi32(c, _mm256_set1_epi32(RMDQ_Q3329)),
+                                 _mm256_set1_epi32(1 << (d - 1)));
+    return _mm256_srlv_epi32(y, _mm256_set1_epi32(d));
+}
+#endif
+
 /* Kyber-style compression, exact integer arithmetic (round-half-up via
  * +q//2 / +2^{d-1}); bit-identical to Python compress/decompress_poly. */
 /*@ requires n >= 0 && 1 <= d <= 12 && 0 < q <= 1000000000;
@@ -433,6 +626,23 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
 */
 void rmdq_compress(const int *poly, int n, int d, int q, int *out) {
     int i;
+#ifdef __AVX2__
+    if (q == RMDQ_Q3329 && d >= 1 && d <= 12 && n >= 8) {
+        int ok = 1;
+        for (i = 0; i < n; i++)
+            if (poly[i] < 0 || poly[i] >= q) { ok = 0; break; }
+        if (ok) {
+            for (i = 0; i + 8 <= n; i += 8)
+                _mm256_storeu_si256((__m256i *)(out + i), rmdq_compress8(
+                    _mm256_loadu_si256((const __m256i *)(poly + i)), d));
+            for (; i < n; i++) {
+                long c = (((long)poly[i] << d) + (long)(q / 2)) / q;
+                out[i] = (int)(c % (1L << d));
+            }
+            return;
+        }
+    }
+#endif
     /*@ loop invariant 0 <= i <= n;
         loop invariant \forall integer j; 0 <= j < i ==> 0 <= out[j] < (1 << d);
         loop assigns i, out[0..n-1];
@@ -457,6 +667,20 @@ void rmdq_compress(const int *poly, int n, int d, int q, int *out) {
 */
 void rmdq_decompress(const int *comp, int n, int d, int q, int *out) {
     int i;
+#ifdef __AVX2__
+    /* c < 2^d (precondition) and d <= 12 => c*q + 2^{d-1} < 2^24, and
+     * y = (c*q + 2^{d-1}) >> d < q for every d >= 1: y % q == y. */
+    if (q == RMDQ_Q3329 && d >= 1 && d <= 12 && n >= 8) {
+        for (i = 0; i + 8 <= n; i += 8)
+            _mm256_storeu_si256((__m256i *)(out + i), rmdq_decompress8(
+                _mm256_loadu_si256((const __m256i *)(comp + i)), d));
+        for (; i < n; i++) {
+            long y = ((long)comp[i] * q + (1L << (d - 1))) / (1L << d);
+            out[i] = (int)(y % q);
+        }
+        return;
+    }
+#endif
     /*@ loop invariant 0 <= i <= n;
         loop invariant \forall integer j; 0 <= j < i ==> 0 <= out[j] < q;
         loop assigns i, out[0..n-1];
