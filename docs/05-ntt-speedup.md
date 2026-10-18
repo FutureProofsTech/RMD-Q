@@ -51,10 +51,17 @@ re-derived and independently verified:
   Montgomery domain (`ref/ntt_mont_tables.py` → `c/ntt_tables_mont.h`;
   REDC + zeta mappings exhaustively self-checked); one
   `pack16`/`expand16` per transform. Fwd 0.36→0.22 µs, inv 0.37→0.24 µs
-  (further ~1.7×; ~3.7× vs K7). Evidence `k10-simd-bench.log`. Remaining
-  speed levers: tail layers (len 4/2) and pointwise `basemul8` still
-  32-bit barrett8 — natural next conversion (~3/4 of remaining NTT
-  time).
+  (further ~1.7×; ~3.7× vs K7). Evidence `k10-simd-bench.log`.
+- 16-bit tails + pointwise — DONE (K11): tail layers (len 4/2, twin
+  2×16-coeff kernels; len=2 via the self-inverse gather pshufb with the
+  K8 coeff perm `[0,1,4,5,2,3,6,7]`) and pointwise `basemul16` (two
+  `mont16` + swaps + 16-bit blend; three `R^-1` factors folded back with
+  one `fix16` per block, `R2 = 2^32 mod q`) all on 16-bit lanes now; the
+  final `NINV128` scaling is a Montgomery pass (`RMDQ_NINV128_M`). The
+  32-bit `barrett8` chain is fully gone. Fwd 0.22→0.13 µs, inv 0.24→
+  0.12 µs (~2×; ~8-10× vs K7); pointwise probe ~27→~14-15 cycles per 16
+  coeffs; E2E k=2 12/8/11 µs, 9/9 cells ahead of OpenSSL. Evidence
+  `k11-simd-bench.log`.
 - M4 DSP assembly only after portable C is frozen.
 
 ## CT-NTT (landed)

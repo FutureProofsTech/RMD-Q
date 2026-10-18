@@ -139,6 +139,14 @@ corner removed.
   lane-wise saturating converts that never saturate on canonical inputs
   (< 2^15); zeta tables are public constants. All `ct-test` KATs
   byte-exact, `timing-smoke` still 0 sign-jumps.
+- K11 tails + pointwise (`basemul16`/`fix16`, len 4/2 kernels): same
+  argument — the whole transform is now Montgomery lane arithmetic
+  (`vpmullw`/`vpmulhw` + masked `vpand` corrections + 16-bit blends and
+  shuffles with constant control bytes); the len=2 gather is a `pshufb`
+  with a fixed table, `NINV128` scaling is one Montgomery pass; no
+  secret-indexed loads/stores or data branches anywhere; the 32-bit
+  `barrett8` path is gone. `timing-smoke` 0 sign-jumps on all kernels,
+  all `ct-test` KATs byte-exact.
 
 ## Costs
 

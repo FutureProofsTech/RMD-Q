@@ -1,20 +1,31 @@
-"""Derive the 16-bit Montgomery tables used by the K10 AVX2 wide-layer NTT.
+"""Derive the 16-bit Montgomery tables used by the K10/K11 AVX2 NTT.
 
-Source of truth: c/ntt_tables.h (RMDQ_FWT, RMDQ_ZINVW; q=3329, n=256).
-The wide layers keep coefficients in [0,q) as 16-bit lanes (16 per ymm) and
-multiply by zetas with 16-bit Montgomery REDC: R = 2^16,
-QINV16 = q^-1 mod 2^16 = 62209, result = (a*b*R^-1) mod q computed as
-    lo = mullo(a,b); m = mullo(lo,QINV16); s = int16(m); r = mulhi(a,b) - mulhi(s,q)
+Source of truth: c/ntt_tables.h (RMDQ_FWT, RMDQ_ZINVW, RMDQ_ZP, RMDQ_NINV128;
+q=3329, n=256). The K10 wide layers and K11 tail layers keep coefficients in
+[0,q) as 16-bit lanes (16 per ymm) and multiply by zetas with 16-bit
+Montgomery REDC: R = 2^16, QINV16 = q^-1 mod 2^16 = 62209,
+result = (a*b*R^-1) mod q computed as
+    lo = mullo(a,b); m = mullo(lo,QINV16); s = int16(m)
+    r = mulhi(a,b) - mulhi(s,q)  (+q if negative)
 with all intermediates exact in 16-bit signed lanes because both operands are
 in [0,q) < 2^15 and a*b < 2^24. Exactness of r == a*b*R^-1 mod q follows from
 REDC (s*q == a*b mod 2^16, so a*b - s*q is divisible by R; the two-mulhi
 form equals the exact quotient) and is emulated exhaustively below on a grid
 plus random pairs against (a*b*169) % q, since R^-1 = 169 (mod q).
 
-Montgomery-domain tables fold R into the constants so the wide layers output
+Montgomery-domain tables fold R into the constants so every kernel outputs
 canonical residues identical to the Barrett path (NTT dump byte-identical):
-    RMDQ_FWT_M[k]   = RMDQ_FWT[k]   * 2^16 mod q
-    RMDQ_ZINVW_M[k] = RMDQ_ZINVW[k] * 2^16 mod q
+    RMDQ_FWT_M[k]    = RMDQ_FWT[k]    * 2^16 mod q   (wide fwd zetas)
+    RMDQ_ZINVW_M[k]  = RMDQ_ZINVW[k]  * 2^16 mod q   (wide inv zetas)
+    RMDQ_NINV128_M   = RMDQ_NINV128   * 2^16 mod q   (final 128^-1 scale)
+    RMDQ_ZP16M       = pointwise pair zetas in [1, ZP[p]*2^16] pattern
+Dup tables align zetas with the tail kernels' per-block lane layouts:
+    RMDQ_FWT_D4[j]    = RMDQ_FWT_M[32 + j//4]    (fwd len=4, zeta x4 shorts)
+    RMDQ_ZINVW_D4[j]  = RMDQ_ZINVW_M[32 + j//4]  (inv len=4)
+    RMDQ_FWT_D2[j]    = RMDQ_FWT_M[64 + j//2]    (fwd len=2, zeta x2 shorts)
+    RMDQ_ZINVW_D2[j]  = RMDQ_ZINVW_M[64 + j//2]  (inv len=2)
+RMDQ_MONT_R2 = 2^32 mod q folds the R^-1 of the pointwise basemul16 back out
+(mont16(mont16(a,b), R2) == a*b mod q).
 
 Emits c/ntt_tables_mont.h (generated -- do not hand-edit).
 Usage: python3 ref/ntt_mont_tables.py
@@ -78,29 +89,80 @@ def main():
     src = open(SRC).read()
     FWT = arr(src, "RMDQ_FWT")
     ZINVW = arr(src, "RMDQ_ZINVW")
-    check("FWT/ZINVW length 128", len(FWT) == 128 and len(ZINVW) == 128)
-    check("FWT/ZINVW in [0,q)", all(0 <= v < Q for v in FWT + ZINVW))
+    ZP = arr(src, "RMDQ_ZP")
+    m = re.search(r"RMDQ_NINV128\s*=\s*(\d+)", src)
+    if not m:
+        raise SystemExit("missing RMDQ_NINV128")
+    NINV128 = int(m.group(1))
+    check("FWT/ZINVW/ZP length 128", len(FWT) == 128 and len(ZINVW) == 128 and len(ZP) == 128)
+    check("FWT/ZINVW/ZP in [0,q)", all(0 <= v < Q for v in FWT + ZINVW + ZP))
+    check("NINV128 in [0,q)", 0 <= NINV128 < Q)
 
     FWT_M = [v * 0x10000 % Q for v in FWT]
     ZINVW_M = [v * 0x10000 % Q for v in ZINVW]
-    check("ZM in [0,q)", all(0 <= v < Q for v in FWT_M + ZINVW_M))
+    NINV128_M = NINV128 * 0x10000 % Q
+    R2 = pow(0x10000, 2, Q)
+    check("ZM in [0,q)", all(0 <= v < Q for v in FWT_M + ZINVW_M + [NINV128_M]))
     # mont(a, zM) must reproduce the plain product mod q for all a
     bad = [(a, k) for k in range(128) for a in range(Q)
            if redc16(a, FWT_M[k]) != (a * FWT[k]) % Q]
     check("mont(a,FWT_M) == a*FWT mod q (all a, all k)", not bad,
           ("first bad %s" % bad[0]) if bad else "")
 
+    FWT_D4 = [FWT_M[32 + j // 4] for j in range(128)]
+    ZINVW_D4 = [ZINVW_M[32 + j // 4] for j in range(128)]
+    FWT_D2 = [FWT_M[64 + j // 2] for j in range(128)]
+    ZINVW_D2 = [ZINVW_M[64 + j // 2] for j in range(128)]
+    check("D4 pattern", all(FWT_D4[j] == FWT_M[32 + j // 4] for j in range(128)))
+    check("D2 pattern", all(FWT_D2[j] == FWT_M[64 + j // 2] for j in range(128)))
+    for name, tab, plain, div in (("RMDQ_FWT_D4", FWT_D4, FWT, 4),
+                                  ("RMDQ_FWT_D2", FWT_D2, FWT, 2),
+                                  ("RMDQ_ZINVW_D4", ZINVW_D4, ZINVW, 4),
+                                  ("RMDQ_ZINVW_D2", ZINVW_D2, ZINVW, 2)):
+        base = 32 if div == 4 else 64
+        badk = [j for j in range(128)
+                if any(redc16(a, tab[j]) != (a * plain[base + j // div]) % Q
+                       for a in range(0, Q, 97))]
+        check("%s mont spot-check" % name, not badk, ("first bad %s" % badk[0]) if badk else "")
+
+    ZP16M = []
+    for i in range(16):
+        for p in range(8):
+            ZP16M.append(1)
+            ZP16M.append(ZP[8 * i + p] * 0x10000 % Q)
+    check("ZP16M pattern", all(ZP16M[2 * t] == 1 for t in range(128)))
+    bad = [(a, i) for i in (0, 1, 5, 15) for p in range(8) for a in range(Q)
+           if redc16(a, ZP16M[16 * i + 2 * p + 1]) != (a * ZP[8 * i + p]) % Q]
+    check("mont spot-check ZP16M (sampled blocks)", not bad,
+          ("first bad %s" % bad[0]) if bad else "")
+
+    bad = [c for c in cases
+           if redc16(redc16(c[0], c[1]), R2) != (c[0] * c[1]) % Q]
+    check("R2 fold-back: mont(mont(a,b),R2) == a*b mod q", not bad,
+          ("first bad %s" % bad[0]) if bad else "")
+    bad = [a for a in range(Q) if redc16(a, NINV128_M) != (a * NINV128) % Q]
+    check("mont(a,NINV128_M) == a*NINV128 mod q (all a)", not bad,
+          ("first bad %s" % bad[0]) if bad else "")
+
     with open(DST, "w") as f:
         f.write("/* Generated by ref/ntt_mont_tables.py from c/ntt_tables.h -- "
                 "do not hand-edit.\n"
-                " * Montgomery-domain zetas for the K10 16-bit wide layers:\n"
-                " * ZM[k] = Z[k] * 2^16 mod q (q=3329); QINV16 = 62209.\n"
-                " * Self-checks (REDC emulation, table folding) run in the "
-                "generator.\n */\n")
+                " * Montgomery-domain constants for the K10/K11 16-bit "
+                "kernels: X_M = X * 2^16 mod q (q=3329); QINV16 = 62209;\n"
+                " * RMDQ_MONT_R2 = 2^32 mod q folds the pointwise R^-1 back "
+                "out. Self-checks (REDC emulation,\n"
+                " * table folding, dup patterns) run in the generator.\n */\n")
         f.write("#ifndef RMDQ_NTT_TABLES_MONT_H\n#define RMDQ_NTT_TABLES_MONT_H\n")
         for name, tab in (("RMDQ_FWT_M", FWT_M), ("RMDQ_ZINVW_M", ZINVW_M)):
             f.write("static const int %s[128] = {%s};\n"
                     % (name, ",".join(str(v) for v in tab)))
+        for name, tab in (("RMDQ_FWT_D4", FWT_D4), ("RMDQ_ZINVW_D4", ZINVW_D4),
+                          ("RMDQ_FWT_D2", FWT_D2), ("RMDQ_ZINVW_D2", ZINVW_D2),
+                          ("RMDQ_ZP16M", ZP16M)):
+            f.write("static const short %s[%d] = {%s};\n"
+                    % (name, len(tab), ",".join(str(v) for v in tab)))
+        f.write("#define RMDQ_MONT_R2 ((short)%d)\n" % R2)
+        f.write("#define RMDQ_NINV128_M ((short)%d)\n" % NINV128_M)
         f.write("#endif\n")
     print("wrote c/ntt_tables_mont.h")
     return 1 if _fails else 0

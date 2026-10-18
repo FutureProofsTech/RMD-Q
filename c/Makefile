@@ -19,11 +19,11 @@ PRIMAVX =
 STRICT_AVX = @echo "(strict-avx skipped: no AVX2 on this host)"
 endif
 # generated 16-bit Montgomery zeta tables used by ntt_avx2.c wide layers
-# (ref/ntt_mont_tables.py); dependency-only rule so regenerating the
-# header rebuilds every AVX2 NTT consumer
-ntt_avx2.c: ntt_tables_mont.h
+# (ref/ntt_mont_tables.py); listed as a prerequisite of every AVX2 NTT
+# consumer below (a dependency-only `ntt_avx2.c: ntt_tables_mont.h` rule
+# does NOT propagate through GNU make -- verified empirically)
 all: selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 compress_test enum_toy32 compress_test
-selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
+selftest: selftest.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h
 	$(CC) $(CFLAGS) -o selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 primitives_test: primitives_test.c blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o primitives_test primitives_test.c blake3.c chacha20.c $(PRIMAVX)
@@ -31,11 +31,11 @@ kem_toy: kem_toy.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMA
 	$(CC) $(CFLAGS) -o kem_toy kem_toy.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 kem_fo: kem_fo.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kem_fo kem_fo.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
-kem256: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+kem256: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kem256 kem256.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
-kem768: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+kem768: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h
 	$(CC) $(CFLAGS) -DK=3 -o kem768 kem256.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
-kem1024: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+kem1024: kem256.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h
 	$(CC) $(CFLAGS) -DK=4 -o kem1024 kem256.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test768: kem768
 	./kem768 ../tests/kat_kem768.json
@@ -47,17 +47,17 @@ test1024: kem1024
 	./kem1024 ../tests/kat_kem1024_cbd.json
 	./kem1024 ../tests/kat_kem1024_comp.json
 	./kem1024 ../tests/kat_kem1024_comp_cbd.json
-sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+sigprod512: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=2 -o sigprod512 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
-sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+sigprod768: sig_prod.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=3 -o sigprod768 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
-sigprod1024: sig_prod.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+sigprod1024: sig_prod.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=4 -o sigprod1024 sig_prod.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-sigprod: sigprod512 sigprod768 sigprod1024
 	./sigprod512 ../tests/kat_sigprod_512.json
 	./sigprod768 ../tests/kat_sigprod_768.json
 	./sigprod1024 ../tests/kat_sigprod_1024.json
-kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify
 	./kat_verify ../tests/kat_kem256.json
@@ -76,7 +76,7 @@ sig_v1: sig_v1.c rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX
 	$(CC) $(CFLAGS) -o sig_v1 sig_v1.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 mitm_toy32: mitm_toy32.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_stream -o mitm_toy32 mitm_toy32.c rmdq.c
-bench: bench.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
+bench: bench.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h
 	$(CC) $(CFLAGS) -o bench bench.c rmdq.c ntt.c $(AVX2SRC)
 pack_test: pack_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o pack_test pack_test.c rmdq.c
@@ -86,9 +86,9 @@ barrett_test: barrett_test.c ntt_tables.h
 	$(CC) $(CFLAGS) -o barrett_test barrett_test.c
 sample_probe: sample_probe.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o sample_probe sample_probe.c rmdq.c -lm
-ntt_probe: ntt_probe.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h
+ntt_probe: ntt_probe.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h
 	$(CC) $(CFLAGS) -o ntt_probe ntt_probe.c rmdq.c ntt.c $(AVX2SRC)
-trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h blake3.c blake3.h chacha20.c chacha20.h
+trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h
 	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c -lm
 compress_test: compress_test.c rmdq.c rmdq.h
 	$(CC) $(CFLAGS) -o compress_test compress_test.c rmdq.c
@@ -121,7 +121,7 @@ hardened:
 trials: trial_kem
 	./trial_kem 1000 sparse
 	./trial_kem 2000 cbd
-no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c blake3.c blake3.h chacha20.c chacha20.h kem256.c cbd_test.c pack_test.c barrett_test.c
+no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem_fo.c sig_v1.c blake3.c blake3.h chacha20.c chacha20.h kem256.c cbd_test.c pack_test.c barrett_test.c
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 	/tmp/nl_selftest
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_kem_fo kem_fo.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
@@ -140,7 +140,7 @@ no-legacy-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v
 	/tmp/nl_barrett
 	$(CC) $(CFLAGS) -DRMDQ_NO_LEGACY -o /tmp/nl_compress compress_test.c rmdq.c
 	/tmp/nl_compress ../tests/kat_compress.json
-ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h kem_fo.c sig_v1.c blake3.c blake3.h chacha20.c chacha20.h kem256.c
+ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem_fo.c sig_v1.c blake3.c blake3.h chacha20.c chacha20.h kem256.c
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_selftest selftest.c rmdq.c ntt.c $(AVX2SRC)
 	/tmp/ct_selftest
 	$(CC) $(CFLAGS) -DRMDQ_MUL=rmdq_poly_mul_ct -DRMDQ_MATVEC=rmdq_mat_vec_mul_ct -o /tmp/ct_kem_fo kem_fo.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
@@ -235,3 +235,4 @@ formal-core:
 	@grep -h "VERIFICATION" ../docs/audit/evidence/formal-core-cbmc-*.log
 	@grep -h "Proved goals" ../docs/audit/evidence/formal-core-wp.log ../docs/audit/evidence/formal-core-wp-codec.log ../docs/audit/evidence/formal-core-wp-butterfly.log ../docs/audit/evidence/formal-core-wp-ntt.log ../docs/audit/evidence/formal-core-wp-basemul.log ../docs/audit/evidence/formal-core-wp-basemul-chain.log
 	@echo "EVA alarms: $$(grep -o '[0-9]* alarms generated' ../docs/audit/evidence/formal-core-eva.log | head -1) (alarm lines: $$(grep -c 'eva:alarm' ../docs/audit/evidence/formal-core-eva.log))"
+

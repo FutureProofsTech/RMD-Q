@@ -143,8 +143,8 @@
      1024/encaps (OpenSSL Keccak A-absorption is its bottleneck, ours is
      BLAKE3 XOF). Ahat precompute is now in the
      hot path (bench: cold 14.7us vs Ahat-hot 9.2us). Montgomery: wide
-     layers DONE (K10, see 6c); tails/pointwise still Barrett
-     (exhaustive-proven). M4 DSP assembly after C freeze.
+      layers DONE (K10, see 6c); tails/pointwise DONE (K11, see 6d).
+      M4 DSP assembly after C freeze.
  6c. **Perf [K10 SIMD MEASURED 2026-10-18]**: same interleaved A/B
      method (K9 binary vs K10 tree; evidence
      `docs/audit/evidence/k10-simd-bench.log`). K10 = wide NTT layers
@@ -163,6 +163,32 @@
      -17..-18%. Remaining NTT levers: tail kernels (len 4/2) and
      pointwise basemul8 still 32-bit (~3/4 of remaining NTT time);
      BLAKE3 XOF batching; chacha blocks8 lane scheduling.
+ 6d. **Perf [K11 SIMD MEASURED 2026-10-18]**: same interleaved A/B
+     method (K10 binary vs K11 tree; evidence
+     `docs/audit/evidence/k11-simd-bench.log`). K11 converts what was
+     left to 16-bit Montgomery: tail layers (len 4/2, twin 2x16-coeff
+     kernels; len=2 via a self-inverse gather pshufb encoding the K8
+     coeff perm [0,1,4,5,2,3,6,7]) and pointwise `basemul16` (two
+     mont16 + swaps + 16-bit blend; three R^-1 factors folded back with
+     one `fix16` per block via `RMDQ_MONT_R2 = 2^32 mod q`); `inv16_core`
+     does the final NINV128 scaling as a Montgomery pass
+     (`RMDQ_NINV128_M`); drivers are pack16 -> kernels -> expand16. The
+     32-bit barrett8 chain is fully removed. Generator self-checks PASS;
+     stage-by-stage differential harness + 64-round NTT dump byte-
+     identical; all KATs byte-exact; strict + m4-check + sanitize pass;
+     timing-smoke 0 sign-jumps. Pointwise probe ~27 -> ~14-15 cy/16
+     coeffs; fwd 0.21-0.22 -> 0.125-0.139 us, inv 0.25-0.27 -> 0.12 us.
+     E2E: k=2 12/8/11 vs OpenSSL 22/15/24; k=3 20/13/14 vs 34/21/33;
+     k=4 29/19/20 vs 51/28/44 -> ahead in **9 of 9** op/size cells
+     (0.44-0.67x). K11 cut K10 by keygen -10..-15%, encaps -20..-24%,
+     decaps -23..-27% (per-cell minima; 512 keygen/decaps cells were
+     bimodal this session). Also fixed (caught by run_all during K11):
+     the K10 dependency-only rule `ntt_avx2.c: ntt_tables_mont.h` was
+     the Makefile's first rule -> it became the default goal and plain
+     `make` built nothing; the header is now an explicit prerequisite of
+     all 13 AVX2 NTT consumer targets (touch-verified). Remaining NTT
+     levers: BLAKE3 XOF batching; chacha blocks8 lane scheduling;
+     possible pack16/expand16 fold into the first/last layer.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers

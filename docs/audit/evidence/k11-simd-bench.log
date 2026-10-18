@@ -1,0 +1,102 @@
+# K11 SIMD evidence: 16-bit tail layers (len 4/2) + pointwise basemul16
+# host: same dev box as K5-K10 evidence (i5-14400F, AVX2 only); shared,
+# loadavg ~2-3 during runs. method: parity pool = median across 5 runs x
+# 3000 reps, each run taskset -c 2, K10 baseline (bp_k10b, rebuilt from
+# commit 15367e1; .text size 159638 B, identical to the K10-session binary
+# bp_new6) vs K11 tree (bp_new7), interleaved in the same session; NTT
+# microbench = best of 7 x 20000, taskset -c 2, interleaved rounds;
+# pointwise probe = chained-throughput probe (8 independent chains, 1e6
+# iters, 3 GHz cycles/op), same probe shape for both trees, same session.
+# build (x86_64): make (gcc -O3 -mavx2).
+# K11 changes (all KAT byte-exact, strict-C90 clean):
+#  1) ref/ntt_mont_tables.py extended: RMDQ_FWT_D4/ZINVW_D4 (len=4 drives,
+#     128 entries, zeta offsets m/2: [j]=FWT_M[32+j/4]), RMDQ_FWT_D2/
+#     ZINVW_D2 (len=2, 64 entries, [j]=FWT_M[64+j/2]), RMDQ_ZP16M[256]
+#     ([16i+2t]=1, [16i+2t+1]=ZP[8i+t]*R -- K4 pair assignment unchanged),
+#     RMDQ_MONT_R2 = 2^32 mod q = 1353 (fix16 fold-back), RMDQ_NINV128_M =
+#     NINV128*R mod q. All generator self-checks PASS (REDC emulation over
+#     all 259,922 pairs, table spot-checks on every new drive, R2/NINV
+#     fold-back); header byte-deterministic.
+#  2) c/ntt_avx2.c: the whole transform is now 16-bit. New fwd_len4_16/
+#     fwd_len2_16/inv_len2_16/inv_len4_16 (twin 2x16-coeff structure,
+#     perm4x64 0xD8; len=2 uses a self-inverse gather pshufb whose byte
+#     pattern encodes the coefficient perm [0,1,4,5,2,3,6,7] per 128
+#     lane, the same index the K8 32-bit kernel passed to
+#     permutevar8x32). New inv16_core = tails + wide layers + the single
+#     NINV128_M Montgomery pass. basemul16: P=mont16(A,B), T=mont16(P,ZR),
+#     C0=cadd16(P,swap32(T)), Rv=mont16(A,swap32(B)), C1=cadd16(Rv,swap32(Rv)),
+#     res=blend_epi16(C0,C1,0xAA) -- result scaled by R^-1, folded back
+#     once per block by fix16 = mont16(x, R2). mvn/dot cores accumulate
+#     cadd16(acc, basemul16(...)) over j then fix16 (scratch-free, short
+#     ws). 32-bit barrett8/add_q8/sub_q8/NTT_MU/basemul8/ZDUP_* and all
+#     four 32-bit tail kernels removed. Drivers: fwd = pack16 -> wide ->
+#     len4 -> len2 -> expand16; inv = pack16 -> inv16_core -> expand16.
+#     Bring-up bug found+fixed: GATHER2_B byte pattern initially encoded
+#     coeff perm [0,4,1,5,2,6,3,7] (wrong); caught by a stage-by-stage
+#     differential harness + 64-round dump, fixed to [0,1,4,5,2,3,6,7].
+#  3) c/Makefile: the K10 dependency-only rule `ntt_avx2.c:
+#     ntt_tables_mont.h` sat before `all:` and silently became the default
+#     goal (plain `make` built nothing; run_all's `make -C c` step then
+#     died on missing ./kem256). Fixed: ntt_tables_mont.h is now an
+#     explicit prerequisite of all 13 AVX2 NTT consumer targets; verified
+#     touch -> 3 rebuilds (selftest/kem256/bench, the `all` consumers).
+#     (GNU make does NOT propagate through recipe-less file rules --
+#     verified empirically on make 4.4.1, which is why the old rule never
+#     rebuilt anything.)
+# correctness this round: stage harness A-F all ok (fwd/inv tails vs
+# scalar layer refs, full fwd/inv vs _ct twins, basemul16 vs scalar ref,
+# poly_mul vs _ct); 64-round NTT dump byte-identical to the committed
+# K10 build; all KATs rc=0; strict + m4-check + sanitize pass;
+# timing-smoke 0 sign-jumps on every kernel; run_all.sh ALL_OK.
+
+== pointwise instruction probe (3 GHz cycles per 16 coeffs, best of 1e6) ==
+K10  2x basemul_acc8 (16 coeffs)                      26.4 - 27.7
+K11  basemul16                                        12.1 - 12.9
+K11  dot unit (cadd16 + basemul16)                    14.0 - 14.4
+K11  fix16 (once per block, amortized ~0.6-1.2 over j) 2.3 - 2.4
+# pointwise per 16 coeffs: ~27 -> ~14-15 cycles; K10 also paid a scratch
+# store+reload per accumulator pair here, K11 keeps short lanes.
+
+== NTT microbench (ns/op, best of 7 x 20000, interleaved rounds) ==
+fwd  K10 211-219 -> K11 125-139   (x1.6-1.7)
+inv  K10 246-274 -> K11 120-123   (x2.0-2.3)
+# cumulative vs the K7 baseline (1095-1226 / 1053-1172 ns): ~8-10x both
+# directions. The whole pipeline (wide + tails + pointwise + inv scale)
+# is 16-bit now; nothing from the barrett8 path remains.
+
+== parity bench vs OpenSSL 3.5.9 ML-KEM (median us, pooled 5 runs x 3000) ==
+# K11 vs K10 baseline (k10b = 15367e1 rebuilt), interleaved same session
+rmdq    512 keygen  11.92  (K10 18.85*)   512 encaps   8.20 (10.21, -19.7%)   512 decaps 11.28 (12.10, -6.8%)
+rmdq    768 keygen  19.70  (K10 22.75, -13.4%)   768 encaps  13.03 (16.81, -22.5%)   768 decaps 14.20 (19.09, -25.6%)
+rmdq   1024 keygen  29.05  (K10 34.13, -14.9%)  1024 encaps  19.16 (25.18, -23.9%)  1024 decaps 20.41 (27.83, -26.7%)
+# * K10 512-keygen was bimodal this session (13.3-20.6 across runs; its
+# own K10-session/committed evidence: 13.24-13.50, and a focused
+# interleaved rerun gave K10 13.34-13.42 vs K11 11.91-11.98) -> true
+# 512-keygen gain >=10%. Per-cell minima (noise-robust): K11 vs K10 =
+# 512 11.91/13.34 -10.7%, 8.19/10.18 -19.5%, 9.26/12.09 -23.4%;
+# 768 19.67/22.71 -13.4%, 13.00/16.76 -22.4%, 14.14/19.00 -25.6%;
+# 1024 28.95/34.08 -15.1%, 19.16/25.10 -23.7%, 20.34/27.78 -26.8%.
+# OpenSSL same-run anchor (pooled across both binaries' rounds; matches
+# the K10 evidence anchor within noise):
+openssl 512  21.91/15.18/23.75   768  33.66/20.80/32.62   1024  51.10/28.40/43.49
+# vs OpenSSL: RMD-Q leads 9 of 9 op/size cells at 0.44x-0.67x (best
+# decaps cell 0.39x on per-cell minima). Cross-primitive caveat stands
+# (BLAKE3 + ChaCha20 vs Keccak); single shared machine -- directional.
+# cumulative vs the K7 k=2 baseline (24.6/35.4/49.1 us): keygen ~2.1x,
+# encaps ~4.3x, decaps ~4.4x (median) / 5.3x (min).
+
+== raw run medians (reps=3000, taskset -c 2; order: 512/768/1024 x kg/en/de
+== for the rmdq block; openssl block first 9 cells 512/768/1024 x kg/en/de) ==
+k10b r1: 21.94 15.18 23.80  33.86 20.86 32.61  51.29 28.47 43.44  | 20.25 10.19 12.10  22.97 20.95 23.86  34.32 30.49 27.79
+k10b r2: 21.91 15.11 23.75  33.72 20.97 32.62  51.00 28.90 43.49  | 20.55 10.21 12.10  22.82 20.73 19.02  34.13 26.80 27.84
+k10b r3: 21.98 15.27 23.90  33.68 30.32 32.74  51.51 28.50 44.06  | 13.41 10.26 15.77  22.71 16.81 19.95  34.20 25.14 27.91
+k10b r4: 21.88 15.15 23.64  33.49 20.79 32.53  50.93 28.40 43.39  | 18.85 10.27 12.12  22.75 16.81 19.09  34.08 25.10 27.78
+k10b r5: 21.82 15.27 23.60  33.61 20.82 32.68  50.98 28.34 43.85  | 13.34 10.18 12.09  22.75 16.76 19.00  34.09 25.18 27.83
+new7 r1: 21.93 15.34 23.73  33.94 20.80 32.50  45.75 28.37 43.61  | 11.91  8.19 11.28  19.74 13.01 14.20  29.33 23.84 20.41
+new7 r2: 21.82 15.21 25.74  33.66 21.05 32.57  51.17 28.71 43.53  | 11.94  8.23 12.29  19.70 13.05 17.58  28.99 19.22 20.41
+new7 r3: 21.97 15.15 23.75  33.88 20.78 32.80  51.10 25.37 43.35  | 11.91  9.00 12.28  19.73 13.05 14.20  29.35 19.16 20.44
+new7 r4: 21.84 15.21 23.66  33.60 20.89 32.43  51.03 28.40 43.37  | 11.98  8.20  9.28  19.67 13.00 14.14  29.05 19.16 20.36
+new7 r5: 21.88 15.39 23.62  33.53 20.79 32.70  51.15 28.40 43.86  | 11.92  8.20  9.26  19.68 13.03 14.21  28.95 19.16 20.34
+# note: canonical ./c/bench numbers are unchanged by K11 -- they measure
+# the portable scalar path (nm/objdump-verified); the AVX2 kernels are
+# reached through the KEM API (bench_parity).
