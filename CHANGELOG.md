@@ -3,6 +3,19 @@
 Notable changes per release. Dates follow the repository's release tags;
 v0.4.0 is the current release.
 
+## Unreleased
+
+- Performance (Track 5, all byte-exact and same-box measured): BLAKE3
+  XOF tail batching (784 B sig4 squeeze 607→471 ns, −22%); ChaCha20
+  16-block 2×8 interleaved kernel (217 vs 265 ns/512 B, −18% per byte;
+  KEM-768 keygen −2%); sparse-sampler 4-way batched rank sweep
+  (2631→2102 ns/call; KEM-768 keygen −11%, sparse-e decaps −11%).
+  KEM re-pin vs OpenSSL 3.5.9: 9/9 cells ahead at 0.43–0.66×.
+- Cryptanalysis (Track 3): MITM-pruned harness re-baselined as an 8-seed
+  × 4M battery with artifact/forgery separation (0 forgeries; the old
+  single-instance row had gone stale after the K5 stream swap); nightly
+  workflow verdict step now reddens on any masked campaign failure.
+
 ## v0.4.0 — 2026-10-18
 
 Signature redesign (Track 1 of the v0.4 roadmap): the v4 large-q

@@ -39,7 +39,7 @@
 | Public key size | 800 / 1184 / 1568 B | 800 / 1184 / 1568 B (equal) | MEASURED |
 | Ciphertext size | 768 / 1088 / 1568 B | 768 / 1248 / 1664 B (Cat I TIED; III/V trail 160/96 B) | MEASURED |
 | Signature size (all Cats) | ML-DSA: 2420 / 3309 / 4627 B | 2362 / 3520 / 4678 B measured in C (v4; +≈3 B/hint) | MEASURED; ML-DSA-comparable (0.98×/1.06×/1.01×); joint claim conditioned on P1 |
-| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | k=3 27/22/26 µs keygen/encap/decap | MEASURED; ahead in 7/9 op-size cells (0.64-0.88x), encaps k=3/k=4 1.17-1.18x (K8; cross-primitive) |
+| Speed (same-box C) | OpenSSL 3.5.9 ML-KEM as-shipped | k=3 17.3/13.1/16.3 µs keygen/encap/decap | MEASURED; 9 of 9 op-size cells ahead (0.43-0.66x) as of the K15 re-pin (keygen 10.3/17.3/25.5 µs at k=2/3/4); cross-primitive |
 | Decrypt-failure rate | ≤ 2^-138 bar | 2^-184.9 / 2^-192.7 / 2^-205.3 | MEASURED (margin) |
 | Crypto core object size | ~10+ KB typical | ≤ 8 KB both primitives | MEASURED: 7.3 KiB linked core (M4 -Os); raw 9.2 KiB (K8 note) |
 | Assumption diversity | Module-LWE | Joint lattice+MQ | DONE (assumption) |

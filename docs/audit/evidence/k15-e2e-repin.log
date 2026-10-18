@@ -1,0 +1,44 @@
+K15 E2E parity re-pin (Track 5 after-levers)
+============================================
+Date: 2026-10-18. Host: i5-14400F (AVX2), Fedora, OpenSSL 3.5.9.
+Protocol (same as K12.3/K11 evidence): rmdq cbd=1 comp=1 AVX2 vs
+OpenSSL ML-KEM; reps=3000/op; taskset -c 2; wall CLOCK_MONOTONIC;
+9 rmdq cells then 9 OpenSSL cells per run; 5 runs; medians pooled.
+Harness source: docs/audit/parity_repin.c (unchanged).
+Build: gcc -std=gnu99 -O3 -mavx2 -I c -o parity_repin docs/audit/parity_repin.c \
+         c/rmdq_api.c c/rmdq.c c/ntt.c c/ntt_avx2.c c/blake3_avx2.c \
+         c/chacha20_avx2.c c/blake3.c c/chacha20.c -lcrypto -lm
+Loadavg during runs: ~1.8 (same box state as K12 sessions).
+
+Raw runs (us/op; order k=2,3,4 x keygen,encaps,decaps):
+run 1:
+rmdq       10.66    8.04    9.86   16.16   12.84   16.36   25.68   19.11   22.72
+ossl       22.23   15.45   24.55   34.30   21.05   33.14   52.13   29.39   44.56
+run 2:
+rmdq       10.32    7.96   10.36   17.38   13.19   16.33   25.47   19.86   22.75
+ossl       22.10   15.40   24.08   34.04   21.32   33.04   48.61   28.74   43.39
+run 3:
+rmdq       10.27    8.04   10.34   17.30   13.10   16.23   25.75   19.10   21.69
+ossl       21.53   15.37   23.42   33.51   20.75   32.87   51.31   28.95   44.08
+run 4:
+rmdq       10.38    7.97    9.39   16.39   12.76   16.27   25.08   17.87   22.50
+ossl       21.84   15.37   23.95   33.86   21.14   32.90   50.33   28.73   42.60
+run 5:
+rmdq       10.31    8.07   10.21   17.33   13.10   16.18   25.38   19.03   22.81
+ossl       22.14   15.28   23.83   33.95   20.85   32.42   49.63   28.83   44.00
+
+Pooled medians (n=5) and ratios:
+512 keygen   rmdq  10.32  ossl  22.10  ratio 0.467  (K12  11.43, -9.7%)
+512 encaps   rmdq   8.04  ossl  15.37  ratio 0.523  (K12   8.18, -1.7%)
+512 decaps   rmdq  10.21  ossl  23.95  ratio 0.426  (K12  10.39, -1.7%)
+768 keygen   rmdq  17.30  ossl  33.95  ratio 0.510  (K12  19.53, -11.4%)
+768 encaps   rmdq  13.10  ossl  21.05  ratio 0.622  (K12  12.84, +2.0%)
+768 decaps   rmdq  16.27  ossl  32.90  ratio 0.495  (K12  16.27, +0.0%)
+1024 keygen  rmdq  25.47  ossl  50.33  ratio 0.506  (K12  26.78, -4.9%)
+1024 encaps  rmdq  19.10  ossl  28.83  ratio 0.663  (K12  18.25, +4.7%)
+1024 decaps  rmdq  22.72  ossl  44.00  ratio 0.516  (K12  22.01, +3.2%)
+
+Summary: 9 of 9 cells ahead of OpenSSL as-shipped, ratios 0.43-0.66x
+(K12 repin: 0.43-0.68x). Keygen cells -5..-11% vs K12 (K15 sparse-
+sampler sweep + chacha 16-block streams); encaps/decaps within run-to-
+run noise on this loaded box (their streams are <768 B / non-sampler).
