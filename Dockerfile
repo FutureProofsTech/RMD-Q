@@ -7,7 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential make python3 python3-pip \
-        gcc-arm-none-eabi ca-certificates \
+        gcc-arm-none-eabi libnewlib-dev ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m pip install --no-cache-dir --break-system-packages \
