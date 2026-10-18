@@ -87,13 +87,15 @@ user-gated: Zenodo integration enablement (then the DOI is wired into
 
 ## Track 1 — Signature v4: large-q redesign (K13+, toward production)
 
-Status: **design DRAFT at `docs/17-sig-v4-design.md` — checkpoint G4.1
-awaits reviewer sign-off; no C port starts before that.** The draft
-picks q = 8380417 (ML-DSA's modulus), γ₁ = 2^17, keeps the dual
-opening, fixes the P0 root cause (verifier range-checks) and secondary
-#2 (full-width `py` binding), and corrects the size expectation to
-ML-DSA-comparable (≈1.0–1.1×) rather than 1.5–2×. Open decision points
-are listed in its §11.
+Status: **APPROVED (G4.1, 2026-10-18); G4.2 DONE (2026-10-18); G4.3
+(C port) next.** `docs/17-sig-v4-design.md` locks q = 8380417 (ML-DSA's
+modulus), γ₁ = 2^17, the dual opening, verifier range-checks (the P0
+root cause), full-width `py` binding, and a calibrated wire:
+2362/3520/4678 B + hints ≈ 0.98×/1.06×/1.01× ML-DSA-44/65/87. G4.2
+shipped `ref/rmdq_sig4.py` (byte-exact reference + wire codec),
+`ref/ntt32_tables_gen.py` → `c/ntt32_tables.h` (self-checked vs
+schoolbook), and deterministic `tests/kat_sig4_*.json` incl. hint
+vectors. No README/paper claims change until v0.4.
 
 Direction (user decision, 2026-10-18): **large-q redesign toward
 production**, not further patching of the q = 3329 mask.
@@ -106,9 +108,10 @@ production**, not further patching of the q = 3329 mask.
 - Signing remains variable-time by design (rejection sampling, as
   ML-DSA); verification is constant-time. Both documented, neither
   claimed otherwise.
-- Size expectation: dual opening (z_lat + z_mq) puts v4 at roughly
-  1.5–2× ML-DSA signatures; the "smaller than ML-DSA" README claim is
-  revised when v4 lands (README, whitepaper, `sec-compare.tex`).
+- Size expectation (calibrated at G4.2): ML-DSA-comparable — measured
+  2362/3520/4678 B (+3 B per hint) vs ML-DSA-44/65/87's 2420/3309/4627
+  B; the "smaller than ML-DSA" README claim stays revised for v4
+  (README, whitepaper, `sec-compare.tex`).
 - Checkpoint: `docs/17-sig-v4-design.md` (bounds, ring, encodings,
   masking schedule) reviewed by the user **before** any C port.
 - Affected-artifacts checklist: `docs/audit/P0-signature-forgery.md`

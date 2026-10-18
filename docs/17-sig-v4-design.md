@@ -1,10 +1,11 @@
-# Signature v4 design (large-q redesign) — CHECKPOINT DRAFT
+# Signature v4 design (large-q redesign) — APPROVED (G4.1, 2026-10-18)
 
-> **Status: DRAFT, awaiting reviewer sign-off. No C port starts before this
-> document is reviewed** (roadmap Track 1 checkpoint). Feedback goes
-> wherever you keep review notes; open decision points are collected in
-> §11. Nothing here changes the KEM: `rmdq_kem_*`, its KATs, and its
-> analysis are untouched by this track.
+> **Status: APPROVED.** Reviewer sign-off 2026-10-18 on all five §11
+> decision points: q = 8380417; γ₁ = 2^17; dual opening kept; w1 width
+> calibrated at implementation; new `rmdq_sig4_*` API namespace. The
+> implementation gates (G4.2 onward) are open. Nothing here changes the
+> KEM: `rmdq_kem_*`, its KATs, and its analysis are untouched by this
+> track.
 
 ## 1. Why v4, in one paragraph
 
@@ -104,43 +105,51 @@ Verification (constant-time): range-check `z_lat`, `z_mq` **first**
 rederive `c' = H(mu, w1', H_full(py'))` and compare with `c̃`. No
 rounding games, no aborts at verification.
 
-## 6. Encodings and the γ₂ split
+## 6. Encodings and the γ₂ split — CALIBRATED (G4.2, 2026-10-18)
 
 At `q = 8380417` the ML-DSA split applies directly: `q−1 = 88·γ₂` with
-`γ₂ = (q−1)/88 = 95232`; `r₀ = r mod± γ₂` bounds the hint-generation
-window, and `w1 = high(w)` keeps 2 bits per coefficient (the candidate
-width; 2 vs 3 bits is a §11 calibration item trading ≈ 0.1–0.2 B per
-coefficient against hint rate, with no security impact). Target packing:
+`γ₂ = (q−1)/88 = 95232`; `w1 = hi(w) ∈ [0,44]` is 6 bits internally but
+is **not transmitted**: the verifier recomputes `w1'` from `A·z_lat −
+c·b` plus the hints and hashes that (this closes the §11-4 calibration
+item — the pre-implementation 2/3-bit row was a guess that the γ₂ split
+retired). Hints stay v3-style **signed steps** (±1, canonical increasing
+positions, v3 recovery rule `w1 = (hi(w') + sgn) mod 45`); the measured
+hint rate at v4 weights is ≈ 0.1 entries/signature (E[|ce|] ≈ 11, not
+the worst-case bound), so hints cost ≈ 3 B each when present.
+**`h = L_P(s,y)` is transmitted** (t scalars, the verifier needs it for
+the exact `py'` recomputation); it is 24/30/36 B, not the "signed steps"
+row the draft misplaced there. Wire (frozen in `ref/rmdq_sig4.py`,
+cross-check field `sig_wire_hex` in the KATs):
 
 | field | encoding | k=2 | k=3 | k=4 |
 |---|---|---|---|---|
-| `c̃` | 32-byte seed | 32 | 32 | 32 |
-| `c_scalar` | 1 byte | 1 | 1 | 1 |
-| `w1` | 2 bits/coeff (candidate) | 128 | 192 | 256 |
-| `z_lat` | 18 bits/coeff (γ₁ = 2^17) | 1152 | 1728 | 2304 |
-| `z_mq` | 18 bits/coeff | 1152 | 1728 | 2304 |
-| `h` | signed steps (variant) | ~10–30 | ~10–30 | ~10–30 |
-| **total (est.)** | | **≈ 2.5 KB** | **≈ 3.7 KB** | **≈ 4.9 KB** |
+| `c̃` | 32-byte challenge seed | 32 | 32 | 32 |
+| `h` | t × 3 B (full width) | 24 | 30 | 36 |
+| `z_lat` | 18 bits/coeff +γ₁ | 1152 | 1728 | 2304 |
+| `z_mq` | 18 bits/coeff +γ₁ | 1152 | 1728 | 2304 |
+| hints | u16 count, u16 positions, sign bits | 2+3·n_h | 2+3·n_h | 2+3·n_h |
+| **total** | | **2362+n_h·3** | **3520+n_h·3** | **4678+n_h·3** |
 
-Against ML-DSA-44/65/87 (2420/3309/4627 B) this is ≈ 1.02×/1.12×/1.06× —
-near-parity, not the 1.5–2× the roadmap first assumed (that estimate
-predates working through the packing: the dual opening costs exactly one
-extra `z`, +18 bits/coeff). The README claim "smaller than ML-DSA" is
-**not** resurrected for v4; the replacement language is
-"ML-DSA-comparable sizes with the dual-opening transcript". Final numbers
-are measured from the shipped serializer before any claim is written.
-Public keys in the sig module grow because q does: `pk ≈ seed_A ∥ seed_P
-∥ pack23(b)` ≈ 1.6/2.4/3.2 KB at k=2/3/4 (KEM pk untouched at
-800/1184/1568 B).
+Against ML-DSA-44/65/87 (2420/3309/4627 B) this is ≈ 0.98×/1.06×/1.01× —
+ML-DSA-comparable sizes with the dual-opening transcript, as §6 claimed
+(the dual opening costs one extra `z`, +18 bits/coeff; `c_scalar` is
+derived from `c̃` and also not transmitted). Final numbers are measured
+from the shipped serializer. Public keys in the sig module grow because
+q does: `pk ≈ seed_A ∥ seed_P ∥ pack23(b)` ≈ 1.6/2.4/3.2 KB at k=2/3/4
+(KEM pk untouched at 800/1184/1568 B).
 
 ## 7. Arithmetic and implementation plan
 
-1. `ref/ntt_mont_tables.py` extension: 32-bit Montgomery context
-   (`R = 2^32`, `qinv = q^{-1} mod 2^32`), primitive 512th root, forward
-   and inverse ζ-power tables; generator self-checks (redc emulation
-   over all pairs, table spot-checks) as with the KEM tables.
-2. Python reference implementation first (`ref/rmdq_sig4.py`, pure
-   stdlib, byte-exact serializer), with the v4 KATs generated from it.
+1. `ref/ntt32_tables_gen.py` (G4.2, done): 32-bit Montgomery context
+   (`R = 2^32`, `QINV32 = q^{-1} mod 2^32`), ψ = 1753 (verified primitive
+   512th root), `ZETAS`/`IZETAS` (brv-indexed powers), REDC32 emulated
+   over 351k pairs, NTT ≡ schoolbook negacyclic on 20 random trials;
+   emits `c/ntt32_tables.h`. KEM tables untouched.
+2. Python reference (G4.2, done): `ref/rmdq_sig4.py` (pure stdlib,
+   byte-exact serializer + wire decoder), KATs generated by
+   `ref/kat_sig4_gen.py` → `tests/kat_sig4_{512,768,1024}.json`
+   (deterministic; includes two hint-bearing vectors per set and the
+   `sig_wire_hex` byte contract).
 3. C port: new `c/sig4.c` / `c/sig4.h` + `rmdq_sig4_*` API symbols
    (v3 entry points stay only as the documented-broken regression
    corpus; the forgery detector `tests/test_forge_rejected.py` must
@@ -187,8 +196,8 @@ Public keys in the sig module grow because q does: `pk ≈ seed_A ∥ seed_P
 
 | gate | deliverable | blocked by |
 |---|---|---|
-| G4.1 | this document reviewed | reviewer (you) |
-| G4.2 | tables + Python reference + v4 KATs, byte-exact | G4.1 |
+| G4.1 | this document reviewed | reviewer (you) — DONE 2026-10-18 |
+| G4.2 | tables + Python reference + v4 KATs, byte-exact | G4.1 — DONE 2026-10-18 |
 | G4.3 | C port, KATs byte-exact, forgery regression passes | G4.2 |
 | G4.4 | verification CT audit + M4 size report | G4.3 |
 | G4.5 | proof-sketch re-derivation for v4 (incl. P1 statement) | G4.3 |
@@ -204,9 +213,8 @@ Public keys in the sig module grow because q does: `pk ≈ seed_A ∥ seed_P
 3. **Keep the dual opening** (recommended — it is the project's
    signature identity) vs single lattice response with the MQ check
    dropped (retracting the joint-signature story to KEM-only).
-4. **`w1` width**: 2 vs 3 bits/coefficient — finalize after calibrating
-   the hint rate at the real γ₂ (implementation measure, no security
-   impact).
+4. **`w1` width**: RESOLVED at G4.2 — internal 6-bit `hi(w)` (γ₂ split),
+   never transmitted; see §6.
 5. **API naming**: new `rmdq_sig4_*` symbols with v3 kept as regression
    (recommended) vs in-place replacement.
 
