@@ -1,0 +1,10 @@
+[a] shared-mask channel: z_mq - z_lat = (c_scalar - c)*s
+   relation holds; full s recovered from signature #1 (1.7s)
+[b] h-linearity channel: h = B(s, z_mq)
+   identity h == B(s, z_mq) exact on one signature: True
+   after  40 signatures: rank 157 of 512 unknowns (1.8s)
+   after  80 signatures: rank 157 of 512 unknowns (3.6s)
+   after 120 signatures: rank 157 of 512 unknowns (5.2s)
+   after 200 signatures: rank 157 of 512 unknowns (8.7s)
+   rank saturates at the 157 coordinates touched by P (linear leak of those secret positions)
+VERDICT: v4 key recovery CONFIRMED (channel a complete, channel b partial)
