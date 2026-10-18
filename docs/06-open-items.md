@@ -185,7 +185,10 @@
      (0.44-0.67x). [Re-pinned 2026-10-18, same protocol, after the K12.1
      decaps fix: k=2 12/8/10, k=3 19/13/17, k=4 27/19/22 us vs OpenSSL
      0.43-0.68x, 9 of 9; harness now committed, evidence
-     docs/audit/evidence/k12-e2e-repin.log.]
+     docs/audit/evidence/k12-e2e-repin.log.] [K15 re-pin, same protocol,
+     after the Track 5 levers: k=2 10.3/8.0/10.2, k=3 17.3/13.1/16.3,
+     k=4 25.5/19.1/22.7 us vs OpenSSL 0.43-0.66x, 9 of 9; evidence
+     docs/audit/evidence/k15-e2e-repin.log.]
      K11 cut K10 by keygen -10..-15%, encaps -20..-24%,
      decaps -23..-27% (per-cell minima; 512 keygen/decaps cells were
      bimodal this session). Also fixed (caught by run_all during K11):
