@@ -9,5 +9,5 @@
   Terminating:       2
   Unreachable:       2
   Qed:               7 (3ms-3ms-8ms)
-  Alt-Ergo 2.4.3:    8 (6ms-50ms-242ms)
-  Z3 5.1.0:          4 (8ms-54ms-182ms)
+  Alt-Ergo 2.4.3:    8 (6ms-53ms-272ms)
+  Z3 5.1.0:          4 (10ms-52ms-173ms)

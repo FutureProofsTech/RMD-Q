@@ -36,9 +36,14 @@ static int barrett_u32(unsigned long x) {
 #endif
     unsigned long r = x - t * Q;
     unsigned long m;
-    m = 0UL - (r >= Q ? 1UL : 0UL);
+    /* K15 declass: shift-extracted masks instead of `(r >= Q ? 1 : 0)`,
+     * which GCC lowers to a conditional move (valgrind flags cmovs on
+     * secret-derived r; see make declass-test). r - Q wraps to a huge
+     * value exactly when r < Q, so the top bit gives the mask directly.
+     * Bit-identical to the ternary form (KATs gate). */
+    m = 0UL - (1UL ^ ((r - Q) >> (8 * sizeof(unsigned long) - 1)));
     r -= Q & m;
-    m = 0UL - (r >= Q ? 1UL : 0UL);
+    m = 0UL - (1UL ^ ((r - Q) >> (8 * sizeof(unsigned long) - 1)));
     r -= Q & m;
     return (int)r;
 }

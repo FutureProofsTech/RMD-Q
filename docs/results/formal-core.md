@@ -35,17 +35,28 @@
 
 | Run | Functions | Result |
 |-----|-----------|--------|
-| core | `rmdq_poly_add`, `rmdq_poly_sub`, `rmdq_norm_inf`, `rmdq_weight`, `barrett_u32`, `sub_q_masked`, `add_q_masked` | **120 / 120** |
-| codec | `rmdq_pack`, `rmdq_unpack`, `rmdq_compress`, `rmdq_decompress` | **147 / 147** |
+| core | `rmdq_poly_add`, `rmdq_poly_sub`, `rmdq_norm_inf`, `rmdq_weight`, `barrett_u32`, `sub_q_masked`, `add_q_masked` | **118 / 118** |
+| codec | `rmdq_pack`, `rmdq_unpack`, `rmdq_compress`, `rmdq_decompress` | **209 / 209** |
 | butterfly | `butterfly_hi/lo`, `ibutterfly_sum/dif` (single NTT butterfly, mirror of ntt.c): canonical outputs + exact congruence witnesses | **58 / 58** |
-| ntt | ENTIRE `c/ntt.c`: helpers (`barrett_u32`, masked twins, extracted 4x blocks), `rmdq_ntt_fwd/inv` + CT twins, and the pipeline (`rmdq_poly_mul_ntt`, `rmdq_poly_mul_ntt_ct`, `rmdq_mat_vec_mul_ntt`, `rmdq_mat_vec_mul_ntt_ct`, `rmdq_mat_vec_mul_ahat`, `rmdq_ntt_batch_fwd`): canonicality contracts (in and out) + schedule invariants + workspace `assigns`; production-config scope (toy fallbacks dead under preconditions); see §5 | **1979 / 1979** |
+| ntt | ENTIRE `c/ntt.c`: helpers (`barrett_u32`, masked twins, extracted 4x blocks), `rmdq_ntt_fwd/inv` + CT twins, and the pipeline (`rmdq_poly_mul_ntt`, `rmdq_poly_mul_ntt_ct`, `rmdq_mat_vec_mul_ntt`, `rmdq_mat_vec_mul_ntt_ct`, `rmdq_mat_vec_mul_ahat`, `rmdq_ntt_batch_fwd`): canonicality contracts (in and out) + schedule invariants + workspace `assigns`; production-config scope (toy fallbacks dead under preconditions); see §5 | **1975 / 1975** |
 | basemul | `basemul_pair_scalar` (full spec: canonical + exact product congruences), `basemul_pair_ct` (canonical), `accumulate_step` (canonical + congruence) | **76 / 76** |
 | basemul-chain | `ct_c0`, `ct_c1` (`docs/audit/wp_basemul_chain.c`): canonical p1..p5 as abstract inputs with exact congruences to the products; proves `(p1+p3) % Q == (a0*b0 + a1*b1*z) % Q` and the c1 analogue, clean context | **23 / 23** |
 
-Zero timeouts, zero failures, zero `Unknown` in all five runs (every
+Zero timeouts, zero failures, zero `Unknown` in all six runs (every
 residual the Alt-Ergo-only runs of K3.1 showed -- bitwise/shift in the
 masked helpers, pack/unpack accumulator RTE, compress/decompress lsl
 bounds, the `((x%q)+q)%q` phrasing -- is proved outright by alt-ergo+z3).
+
+K15 re-run (2026-10-19): after the K8 fast paths, the codec dispatcher
+`ensures` goals inlined every helper body and exceeded SMT patience
+(2 timeouts on post-K8 sources -- reproduced identically on unmodified
+HEAD, i.e. stale evidence, not a regression). Fixed by giving each
+scalar codec helper (pack/unpack at 12/10/4/3 bits) a length contract
+plus loop invariants; the dispatcher now closes by arithmetic alone.
+All six logs above were regenerated on the K15 sources (codec 147 -> 209
+goals, all proved; core 120 -> 118 and ntt 1979 -> 1975 goal counts moved
+with the barrett mask rewrite in `make declass-test`, see
+`docs/audit/evidence/k15-declass.log`).
 
 ## 3. CBMC: all-inputs proofs (no boundedness)
 

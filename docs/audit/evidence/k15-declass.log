@@ -1,0 +1,58 @@
+K15 declassification barrier for the KEM API — run log (2026-10-19)
+==================================================================
+
+Purpose: close docs/04 item 4 (mlkem-native-style declassification build).
+Harness: docs/audit/declass_kem.c + c/rmdq_declass.h (RMDQ_VALGRIND builds).
+Method: mark keygen seeds, encaps m and decaps sk as undefined via
+VALGRIND_MAKE_MEM_UNDEFINED; ct marked defined before decaps (public wire
+input); run under memcheck. exit 99 on any secret-dependent branch/cmov.
+Scope: KEM API (sig sign variable-time by design; sig keygen nonce retry
+documented in docs/04). Run: make -C c declass-test (two builds).
+
+First run (AVX2 build) — findings, all in secret-derived control flow:
+  4x  conditional/cmov at rmdq_compress (rmdq.c:717)
+      -> data-dependent pre-scan `break` + branch on polynomial values
+  4x  encaps_uv (rmdq_api.c:216/217) -> `if (t >= Q)` + `bit ? Q/2 : 0`
+      lowered to cmovs
+  1x  rmdq_kem_decaps (rmdq_api.c:353) -> `(d0 < d1) ? 0 : 1` store guard
+  +1  in portable fallback replay coverage (see fixes)
+
+Fixes (all KAT byte-identical; make -C c test exit 0):
+  1. rmdq_compress: branchless full-scan guard `ok &= (v>=0)&(v<q)` with a
+     single documented declassification (RMDQ_VG_DEFINED(&ok)) — predicate
+     is a public invariant of the call graph (all in-tree callers pass
+     canonical coefficients; non-canonical input is misuse-only).
+  2. encaps_uv u/v reduction loops + decaps generic acc loop: arithmetic
+     mask form `d = x - Q; x = d + (Q & (d >> 31))`; message bit add via
+     `(0 - bit) & (Q/2)`.
+  3. decaps mrec extraction: fully branchless centered-bit extraction
+     (gt/mneg/blt via unsigned shift sign extraction; always-store OR).
+  4. barrett_u32 (ntt.c): `(r >= Q ? 1UL : 0UL)` was a cmov; replaced by
+     shift-extracted masks `0UL - (1UL ^ ((r - Q) >> (8*sizeof(ulong)-1)))`.
+     Re-proved in WP (see below).
+
+Final state: make -C c declass-test -> exit 0 for BOTH builds:
+  == declass: AVX2 build ==
+  declass harness done (acc=0)
+  == declass: portable build ==
+  declass harness done (acc=0)
+  Zero valgrind reports (no "Conditional jump or move", no
+  "uninitialised value" errors) in keygen/encaps/decaps.
+
+WP re-proof after the barrett/compress edits (make -C c formal-core,
+regenerated 2026-10-19):
+  core (barrett_u32,sub_q_masked,add_q_masked,rmdq_poly_*,rmdq_norm_inf,
+  rmdq_weight)      118/118 proved
+  codec             209/209 proved  (was 147/147 on K3.3 sources; the
+                    post-K8 dispatcher goals needed per-helper contracts
+                    + invariants on all eight scalar pack/unpack bodies)
+  ntt (entire file) 1975/1975 proved
+  butterfly 58/58, basemul 76/76, basemul-chain 23/23
+  CBMC: 4/4 VERIFICATION SUCCESSFUL (unchanged harnesses)
+  Zero timeouts / Unknown in every WP run.
+
+Wiring: run_all.sh (ct section) runs `make -C c declass-test`;
+.github/workflows/run-all.yml verify job installs valgrind.
+E2E perf note: the branchless rewrites are neutral-to-positive; final
+pooled e2e repin re-measured in docs/audit/evidence/k15-e2e-repin.log
+(appended post-K15b/K15c).

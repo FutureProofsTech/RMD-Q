@@ -36,7 +36,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 from estimate_security import dual_beta
-from hybrid_attack import guess_trials
+from hybrid_attack import guess_trials, shipped_moments
 
 
 def xl_cost(Nv, t, D, f, omega=2.8):
@@ -65,7 +65,7 @@ def xl_min_cost(Nv, t, eta, Dmax=14):
 
 
 def joint(N, q, wt, eta, t, sig_e=1.0, gmax=32):
-    m2 = sum(v * v for v in range(-eta, eta + 1)) / (2 * eta + 1)
+    m1, m2 = shipped_moments(eta)  # exact shipped value law (K15, docs/15)
     results = {}
     # Path A: pure XL on full system
     cA, cfgA = xl_min_cost(N, t, eta)
@@ -80,7 +80,9 @@ def joint(N, q, wt, eta, t, sig_e=1.0, gmax=32):
             tot = lt + math.log2(cB)
             if tot < best[1]:
                 best = (f"B:guess-then-XL g={g} D={cfgB[0]}", tot)
-        sig_s = math.sqrt(max(wt - g, 0) / max(N - g, 1) * m2)
+        frac = max(wt - g, 0) / max(N - g, 1)
+        var = max(frac * m2 - (frac * m1) ** 2, 0.0)  # centered (mean public)
+        sig_s = math.sqrt(var)
         r = dual_beta(max(N - g, 8), q, sig_s, sig_e, max(N - g, 8))
         if r[0] is not None:
             tot = lt + 0.292 * r[0]

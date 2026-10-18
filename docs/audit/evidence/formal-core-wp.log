@@ -11,13 +11,14 @@
 [rte:annot] annotating function sub_q_masked
 [rte:annot] annotating function add_q_masked
 [wp] Computing [100 goals...]
-[wp] 106 goals scheduled
-[wp] Proved goals:  120 / 120
+[wp] 104 goals scheduled
+[wp] Proved goals:  118 / 118
   Terminating:       7
   Unreachable:       7
-  Qed:              63 (0.50ms-6ms-81ms)
-  Alt-Ergo 2.4.3:   43 (6ms-54ms-709ms)
-[wp] rmdq.c:14: Warning: 
+  Qed:              58 (1ms-6ms-76ms)
+  Alt-Ergo 2.4.3:   45 (7ms-46ms-630ms)
+  Z3 5.1.0:          1 (2.3s)
+[wp] rmdq.c:18: Warning: 
   Memory model hypotheses for function 'rmdq_poly_add':
   /*@
      behavior wp_typed:
@@ -38,7 +39,7 @@
            );
      */
   void rmdq_poly_add(int const *a, int const *b, int *out, int n, int q);
-[wp] rmdq.c:40: Warning: 
+[wp] rmdq.c:46: Warning: 
   Memory model hypotheses for function 'rmdq_poly_sub':
   /*@
      behavior wp_typed:
@@ -59,7 +60,7 @@
            );
      */
   void rmdq_poly_sub(int const *a, int const *b, int *out, int n, int q);
-[wp] rmdq.c:107: Warning: 
+[wp] rmdq.c:113: Warning: 
   Memory model hypotheses for function 'rmdq_norm_inf':
   /*@
      behavior wp_typed:
@@ -70,7 +71,7 @@
            );
      */
   int rmdq_norm_inf(int const *a, int n, int q);
-[wp] rmdq.c:129: Warning: 
+[wp] rmdq.c:135: Warning: 
   Memory model hypotheses for function 'rmdq_weight':
   /*@
      behavior wp_typed:

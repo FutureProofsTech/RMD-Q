@@ -1,0 +1,46 @@
+== K15b: remove variable-latency integer division on secret bytes from
+== rmdq_sample_sparse_ct (and the toy rmdq_poly_add). Host: i5-14400F,
+== loadavg ~1.5-2 during the session; taskset -c 2 for absolute runs.
+
+# Finding (audit, 2026-10-19): the production sampler ran two idiv per
+# coefficient: `v %= q` (a proven no-op for every deployed q > eta, but
+# still a data-dependent-latency instruction compilers cannot remove
+# because q is a runtime parameter) and `(byte % (2*eta+1))`. KAT-safe
+# fix, byte-identical outputs:
+#   - value modulo -> rmdq_val_mod(): public-D multiply-shift, exact for
+#     all b < 256 (D=3: m=171 s=9; D=5: m=205 s=10; D=7: m=293 s=11;
+#     validity b*e < 2^s with e = m*D - 2^s in {1,1,3}); default keeps
+#     `b % d` for other eta (public-parameter branch).
+#   - reduction -> `if (q <= eta) v %= q;` then `if (v < 0) v += q;`
+#     (for q > eta, |v| <= eta < q, so `v %= q` is the identity; the
+#     guard keeps exact semantics for the q <= eta corner, which no
+#     deployed caller uses).
+#   - rmdq_poly_add (toy/fo only): one branchless conditional subtract
+#     within its documented domain 0 <= a,b < q (ACSL contract).
+
+# Differential vs the pre-change implementation (copied from HEAD):
+#   200000 random streams, n in {1,4,9,100,256}, eta 1..4, w random,
+#   q in {3329,17,1,2,3,5} incl. forced q=2 (q <= eta corner), plus
+#   all-00/all-FF streams at q=3329 and corners q<=eta, plus an
+#   exhaustive per-byte sweep: every value byte 0..255 x eta 1..4
+#   (D = 3,5,7 magics and D=9 fallback) at n=256.
+# Result: sparse sampler differential: 200000+ cases OK
+
+# In-process interleaved A/B (definitive perf read; same stream per
+# trial, rdtscp, per-trial alternation):
+# A/B 4000 trials (n=256 q=3329 eta=2 w=64), trimmed 400..3600:
+#   base(idiv): median=5281 trimmed_mean=5281 min=5231
+#   new(mul-sh): median=4942 trimmed_mean=5001 min=4883
+#   median delta: -6.4%
+# outputs byte-identical on all 4000 trials
+
+# e2e (kemprobe, taskset -c 2, 300 reps, min/med us, 3 interleaved
+# rounds; checksums identical across binaries):
+#   cbd=1 (production): keygen 10.0-10.2 -> 9.8-9.9; decaps 10.2-10.3 -> 10.0-10.2
+#   cbd=0 (sparse s):   keygen 14.6      -> 14.0-14.1; decaps 21.5     -> 20.7-20.9
+
+# Disassembly (objdump, rmdq_sample_sparse_ct): K15a had 2 idiv in the
+# AVX2 group loop + tails; K15b shows 6 idiv sites, every one guarded by
+# a public condition (`cmp q,eta / jl` over, or the value-mod switch's
+# default case for eta outside {1,2,3}); none executes on deployed
+# params. Full CT story: docs/audit/evidence/k15-sampler-ct.log.

@@ -71,5 +71,10 @@ if __name__ == "__main__":
     print("== ours (sparse s per-coeff RMS, CBD e; wt = FROZEN W_total) ==")
     for k, wt in [(2, 256), (3, 480), (4, 640)]:
         N = 256 * k
-        m2 = sum(v * v for v in range(-2, 3)) / 5.0
-        report(f"RMD-Q-{N} k={k} W={wt}", N, 3329, math.sqrt(wt / N * m2), 1.0)
+        # shipped sparse-value law (K15, docs/15): v = (b mod 5) - 2 over
+        # uniform bytes; centered second moment (mean -2/256 is
+        # public-subtractable from (A, b))
+        m1, m2 = -2.0 / 256.0, 514.0 / 256.0
+        frac = wt / N
+        report(f"RMD-Q-{N} k={k} W={wt}", N, 3329,
+               math.sqrt(frac * m2 - (frac * m1) ** 2), 1.0)

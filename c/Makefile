@@ -280,6 +280,18 @@ parity-bench:
 	$(CC) -O3 -mavx2 -I . ../docs/audit/bench_parity.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c blake3.c chacha20.c blake3_avx2.c chacha20_avx2.c -lcrypto -o /tmp/bench_parity
 	/tmp/bench_parity 300
 
+# K15: valgrind declassification suite for the KEM API (mlkem-native
+# style; see docs/audit/declass_kem.c). Secret inputs are marked
+# undefined and any secret-dependent branch/address inside the library
+# fails the run with exit 99. Evidence: docs/audit/evidence/k15-declass.log
+declass-test:
+	$(CC) -std=gnu99 -O2 -g -mavx2 -DRMDQ_VALGRIND -I . ../docs/audit/declass_kem.c rmdq_api.c rmdq.c ntt.c ntt_avx2.c blake3.c chacha20.c blake3_avx2.c chacha20_avx2.c -o /tmp/declass_kem
+	@echo '== declass: AVX2 build =='
+	valgrind -q --error-exitcode=99 --track-origins=yes /tmp/declass_kem
+	$(CC) -std=gnu99 -O2 -g -DRMDQ_VALGRIND -I . ../docs/audit/declass_kem.c rmdq_api.c rmdq.c ntt.c blake3.c chacha20.c -o /tmp/declass_kem_portable
+	@echo '== declass: portable build =='
+	valgrind -q --error-exitcode=99 --track-origins=yes /tmp/declass_kem_portable
+
 # K3 formal core evidence (manual; not part of the gate). Requires frama-c
 # (WP/EVA), cbmc, alt-ergo and z3; see docs/results/formal-core.md for the
 # environment note (alt-ergo 2.4.3-free needs /usr/local/bin on PATH).

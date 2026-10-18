@@ -1,5 +1,6 @@
 /* Portable C90 implementation. No malloc, no float. */
 #include "rmdq.h"
+#include "rmdq_declass.h"
 #ifdef __AVX2__
 #include <immintrin.h>
 #endif
@@ -23,9 +24,11 @@ void rmdq_poly_add(const int *a, const int *b, int *out, int n, int q) {
         loop variant n - i;
     */
     for (i = 0; i < n; i++) {
+        /* contract domain: 0 <= a,b < q, so v in [0, 2q): one branchless
+         * conditional subtract, no integer division. */
         int v = a[i] + b[i];
-        v %= q;
-        if (v < 0) v += q;
+        v -= q;
+        v += (int)((unsigned)v >> 31) * q;
         out[i] = v;
     }
 }
@@ -322,8 +325,25 @@ void rmdq_cbd(const unsigned char *buf, int n, int eta, int q, int *out) {    /*
  * (grouping whole coeffs into fixed words), byte-identical by construction
  * and by the differential test in codec_diff. Whole-group dispatch only
  * (n a multiple of the group size), generic path otherwise. */
+/* K15: helper contracts make rmdq_pack/unpack WP-provable again after the
+ * K8 fast paths (the inlined dispatch goal exceeded SMT patience). Each
+ * helper proves its own length contract; the dispatcher then closes by
+ * arithmetic only. */
+/*@ requires n >= 0 && n % 2 == 0;
+    requires \valid_read(c + (0..n-1));
+    requires \valid(out + (0..(3*n)/2 - 1));
+    requires \forall integer k; 0 <= k < n ==> 0 <= c[k] < 4096;
+    assigns out[0..(3*n)/2 - 1];
+    ensures \result == (3*n)/2;
+*/
 static int pack12_fast(const int *c, int n, unsigned char *out) {
     int i, oi = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 2 == 0;
+        loop invariant oi == (3 * i) / 2;
+        loop assigns i, oi, out[0..(3*n)/2 - 1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 2) {
         unsigned int t = ((unsigned int)c[i] & 0xFFFu) |
                          (((unsigned int)c[i + 1] & 0xFFFu) << 12);
@@ -333,8 +353,20 @@ static int pack12_fast(const int *c, int n, unsigned char *out) {
     }
     return oi;
 }
+/*@ requires n >= 0 && n % 2 == 0;
+    requires \valid_read(in + (0..(3*n)/2 - 1));
+    requires \valid(coeffs + (0..n-1));
+    assigns coeffs[0..n-1];
+    ensures \result == (3*n)/2;
+*/
 static int unpack12_fast(const unsigned char *in, int n, int *coeffs) {
     int i, ii = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 2 == 0;
+        loop invariant ii == (3 * i) / 2;
+        loop assigns i, ii, coeffs[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 2) {
         unsigned int t = (unsigned int)in[ii] |
                          ((unsigned int)in[ii + 1] << 8) |
@@ -345,8 +377,21 @@ static int unpack12_fast(const unsigned char *in, int n, int *coeffs) {
     }
     return ii;
 }
+/*@ requires n >= 0 && n % 4 == 0;
+    requires \valid_read(c + (0..n-1));
+    requires \valid(out + (0..(5*n)/4 - 1));
+    requires \forall integer k; 0 <= k < n ==> 0 <= c[k] < 1024;
+    assigns out[0..(5*n)/4 - 1];
+    ensures \result == (5*n)/4;
+*/
 static int pack10_fast(const int *c, int n, unsigned char *out) {
     int i, oi = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 4 == 0;
+        loop invariant oi == (5 * i) / 4;
+        loop assigns i, oi, out[0..(5*n)/4 - 1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 4) {
         unsigned long w = ((unsigned long)c[i] & 0x3FFuL) |
                           (((unsigned long)c[i + 1] & 0x3FFuL) << 10) |
@@ -360,8 +405,20 @@ static int pack10_fast(const int *c, int n, unsigned char *out) {
     }
     return oi;
 }
+/*@ requires n >= 0 && n % 4 == 0;
+    requires \valid_read(in + (0..(5*n)/4 - 1));
+    requires \valid(coeffs + (0..n-1));
+    assigns coeffs[0..n-1];
+    ensures \result == (5*n)/4;
+*/
 static int unpack10_fast(const unsigned char *in, int n, int *coeffs) {
     int i, ii = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 4 == 0;
+        loop invariant ii == (5 * i) / 4;
+        loop assigns i, ii, coeffs[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 4) {
         unsigned long w = (unsigned long)in[ii] |
                           ((unsigned long)in[ii + 1] << 8) |
@@ -376,16 +433,41 @@ static int unpack10_fast(const unsigned char *in, int n, int *coeffs) {
     }
     return ii;
 }
+/*@ requires n >= 0 && n % 2 == 0;
+    requires \valid_read(c + (0..n-1));
+    requires \valid(out + (0..n/2 - 1));
+    requires \forall integer k; 0 <= k < n ==> 0 <= c[k] < 16;
+    assigns out[0..n/2 - 1];
+    ensures \result == n/2;
+*/
 static int pack4_fast(const int *c, int n, unsigned char *out) {
     int i, oi = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 2 == 0;
+        loop invariant oi == i / 2;
+        loop assigns i, oi, out[0..n/2 - 1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 2) {
         out[oi++] = (unsigned char)(((unsigned int)c[i] & 0xFu) |
                                     (((unsigned int)c[i + 1] & 0xFu) << 4));
     }
     return oi;
 }
+/*@ requires n >= 0 && n % 2 == 0;
+    requires \valid_read(in + (0..n/2 - 1));
+    requires \valid(coeffs + (0..n-1));
+    assigns coeffs[0..n-1];
+    ensures \result == n/2;
+*/
 static int unpack4_fast(const unsigned char *in, int n, int *coeffs) {
     int i, ii = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 2 == 0;
+        loop invariant ii == i / 2;
+        loop assigns i, ii, coeffs[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 2) {
         unsigned int t = in[ii++];
         coeffs[i] = (int)(t & 0xFu);
@@ -393,8 +475,21 @@ static int unpack4_fast(const unsigned char *in, int n, int *coeffs) {
     }
     return ii;
 }
+/*@ requires n >= 0 && n % 8 == 0;
+    requires \valid_read(c + (0..n-1));
+    requires \valid(out + (0..(3*n)/8 - 1));
+    requires \forall integer k; 0 <= k < n ==> 0 <= c[k] < 8;
+    assigns out[0..(3*n)/8 - 1];
+    ensures \result == (3*n)/8;
+*/
 static int pack3_fast(const int *c, int n, unsigned char *out) {
     int i, oi = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 8 == 0;
+        loop invariant oi == (3 * i) / 8;
+        loop assigns i, oi, out[0..(3*n)/8 - 1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 8) {
         unsigned long t =
             ((unsigned long)c[i] & 7u) |
@@ -411,8 +506,20 @@ static int pack3_fast(const int *c, int n, unsigned char *out) {
     }
     return oi;
 }
+/*@ requires n >= 0 && n % 8 == 0;
+    requires \valid_read(in + (0..(3*n)/8 - 1));
+    requires \valid(coeffs + (0..n-1));
+    assigns coeffs[0..n-1];
+    ensures \result == (3*n)/8;
+*/
 static int unpack3_fast(const unsigned char *in, int n, int *coeffs) {
     int i, ii = 0;
+    /*@ loop invariant 0 <= i <= n;
+        loop invariant i % 8 == 0;
+        loop invariant ii == (3 * i) / 8;
+        loop assigns i, ii, coeffs[0..n-1];
+        loop variant n - i;
+    */
     for (i = 0; i < n; i += 8) {
         unsigned long t = (unsigned long)in[ii] |
                           ((unsigned long)in[ii + 1] << 8) |
@@ -550,6 +657,25 @@ void rmdq_sample_sparse_rb(const unsigned char *rb, int rblen,
 #endif
 }
 
+/* value byte b -> v = (b mod (2*eta+1)) - eta, without integer division
+ * on secret bytes: for the shipped eta in {1,2,3} the modulo is done with
+ * a public-divisor multiply-shift (exact for all b < 256: magic m, shift
+ * s with b*e < 2^s, e = m*D - 2^s; D=3: 171/9 e=1; D=5: 205/10 e=1;
+ * D=7: 293/11 e=3). The switch is on the public parameter D only; the
+ * fallback keeps exact semantics for any other eta. KAT byte-identical:
+ * the old expression was `(int)(rb[...] % (2*eta+1))`. */
+static int rmdq_val_mod(unsigned int b, int eta) {
+    unsigned int d = (unsigned int)(2 * eta + 1), r;
+    switch (d) {
+    case 1:  r = 0; break;
+    case 3:  r = b - 3u * ((b * 171u) >> 9); break;
+    case 5:  r = b - 5u * ((b * 205u) >> 10); break;
+    case 7:  r = b - 7u * ((b * 293u) >> 11); break;
+    default: r = b % d; break;
+    }
+    return (int)r - eta;
+}
+
 void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
                            int w, int *out) {
 /* Fixed-schedule sparse sampler (production path, K2.3 replacement for the
@@ -560,13 +686,21 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
  * pattern, no branches on the stream, no secret-indexed stores, and no
  * rejection loop (fixed 3n-byte consumption, always terminates).
  * Distribution: i.i.d. keys -> uniform random order (exchangeability) ->
- * uniform w-subset; values i.i.d. in [-eta,eta] (zeros outside kept).
+ * uniform w-subset; values v = (b mod (2*eta+1)) - eta with b i.i.d.
+ * bytes (b < 256; for eta=2 the law is exactly 52/256 on -2 and 51/256
+ * elsewhere -- E v = -2/256 is public and subtractable, E v^2 = 514/256;
+ * mean-shift/second-moment accounting is pinned in tests/test_estimator_pins).
  * Bit-identical to Python sample_sparse_poly_ct.
  * K15: ck[] is kept XOR-biased (^2^31) so the rank test is one signed
  * cmpgt + sub per 8 lanes, and the AVX2 path sweeps ck[] once per FOUR
  * positions with four accumulators (shared loads; the bias cancels in
  * the scalar subtraction borrow count, so the schedule and the result
- * are unchanged -- still sequential reads, no secret-indexed memory). */
+ * are unchanged -- still sequential reads, no secret-indexed memory).
+ * K15b: no integer division on secret bytes anywhere in the function --
+ * the value modulo uses `rmdq_val_mod` (public-divisor multiply-shift)
+ * and the reduction `v %= q` is skipped whenever q > eta (all deployed
+ * sets: q in {3329, 8380417}, |v| <= eta), where it is a proven no-op;
+ * it is kept only for the q <= eta corner.  Byte-identical output. */
     unsigned int ck[256];
     int n2 = 1, p, i;
     while (n2 < n) n2 *= 2;
@@ -602,9 +736,9 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
                 else if (k == 2) _mm256_storeu_si256((__m256i *)(void *)t, a2);
                 else _mm256_storeu_si256((__m256i *)(void *)t, a3);
                 for (i = 0; i < 8; i++) cnt += t[i];
-                v = (int)(rb[pp + k] % (2 * eta + 1)) - eta;
+                v = rmdq_val_mod(rb[pp + k], eta);
                 v &= -(int)((unsigned)(cnt - w) >> 31);
-                v %= q;
+                if (q <= eta) v %= q;
                 if (v < 0) v += q;
                 out[pp + k] = v;
             }
@@ -616,9 +750,9 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
                 unsigned int d = ck[i] - cp;
                 cnt += (int)(d >> 31);
             }
-            v = (int)(rb[pp] % (2 * eta + 1)) - eta;
+            v = rmdq_val_mod(rb[pp], eta);
             v &= -(int)((unsigned)(cnt - w) >> 31);
-            v %= q;
+            if (q <= eta) v %= q;
             if (v < 0) v += q;
             out[pp] = v;
         }
@@ -632,9 +766,9 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
                 unsigned int d = ck[i] - cp;
                 cnt += (int)(d >> 31);
             }
-            v = (int)(rb[p] % (2 * eta + 1)) - eta;
+            v = rmdq_val_mod(rb[p], eta);
             v &= -(int)((unsigned)(cnt - w) >> 31);
-            v %= q;
+            if (q <= eta) v %= q;
             if (v < 0) v += q;
             out[p] = v;
         }
@@ -685,7 +819,14 @@ void rmdq_compress(const int *poly, int n, int d, int q, int *out) {
     if (q == RMDQ_Q3329 && d >= 1 && d <= 12 && n >= 8) {
         int ok = 1;
         for (i = 0; i < n; i++)
-            if (poly[i] < 0 || poly[i] >= q) { ok = 0; break; }
+            ok &= (poly[i] >= 0) & (poly[i] < q);
+        /* K15 declass (docs/04 item 4): branchless full scan; `ok` is the
+         * canonical-range guard. Every in-tree caller passes canonical
+         * coefficients by construction (decoded wire / freshly reduced),
+         * so the branch outcome is a public invariant of the call graph,
+         * not secret-dependent control flow. Validated under valgrind
+         * (make declass-test); compile-out in normal builds. */
+        RMDQ_VG_DEFINED(&ok, sizeof ok);
         if (ok) {
             for (i = 0; i + 8 <= n; i += 8)
                 _mm256_storeu_si256((__m256i *)(out + i), rmdq_compress8(

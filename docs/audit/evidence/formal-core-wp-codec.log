@@ -8,14 +8,15 @@
 [rte:annot] annotating function rmdq_compress
 [rte:annot] annotating function rmdq_decompress
 [wp] Computing [100 goals...]
-[wp] 139 goals scheduled
-[wp] Proved goals:  147 / 147
-  Terminating:       4
-  Unreachable:       4
-  Qed:              75 (4ms-8ms-44ms)
-  Alt-Ergo 2.4.3:   45 (12ms-41ms-187ms)
-  Z3 5.1.0:         19 (18ms-756ms-10.8s)
-[wp] rmdq.c:277: Warning: 
+[wp] Computing [200 goals...]
+[wp] 205 goals scheduled
+[wp] Proved goals:  209 / 209
+  Terminating:       2
+  Unreachable:       2
+  Qed:             125 (6ms-30ms-911ms)
+  Alt-Ergo 2.4.3:   60 (12ms-74ms-1.1s)
+  Z3 5.1.0:         20 (13ms-725ms-10.8s)
+[wp] rmdq.c:547: Warning: 
   Memory model hypotheses for function 'rmdq_pack':
   /*@
      behavior wp_typed:
@@ -36,7 +37,7 @@
            );
      */
   int rmdq_pack(int const *coeffs, int n, int bits, unsigned char *out);
-[wp] rmdq.c:311: Warning: 
+[wp] rmdq.c:585: Warning: 
   Memory model hypotheses for function 'rmdq_unpack':
   /*@
      behavior wp_typed:
@@ -57,7 +58,7 @@
            );
      */
   int rmdq_unpack(unsigned char const *in, int n, int bits, int *coeffs);
-[wp] rmdq.c:426: Warning: 
+[wp] rmdq.c:816: Warning: 
   Memory model hypotheses for function 'rmdq_compress':
   /*@
      behavior wp_typed:
@@ -78,7 +79,7 @@
            );
      */
   void rmdq_compress(int const *poly, int n, int d, int q, int *out);
-[wp] rmdq.c:450: Warning: 
+[wp] rmdq.c:864: Warning: 
   Memory model hypotheses for function 'rmdq_decompress':
   /*@
      behavior wp_typed:
@@ -99,3 +100,171 @@
            );
      */
   void rmdq_decompress(int const *comp, int n, int d, int q, int *out);
+[wp] rmdq.c:339: Warning: 
+  Memory model hypotheses for function 'pack12_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           c + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. (3 * n) / 2 - 1), &(RMDQ_FWT[0]) + (..),
+           &(RMDQ_ZP[0]) + (..), &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int pack12_fast(int const *c, int n, unsigned char *out);
+[wp] rmdq.c:362: Warning: 
+  Memory model hypotheses for function 'unpack12_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           coeffs + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           coeffs + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           in + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int unpack12_fast(unsigned char const *in, int n, int *coeffs);
+[wp] rmdq.c:387: Warning: 
+  Memory model hypotheses for function 'pack10_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           c + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. (5 * n) / 4 - 1), &(RMDQ_FWT[0]) + (..),
+           &(RMDQ_ZP[0]) + (..), &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int pack10_fast(int const *c, int n, unsigned char *out);
+[wp] rmdq.c:414: Warning: 
+  Memory model hypotheses for function 'unpack10_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           coeffs + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           coeffs + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           in + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int unpack10_fast(unsigned char const *in, int n, int *coeffs);
+[wp] rmdq.c:443: Warning: 
+  Memory model hypotheses for function 'pack4_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           c + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. n / 2 - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int pack4_fast(int const *c, int n, unsigned char *out);
+[wp] rmdq.c:463: Warning: 
+  Memory model hypotheses for function 'unpack4_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           coeffs + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           coeffs + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           in + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int unpack4_fast(unsigned char const *in, int n, int *coeffs);
+[wp] rmdq.c:485: Warning: 
+  Memory model hypotheses for function 'pack3_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           c + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           out + (0 .. (3 * n) / 8 - 1), &(RMDQ_FWT[0]) + (..),
+           &(RMDQ_ZP[0]) + (..), &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int pack3_fast(int const *c, int n, unsigned char *out);
+[wp] rmdq.c:515: Warning: 
+  Memory model hypotheses for function 'unpack3_fast':
+  /*@
+     behavior wp_typed:
+       requires
+         \separated(
+           coeffs + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           coeffs + (0 .. n - 1), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+       requires
+         \separated(
+           in + (..), &(RMDQ_FWT[0]) + (..), &(RMDQ_ZP[0]) + (..),
+           &(RMDQ_ZINVW[0]) + (..)
+           );
+     */
+  static int unpack3_fast(unsigned char const *in, int n, int *coeffs);

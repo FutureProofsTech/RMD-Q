@@ -1,25 +1,25 @@
 [kernel] Parsing /home/workstation/Documents/try/docs/audit/wp_basemul.c (with preprocessing)
 [kernel] Parsing ntt.c (with preprocessing)
-[kernel] ntt.c:51: Warning: 
-  dropping duplicate def'n of func rmdq_ntt_fwd at ntt.c:51-93 in favor of that at ntt.c:51-93
-[kernel] ntt.c:100: Warning: 
-  dropping duplicate def'n of func rmdq_ntt_inv at ntt.c:100-219 in favor of that at ntt.c:100-219
-[kernel] ntt.c:231: Warning: 
-  dropping duplicate def'n of func rmdq_poly_mul_ntt at ntt.c:231-286 in favor of that at ntt.c:231-286
-[kernel] ntt.c:350: Warning: 
-  dropping duplicate def'n of func rmdq_ntt_fwd_ct at ntt.c:350-399 in favor of that at ntt.c:350-399
-[kernel] ntt.c:447: Warning: 
-  dropping duplicate def'n of func rmdq_ntt_inv_ct at ntt.c:447-569 in favor of that at ntt.c:447-569
-[kernel] ntt.c:584: Warning: 
-  dropping duplicate def'n of func rmdq_poly_mul_ntt_ct at ntt.c:584-627 in favor of that at ntt.c:584-627
-[kernel] ntt.c:645: Warning: 
-  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt_ct at ntt.c:645-797 in favor of that at ntt.c:645-797
-[kernel] ntt.c:813: Warning: 
-  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt at ntt.c:813-950 in favor of that at ntt.c:813-950
-[kernel] ntt.c:958: Warning: 
-  dropping duplicate def'n of func rmdq_ntt_batch_fwd at ntt.c:958-967 in favor of that at ntt.c:958-967
-[kernel] ntt.c:984: Warning: 
-  dropping duplicate def'n of func rmdq_mat_vec_mul_ahat at ntt.c:984-1082 in favor of that at ntt.c:984-1082
+[kernel] ntt.c:64: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_fwd at ntt.c:64-106 in favor of that at ntt.c:64-106
+[kernel] ntt.c:113: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_inv at ntt.c:113-232 in favor of that at ntt.c:113-232
+[kernel] ntt.c:244: Warning: 
+  dropping duplicate def'n of func rmdq_poly_mul_ntt at ntt.c:244-299 in favor of that at ntt.c:244-299
+[kernel] ntt.c:363: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_fwd_ct at ntt.c:363-412 in favor of that at ntt.c:363-412
+[kernel] ntt.c:460: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_inv_ct at ntt.c:460-582 in favor of that at ntt.c:460-582
+[kernel] ntt.c:597: Warning: 
+  dropping duplicate def'n of func rmdq_poly_mul_ntt_ct at ntt.c:597-640 in favor of that at ntt.c:597-640
+[kernel] ntt.c:658: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt_ct at ntt.c:658-810 in favor of that at ntt.c:658-810
+[kernel] ntt.c:826: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ntt at ntt.c:826-963 in favor of that at ntt.c:826-963
+[kernel] ntt.c:971: Warning: 
+  dropping duplicate def'n of func rmdq_ntt_batch_fwd at ntt.c:971-980 in favor of that at ntt.c:971-980
+[kernel] ntt.c:997: Warning: 
+  dropping duplicate def'n of func rmdq_mat_vec_mul_ahat at ntt.c:997-1095 in favor of that at ntt.c:997-1095
 [wp] Running WP plugin...
 [wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
 [wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
@@ -30,9 +30,9 @@
 [wp] Proved goals:   76 / 76
   Terminating:       1
   Unreachable:       1
-  Qed:              40 (0.92ms-7ms-72ms)
-  Alt-Ergo 2.4.3:   27 (5ms-22ms-161ms)
-  Z3 5.1.0:          7 (8ms-20ms-49ms)
+  Qed:              40 (0.75ms-7ms-65ms)
+  Alt-Ergo 2.4.3:   27 (6ms-22ms-168ms)
+  Z3 5.1.0:          7 (9ms-21ms-47ms)
 [wp] /home/workstation/Documents/try/docs/audit/wp_basemul.c:51: Warning: 
   Memory model hypotheses for function 'basemul_pair_scalar':
   /*@

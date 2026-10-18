@@ -1,0 +1,41 @@
+== K15b: security-model exactness for the shipped sampler value law ==
+== Host: sympy-free run, python 3.14; outputs captured before/after ==
+
+# Finding: docs/15 said the hardness classes use 'values uniform in {-eta..eta}',
+# but the shipped law is v = (b mod (2*eta+1)) - eta over uniform bytes.
+# Exact moments (eta=2): P(v=-2)=52/256, P(-1)=P(0)=P(1)=P(2)=51/256,
+# E v = -2/256 (public, subtractable), E v^2 = 514/256 = 2.0078125.
+# Fixed-schedule samplers cannot be exactly uniform over an odd alphabet:
+# 2^k mod (2*eta+1) != 0 for eta >= 1, so the modulo law IS the law.
+# Close: model switched to the exact law (centered moments; optimal
+# nonzero value-guess factor 205/52 inside the hybrid Trials).
+
+# diff before/after ref/hybrid_attack.py output:
+27c27
+<     g=  2 logT=   7.4 beta= 670 cl=2^203 qu=2^181
+---
+>     g=  2 logT=   7.3 beta= 670 cl=2^203 qu=2^181
+# (only a g=2 neighborhood logT row moved 7.4 -> 7.3; optima and all
+#  pinned costs unchanged)
+
+# diff before/after ref/joint_hybrid.py output: (none)
+
+# diff before/after ref/estimate_security.py output:
+9,14c9,14
+< RMD-Q-512 k=2 W=256: N=512 q=3329 sig_s=1.000 sig_e=1.000 (m=512)
+<   dual beta~394 (logeps~-31.9) -> 2^115 cl / 2^104 qu / 2^82 par / 2^101 qw(QRAM)
+< RMD-Q-768 k=3 W=480: N=768 q=3329 sig_s=1.118 sig_e=1.000 (m=768)
+<   dual beta~709 (logeps~-31.9) -> 2^207 cl / 2^188 qu / 2^147 par / 2^182 qw(QRAM)
+< RMD-Q-1024 k=4 W=640: N=1024 q=3329 sig_s=1.118 sig_e=1.000 (m=1024)
+<   dual beta~1041 (logeps~-32.0) -> 2^304 cl / 2^276 qu / 2^216 par / 2^268 qw(QRAM)
+---
+> RMD-Q-512 k=2 W=256: N=512 q=3329 sig_s=1.002 sig_e=1.000 (m=512)
+>   dual beta~394 (logeps~-32.0) -> 2^115 cl / 2^104 qu / 2^82 par / 2^101 qw(QRAM)
+> RMD-Q-768 k=3 W=480: N=768 q=3329 sig_s=1.120 sig_e=1.000 (m=768)
+>   dual beta~709 (logeps~-32.0) -> 2^207 cl / 2^188 qu / 2^147 par / 2^182 qw(QRAM)
+> RMD-Q-1024 k=4 W=640: N=1024 q=3329 sig_s=1.120 sig_e=1.000 (m=1024)
+>   dual beta~1042 (logeps~-31.9) -> 2^304 cl / 2^276 qu / 2^216 par / 2^268 qw(QRAM)
+# (sig_s 1.000->1.002 / 1.118->1.120; k=4 beta 1041->1042, cl still 2^304)
+
+# Pins (now gated by run_all.sh -- they were orphaned before this commit):
+ESTIMATOR PINS OK

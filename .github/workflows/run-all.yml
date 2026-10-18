@@ -42,7 +42,7 @@ jobs:
       - name: System toolchain (Cortex-M4 cross-check)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-dev
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-dev valgrind
           arm-none-eabi-gcc --version | head -1
           printf '#include <string.h>\nint main(void) { return 0; }\n' \
             | arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -c -x c - -o /tmp/toolchain-probe.o

@@ -5,6 +5,31 @@ v0.4.0 is the current release.
 
 ## Unreleased
 
+- Security closing (K15b/K15c, byte-exact; all gates green):
+  - Sampler idiv removal: the production sparse sampler's two `idiv` per
+    coefficient (a provable `% q` no-op for deployed q, plus
+    `% (2*eta+1)`, div-by-non-constant) replaced by public-divisor
+    multiply-shift magics (`rmdq_val_mod`, D ∈ {3,5,7}); interleaved A/B
+    −6.4% median cycles/call, KEM keygen −2..−4% e2e; disassembly now
+    shows zero executed idivs on deployed parameters.
+  - Exact shipped-value law: the model used `uniform in {-eta..eta}`,
+    but modulated secret bytes give counts (52,51,51,51,51) at eta=2
+    (E[v] = −2/256, E[v²] = 514/256); `ref/hybrid_attack.py`,
+    `ref/joint_hybrid.py`, `ref/estimate_security.py` now use the exact
+    law (centered variance, 205/52 value-guess factor); pins unchanged
+    (2^115 / 2^207 / 2^304). Impossibility note added to
+    docs/15 (fixed-schedule byte modulation cannot be exactly uniform
+    over an odd alphabet). `tests/test_estimator_pins.py` was orphaned
+    (never run); now wired into run_all.sh with new law pins.
+  - Valgrind declassification barrier (`make declass-test`, closes
+    docs/04 item 4): KEM API clean in AVX2 and portable builds with
+    secret inputs marked undefined — zero secret-dependent
+    branches/cmovs. Required branchless rewrites in `rmdq_compress`
+    (declassified canonicality guard), `encaps_uv`, decaps message
+    extraction, and shift-extracted masks in `barrett_u32`.
+  - WP evidence regenerated on current sources: codec 209/209 (per-helper
+    contracts after K8 fast paths; the committed 147/147 log was stale),
+    core 118/118, ntt 1975/1975, zero timeouts; CBMC 4/4 successful.
 - Performance (Track 5, all byte-exact and same-box measured): BLAKE3
   XOF tail batching (784 B sig4 squeeze 607→471 ns, −22%); ChaCha20
   16-block 2×8 interleaved kernel (217 vs 265 ns/512 B, −18% per byte;

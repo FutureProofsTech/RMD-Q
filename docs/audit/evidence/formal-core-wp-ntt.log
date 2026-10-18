@@ -25,8 +25,8 @@
 [rte:annot] annotating function add_q_masked
 [rte:annot] annotating function ntt_fwd_ct4
 [rte:annot] annotating function ntt_inv_ct4
-[wp] ntt.c:237: Warning: Missing assigns clause (assigns 'everything' instead)
-[wp] ntt.c:235: Warning: Missing assigns clause (assigns 'everything' instead)
+[wp] ntt.c:250: Warning: Missing assigns clause (assigns 'everything' instead)
+[wp] ntt.c:248: Warning: Missing assigns clause (assigns 'everything' instead)
 [wp] Computing [100 goals...]
 [wp] Computing [200 goals...]
 [wp] Computing [300 goals...]
@@ -34,10 +34,10 @@
 [wp] Computing [500 goals...]
 [wp] Computing [600 goals...]
 [wp] Computing [700 goals...]
-[wp] ntt.c:656: Warning: Missing assigns clause (assigns 'everything' instead)
-[wp] ntt.c:652: Warning: Missing assigns clause (assigns 'everything' instead)
-[wp] ntt.c:650: Warning: Missing assigns clause (assigns 'everything' instead)
-[wp] ntt.c:649: Warning: Missing assigns clause (assigns 'everything' instead)
+[wp] ntt.c:669: Warning: Missing assigns clause (assigns 'everything' instead)
+[wp] ntt.c:665: Warning: Missing assigns clause (assigns 'everything' instead)
+[wp] ntt.c:663: Warning: Missing assigns clause (assigns 'everything' instead)
+[wp] ntt.c:662: Warning: Missing assigns clause (assigns 'everything' instead)
 [wp] Computing [800 goals...]
 [wp] Computing [900 goals...]
 [wp] Computing [1000 goals...]
@@ -50,13 +50,13 @@
 [wp] Computing [1700 goals...]
 [wp] Computing [1800 goals...]
 [wp] Computing [1900 goals...]
-[wp] 1973 goals scheduled
-[wp] Proved goals: 1979 / 1979
+[wp] 1969 goals scheduled
+[wp] Proved goals: 1975 / 1975
   Terminating:       3
   Unreachable:       3
-  Qed:            1115 (0.51ms-53ms-767ms)
-  Alt-Ergo 2.4.3:  715 (6ms-221ms-57.2s)
-  Z3 5.1.0:        143 (12ms-285ms-29.9s)
+  Qed:            1111 (0.52ms-52ms-755ms)
+  Alt-Ergo 2.4.3:  714 (7ms-219ms-58.4s)
+  Z3 5.1.0:        144 (11ms-285ms-29.3s)
 [wp] rmdq.h:36: Warning: 
   Memory model hypotheses for function 'rmdq_mat_vec_mul_stream':
   /*@
@@ -95,7 +95,7 @@
            );
      */
   void rmdq_poly_mul_ct(int const *a, int const *b, int *out, int n, int q);
-[wp] ntt.c:231: Warning: 
+[wp] ntt.c:244: Warning: 
   Memory model hypotheses for function 'rmdq_poly_mul_ntt':
   /*@
      behavior wp_typed:
@@ -116,7 +116,7 @@
            );
      */
   void rmdq_poly_mul_ntt(int const *a, int const *b, int *out, int n, int q);
-[wp] ntt.c:51: Warning: 
+[wp] ntt.c:64: Warning: 
   Memory model hypotheses for function 'rmdq_ntt_fwd':
   /*@
      behavior wp_typed:
@@ -132,7 +132,7 @@
            );
      */
   void rmdq_ntt_fwd(int *a);
-[wp] ntt.c:100: Warning: 
+[wp] ntt.c:113: Warning: 
   Memory model hypotheses for function 'rmdq_ntt_inv':
   /*@
      behavior wp_typed:
@@ -148,7 +148,7 @@
            );
      */
   void rmdq_ntt_inv(int *a);
-[wp] ntt.c:350: Warning: 
+[wp] ntt.c:363: Warning: 
   Memory model hypotheses for function 'rmdq_ntt_fwd_ct':
   /*@
      behavior wp_typed:
@@ -164,7 +164,7 @@
            );
      */
   void rmdq_ntt_fwd_ct(int *a);
-[wp] ntt.c:447: Warning: 
+[wp] ntt.c:460: Warning: 
   Memory model hypotheses for function 'rmdq_ntt_inv_ct':
   /*@
      behavior wp_typed:
@@ -180,7 +180,7 @@
            );
      */
   void rmdq_ntt_inv_ct(int *a);
-[wp] ntt.c:584: Warning: 
+[wp] ntt.c:597: Warning: 
   Memory model hypotheses for function 'rmdq_poly_mul_ntt_ct':
   /*@
      behavior wp_typed:
@@ -201,7 +201,7 @@
            );
      */
   void rmdq_poly_mul_ntt_ct(int const *a, int const *b, int *out, int n, int q);
-[wp] ntt.c:645: Warning: 
+[wp] ntt.c:658: Warning: 
   Memory model hypotheses for function 'rmdq_mat_vec_mul_ntt_ct':
   /*@
      behavior wp_typed:
@@ -228,7 +228,7 @@
      */
   void rmdq_mat_vec_mul_ntt_ct(int const *A, int const *s, int *out,
                                rmdq_params const *p);
-[wp] ntt.c:984: Warning: 
+[wp] ntt.c:997: Warning: 
   Memory model hypotheses for function 'rmdq_mat_vec_mul_ahat':
   /*@
      behavior wp_typed:
@@ -255,7 +255,7 @@
      */
   void rmdq_mat_vec_mul_ahat(int const *Ahat, int const *s, int *out,
                              rmdq_params const *p);
-[wp] ntt.c:958: Warning: 
+[wp] ntt.c:971: Warning: 
   Memory model hypotheses for function 'rmdq_ntt_batch_fwd':
   /*@
      behavior wp_typed:
@@ -271,7 +271,7 @@
            );
      */
   void rmdq_ntt_batch_fwd(int *a, int count);
-[wp] ntt.c:813: Warning: 
+[wp] ntt.c:826: Warning: 
   Memory model hypotheses for function 'rmdq_mat_vec_mul_ntt':
   /*@
      behavior wp_typed:
@@ -298,7 +298,7 @@
      */
   void rmdq_mat_vec_mul_ntt(int const *A, int const *s, int *out,
                             rmdq_params const *p);
-[wp] ntt.c:327: Warning: 
+[wp] ntt.c:340: Warning: 
   Memory model hypotheses for function 'ntt_fwd_ct4':
   /*@
      behavior wp_typed:
@@ -349,7 +349,7 @@
            );
      */
   static void ntt_fwd_ct4(int *a, int j, int len, int zeta);
-[wp] ntt.c:412: Warning: 
+[wp] ntt.c:425: Warning: 
   Memory model hypotheses for function 'ntt_inv_ct4':
   /*@
      behavior wp_typed:

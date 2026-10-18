@@ -197,25 +197,26 @@ static void encaps_uv(int k, int cbd, int w, int eta_e,
         for (kk = 0; kk < k; kk++) {
             RMDQ_NTT(b + kk * N, r + kk * N, tmp, N, Q);
             for (i = 0; i < N; i++) {
-                int t = acc[i] + tmp[i];
-                if (t >= Q) t -= Q;
-                acc[i] = t;
+                int dd = acc[i] + tmp[i] - Q;
+                acc[i] = dd + (Q & (dd >> 31));
             }
         }
         for (i = 0; i < N; i++) v[i] = acc[i];
     }
 #endif
     for (i = 0; i < k * N; i++) {
-        int t = u[i] + e1[i];
-        if (t >= Q) t -= Q;
-        u[i] = t;
+        int dd = u[i] + e1[i] - Q;
+        u[i] = dd + (Q & (dd >> 31));
     }
     for (i = 0; i < N; i++) {
         int bit = (m[(i / 8) % 32] >> (i % 8)) & 1;
-        int t = v[i] + e2[i];
-        if (t >= Q) t -= Q;
-        t += bit ? Q / 2 : 0;
-        if (t >= Q) t -= Q;
+        int dd, t;
+        /* K15 declass: no conditional jumps/cmovs on secret data. */
+        dd = v[i] + e2[i] - Q;
+        t = dd + (Q & (dd >> 31));
+        t += (0 - bit) & (Q / 2);
+        dd = t - Q;
+        t = dd + (Q & (dd >> 31));
         v[i] = t;
     }
 }
@@ -336,9 +337,8 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
             for (kk = 0; kk < k; kk++) {
                 RMDQ_NTT(s + kk * N, u + kk * N, tmp, N, Q);
                 for (i = 0; i < N; i++) {
-                    int t = acc[i] + tmp[i];
-                    if (t >= Q) t -= Q;
-                    acc[i] = t;
+                    int dd = acc[i] + tmp[i] - Q;
+                    acc[i] = dd + (Q & (dd >> 31));
                 }
             }
         }
@@ -347,10 +347,15 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
         for (i = 0; i < 32; i++) mrec[i] = 0;
         for (i = 0; i < N; i++) {
             int c = mp[i];
-            int d0 = c <= Q / 2 ? c : Q - c;
+            /* K15 declass: fully branchless centered-bit extraction. */
+            int gt = (int)((unsigned)(Q / 2 - c) >> 31); /* 1 iff c > Q/2 */
+            int d0 = c + gt * (Q - 2 * c);               /* min(c, Q-c) */
             int dd = c - Q / 2;
-            int d1 = dd < 0 ? -dd : dd;
-            if ((d0 < d1) ? 0 : 1) mrec[(i / 8) % 32] |= (unsigned char)(1 << (i % 8));
+            int mneg = (int)((unsigned)dd >> 31);        /* 1 iff dd < 0 */
+            int d1 = (dd ^ (0 - mneg)) + mneg;           /* |dd| */
+            int blt = (int)((unsigned)(d0 - d1) >> 31);  /* 1 iff d0 < d1 */
+            int bit = blt ^ 1;
+            mrec[(i / 8) % 32] |= (unsigned char)(bit << (i % 8));
         }
     }
     /* re-encrypt check on the wire format */

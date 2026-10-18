@@ -67,8 +67,11 @@ than a sorting network): positions are ranked by the total order on
 sum over all `n2` padded positions; keep `rank < w`. Fixed `3n`-byte
 consumption, no rejection loop, no secret-indexed stores. Uniform w-subset
 exactly (exchangeability of i.i.d. keys, index tiebreak); output
-distribution unchanged (security analysis unaffected); non-termination
-corner removed.
+distribution bit-identical to the Python reference; the shipped value law
+`v = (b mod (2 eta + 1)) - eta` -- with its exact moments and the
+unavoidable modulo bias of any fixed-schedule odd-alphabet sampler -- is
+documented in `docs/15-joint-hardness.md` and pinned in
+`tests/test_estimator_pins.py`; non-termination corner removed.
 
 - `c/rmdq.c::rmdq_sample_sparse_ct` + `ref/rmdq_toy.py::sample_sparse_poly_ct`
   are the production pair; all callers switched (rmdq_api.c keygen/encaps/
@@ -86,17 +89,25 @@ corner removed.
   branch or secret-indexed store. K15 re-pin after the 4-way batched rank
   sweep: 28 signed jumps (unrolled remainders included), every one
   loop/remainder control on public `n`/`n2`; the `v<0` canonicalization
-  compiles to `cmovs`; no secret-dependent branch or index -- evidence
-  `docs/audit/evidence/k15-sampler-ct.log`.
+  compiles to `cmovs`; no secret-dependent branch or index. K15b (no
+  division on secret bytes): value modulo is a public-D multiply-shift
+  (`rmdq_val_mod`), the `v %= q` reduction is skipped whenever `q > eta`
+  (all deployed sets -- proven no-op there); the 6 remaining `idiv` sites
+  and 42 jumps sit behind public conditions only (`q <= eta` corner and
+  the D-switch default). Evidence `docs/audit/evidence/k15-sampler-ct.log`.
 - Measured (`c/sample_probe` P3, same host): 20000 random streams, cycles
   mean=6616 min=6469, 19605/20000 within 10% of min (tail = preemption),
   vs the legacy sampler's ~1.9x class spread and ~13 cycles/byte trend.
-  K15 re-pin: mean=4925 min=4668 (1.06x, ~25% faster) on a loadavg ~1.8
-  box; the tail to ~39.6k cycles is scheduler preemption, not data.
+  K15/K15b out-of-band runs are load-sensitive; the reliable comparison
+  is the in-process interleaved A/B (same stream per trial, rdtscp, 4000
+  trials): 5281 -> 4942 cycles median per n=256 call, **-6.4%**, outputs
+  byte-identical on all trials (evidence above; K15a ambient P3 was
+  4925/4668, K15b ambient 5094/4875 on a heavier box).
 - dudect-lite (`c/sample_probe` P4, interleaved Welch t, N=100000/class):
   legacy FY control (no-FY vs FY-with-rejections classes) t = -247.34
   (1.88x mean shift -- proves test sensitivity), CT rank sampler
-  t = -0.16 (|t| < 4.5: no detectable difference; K15 re-pin t = -0.08).
+  t = -0.16 (|t| < 4.5: no detectable difference; K15 re-pins t = -0.08,
+  -0.84).
 - CBMC 6.8.0 functional harnesses (`--unwind 80 --bounds-check
   --pointer-check`, rmdq.c linked): `docs/audit/cbmc_sampler.c` -- 0 of 779
   failed (n=16: output range, `w>=n` identity/mask-never-fires);
@@ -182,6 +193,34 @@ probes ≤ 5 afterwards. Evidence:
 `docs/audit/evidence/k12-decaps-validity-timing.log`. Residual: a small
 (~0.1%), sign-inconsistent encaps paired difference (gcc) below the
 tripwire, monitored by this probe.
+
+## Declassification barrier (K15, closes docs/04 item 4)
+
+`make declass-test` (`c/rmdq_declass.h` + `docs/audit/declass_kem.c`)
+marks keygen seeds, the encaps message, and decaps `sk` undefined with
+Valgrind client requests and runs the whole KEM API under memcheck, in
+both the AVX2 and portable builds. Any secret-dependent conditional
+branch or cmov inside the library makes valgrind exit 99. Both builds
+are clean: **zero secret-dependent branches/cmovs** in keygen, encaps,
+and decaps (encaps `ct` is marked defined before decaps = public wire
+input; decaps validity bits feed only branch-free masking, as the
+harness itself XORs the returns without branching).
+
+Fixes made to reach zero (all KAT byte-identical):
+- `rmdq_compress`: the canonicality pre-scan had a data-dependent
+  `break` and branch; now a branchless full scan with one documented
+  declassification -- the predicate is a public invariant of the call
+  graph (every in-tree caller passes canonical coefficients).
+- `encaps_uv` and the decaps message extraction: ternaries/`if(t>=Q)`
+  and `(d0<d1)?0:1` lowered to cmovs by GCC; rewritten as pure
+  arithmetic (unsigned shift sign-extraction, mask adds).
+- `barrett_u32`: `(r >= Q ? 1UL : 0UL)` was lowered to cmov; now
+  shift-extracted masks (re-proved in WP, see formal-core.md).
+
+Wired into `run_all.sh` / CI (`verify` job). Scope note: the harness
+covers the KEM API; `sign` is variable-time by design (rejection loop),
+and sig keygen's nonce retry is documented. Evidence:
+`docs/audit/evidence/k15-declass.log`.
 
 ## Costs
 

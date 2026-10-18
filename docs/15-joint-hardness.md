@@ -34,9 +34,25 @@ assumption honestly.
 ## Exact accounting (`ref/joint_hardness.py`)
 
 Classes are the shipped distributions: secret = per poly a uniform
-`w`-subset of positions with values uniform in `{-eta..eta}`
-(distinct-vector count `sum_{t<=w} C(n,t) (2 eta)^t`); error = sparse
-weight-`n` per poly, values `{-2..2}`.
+`w`-subset of positions with values from the shipped law
+`v = (b mod (2 eta + 1)) - eta` over i.i.d. bytes `b` (K15; for eta=2:
+counts 52/51/51/51/51 on `{-2..2}`, `E v = -2/256` -- a public,
+subtractable mean -- and `E v^2 = 514/256`; exact moments pinned in
+`tests/test_estimator_pins.py`); distinct-vector count
+`sum_{t<=w} C(n,t) (2 eta)^t` (support-based, unchanged by the value
+bias); error = sparse weight-`n` per poly, values `{-2..2}`.
+
+Modulo-bias note (closed, K15): a fixed-schedule sampler consuming
+i.i.d. bytes cannot be exactly uniform over an odd alphabet
+(`2^k mod (2 eta + 1) != 0` for `eta >= 1`), so the shipped value
+distribution is the modulo one and the security model must use it. The
+model was switched from the idealization "values uniform in
+`{-eta..eta}`" to the exact law in `ref/hybrid_attack.py`,
+`ref/joint_hybrid.py`, `ref/estimate_security.py` (centered second
+moment; optimal nonzero value-guess factor 205/52 at eta=2 inside the
+hybrid Trials). The pinned outputs do not move: hybrid optima stay
+`g=0` with classical costs 2^115 / 2^207 / 2^304
+(`tests/test_estimator_pins.py`, now gated by `run_all.sh`).
 
 | Set | log2 S | log2 E | log2 q^(kn) | E[#solutions in class] | with P filter |
 |-----|--------|--------|-------------|------------------------|---------------|

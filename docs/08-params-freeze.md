@@ -1,5 +1,19 @@
 # Params freeze v0: estimates, not claims
 
+> **Status (K15, 2026-10-19): HISTORICAL / SUPERSEDED.** This v0 note
+> predates the K8-K15 work. The current status board lives in
+> `docs/11-nist-grade-plan.md` (MEASURED rows) with results under
+> `docs/results/` and evidence under `docs/audit/evidence/`. The v0
+> freeze criteria below are closed or superseded, each with a pointer:
+> hybrid attack analysis -> `docs/09-hybrid-analysis.md` +
+> `ref/hybrid_attack.py` (pinned in `tests/test_estimator_pins.py`);
+> fpylll cross-check -> `ref/dual_full_check.py` (BKZ-constant agrees
+> 0.3%, `docs/06-open-items.md` item 4); exact failure distributions ->
+> `ref/failure_exact.py` + `docs/results/failures.md` (2^-184.9/192.7/205.3);
+> planted-distribution kill phase -> `docs/07-planted-keygen.md` + K14
+> evidence; MQ rationale -> `docs/15-joint-hardness.md`. Do not read the
+> unchecked boxes below as open items.
+
 ## Lattice core (ref/estimate_security.py, dual BKZ model)
 
 Validation (same code, same model): ML-KEM-512 -> 2^115 cl / 2^104 qu

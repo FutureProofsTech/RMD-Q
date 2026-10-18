@@ -29,3 +29,36 @@ CT rank                  mean1=   5372 mean2=   5374 t=   -0.59
 # objdump rmdq_sample_sparse_ct (K15 build): 28 signed jumps, all
 # loop/remainder control on public n/n2 (GCC-unrolled tails); the v<0
 # canonicalization is cmovs; no secret-dependent branch or index.
+
+== K15b re-pin (idiv removal; same probes, same host) ==
+P3 rmdq_sample_sparse_ct (fixed-schedule): 20000 random streams
+   cycles mean=5094 min=4875 max=63349 (fixed 3n=768 B)
+   within 10% of min: 19041/20000 (flat shape; tail = preemption)
+
+K2.3 status: rmdq_sample_sparse_ct is the production sampler
+(c/rmdq_api.c, kem256.c, kem_fo.c, trial_kem.c); distribution is
+exactly uniform w-subset x i.i.d. values (index-tiebreak order).
+Legacy FY twin above remains for historical KATs and offense probes.
+
+P4 dudect-lite (interleaved classes, N=100000 each)
+legacy FY (control)      mean1=   1848 mean2=   3474 t=-1812.54
+CT rank                  mean1=   4601 mean2=   4602 t=   -0.84
+# objdump (K15b build) rmdq_sample_sparse_ct:
+#   sign-jumps: 42  idiv: 6  cmov: 7
+#   (K15a: 28 sign-jumps, 2 idiv in the AVX2 group loop + tails;
+#    all jumps loop/remainder control on public n/n2)
+# K15b disasm note: all 6 idiv sites are inside the `q <= eta` fallback
+# (cmp q,eta / jl over) and the value-mod switch's default case (public D
+# not in {1,3,5,7}); none executes on deployed params (q in {3329,8380417}).
+# In-process interleaved A/B (definitive; same stream per trial, rdtscp,
+# 4000 trials, n=256 q=3329 eta=2 w=64, trimmed 400..3600):
+#   base(idiv): median=5281 trimmed_mean=5281
+#   new(mul-sh): median=4942 trimmed_mean=5001   -> -6.4% median
+#   outputs byte-identical on all 4000 trials
+# Differential vs the pre-change implementation (200k random streams incl.
+# q<=eta corner + all-00/FF + exhaustive per-byte sweep eta 1..4, D in
+# {3,5,7} magics and D=9 fallback): OK, 200000+ cases.
+# e2e (kemprobe, taskset -c 2, 300 reps, 3 interleaved rounds, checksums
+# identical across binaries):
+#   cbd=1 keygen 10.0-10.2 -> 9.8-9.9 us (min/med), decaps 10.2 -> 10.2
+#   cbd=0 keygen 14.6 -> 14.0-14.1 us, decaps 21.5 -> 20.7-20.9 us

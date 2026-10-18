@@ -41,6 +41,8 @@ make -C c test-api >/tmp/rt-test-api.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-test-api.log && fail=1
 make -C c ct-test >/tmp/rt-ct-test.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-ct-test.log && fail=1
+make -C c declass-test >/tmp/rt-declass.log 2>&1 || fail=1
+  grep -E "FAIL|Conditional jump|uninitialised" /tmp/rt-declass.log && fail=1
 make -C c no-legacy-test >/tmp/rt-no-legacy-test.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-no-legacy-test.log && fail=1
 make -C c timing-smoke >/dev/null 2>&1 || fail=1
@@ -52,7 +54,7 @@ make -C c analyze >/dev/null 2>&1 || fail=1
 echo "(C stages done)"
 
 echo "=== Python fast suites ==="
-for t in test_toy test_kem_sig test_sig_v1 test_sig4 test_forge_rejected test_kem_cbd test_hybrid test_kat_meta test_challenge_diff; do
+for t in test_toy test_kem_sig test_sig_v1 test_sig4 test_forge_rejected test_kem_cbd test_hybrid test_estimator_pins test_kat_meta test_challenge_diff; do
   python3 tests/$t.py >/dev/null 2>&1 || { echo "PYFAIL $t"; fail=1; }
 done
 python3 ref/break_toy.py >/dev/null 2>&1 || fail=1
