@@ -65,7 +65,14 @@ Exit: met — all five jobs green on `main` (run 39140963438); local
 64-bit `ALL_OK` + full 32-bit battery green; probe validated on the
 runner post-fix (all |paired t| ≤ 1.03 at N=100,000 the clang job).
 
-## Track 4 — Release & archival polish (v0.3.2)
+## Track 4 — Release & archival polish (v0.3.2) — COMPLETE (2026-10-18)
+
+Released: https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.3.2
+(tag on `73f9e2f`, all five CI jobs green on the exact commit; assets:
+three paper PDFs, KAT bundle zip, SHA256SUMS). Remaining, both
+user-gated: Zenodo integration enablement (then the DOI is wired into
+`CITATION.cff`/README/`.zenodo.json`), and the ePrint posting itself
+(checklist ready in `docs/13-submission.md`, runs after the DOI).
 
 - Tag `v0.3.2` only after CI is green on the exact commit (process fixed;
   v0.3.1 was tagged before its workflow existed).
@@ -79,6 +86,14 @@ runner post-fix (all |paired t| ≤ 1.03 at N=100,000 the clang job).
 - Extend `docs/13-submission.md` with the ePrint posting checklist.
 
 ## Track 1 — Signature v4: large-q redesign (K13+, toward production)
+
+Status: **design DRAFT at `docs/17-sig-v4-design.md` — checkpoint G4.1
+awaits reviewer sign-off; no C port starts before that.** The draft
+picks q = 8380417 (ML-DSA's modulus), γ₁ = 2^17, keeps the dual
+opening, fixes the P0 root cause (verifier range-checks) and secondary
+#2 (full-width `py` binding), and corrects the size expectation to
+ML-DSA-comparable (≈1.0–1.1×) rather than 1.5–2×. Open decision points
+are listed in its §11.
 
 Direction (user decision, 2026-10-18): **large-q redesign toward
 production**, not further patching of the q = 3329 mask.
