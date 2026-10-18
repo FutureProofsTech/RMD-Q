@@ -19,13 +19,43 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Environment provenance
+        run: |
+          uname -a
+          gcc --version | head -1
+          python3 --version
+
       - name: System toolchain (Cortex-M4 cross-check)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+          arm-none-eabi-gcc --version | head -1
 
       - name: Python dependencies
         run: python3 -m pip install --disable-pip-version-check sympy==1.14.0 hypothesis
 
       - name: Full verification (run_all.sh)
         run: bash run_all.sh
+
+      - name: Diagnostics (only on failure)
+        if: failure()
+        run: |
+          for f in /tmp/rt-*.log; do
+            [ -e "$f" ] || continue
+            echo "===== $f ====="
+            tail -n 30 "$f"
+          done
+          echo "===== make -C c (default build) ====="
+          make -C c || true
+          echo "===== m4-check ====="
+          make -C c m4-check || true
+          echo "===== strict ====="
+          make -C c strict || true
+          echo "===== analyze ====="
+          make -C c analyze || true
+          echo "===== timing-smoke ====="
+          make -C c timing-smoke || true
+          echo "===== break_toy ====="
+          python3 ref/break_toy.py || true
+          echo "===== ntt_gen ====="
+          python3 ref/ntt_gen.py || true
