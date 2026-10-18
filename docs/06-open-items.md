@@ -216,9 +216,13 @@
      decaps unchanged — their streams are <768 B), run_all ALL_OK.
      Rejected on measurement: 8-block register rescheduling (no gain);
      pack16/expand16 fold evaluated (20 ns of the 146 ns fwd NTT —
-     sub-1% e2e ceiling, parked). Remaining Track 5 levers: sparse-
-     sampler tiling; deeper ChaCha re-layout (4-block diagonal) if it
-     ever matters.
+     sub-1% e2e ceiling, parked). Sparse sampler (lever 3): XOR-biased
+     keys + 4-way batched rank sweep in `rmdq_sample_sparse_ct`
+     (2631->2102 ns/call w=64; KEM-768 keygen cbd=1 11.2->10.0 us,
+     cbd=0 decaps 24.1->21.5 us; 200k-case differential byte-identical,
+     same fixed access schedule). Remaining Track 5 levers: deeper
+     ChaCha re-layout (4-block diagonal) or sorting-network rank —
+     both large rewrites, only if profiling ever re-justifies them.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers

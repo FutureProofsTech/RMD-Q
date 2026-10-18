@@ -170,8 +170,15 @@ production**, not further patching of the q = 3329 mask.
   1024/1025/1500/2048 spot shapes vs ref model), KEM-768 keygen
   11.5->11.2 us (encaps/decaps unchanged: <768 B streams), run_all OK —
   evidence `docs/audit/evidence/k15-simd-bench.log`.
-- Sparse-sampler tiling; `pack16`/`expand16` fold passes (evaluated:
-  pack+expand = 20 ns of the 146 ns fwd NTT -> <1% e2e ceiling, parked).
+- Sparse-sampler 4-way batched rank sweep (K15 lever 3). DONE:
+  `rmdq_sample_sparse_ct` stores XOR-biased keys and adds an AVX2 path
+  sweeping `ck[]` once per four positions (shared loads, four
+  accumulators); same fixed access schedule and borrow-count semantics.
+  Per call 2631->2102 ns (w=64) / 2367->2102 (w=256); KEM-768 keygen
+  cbd=1 11.2->10.0 us, cbd=0 decaps 24.1->21.5 us (-11% each);
+  200k-case differential vs the old implementation byte-identical.
+- `pack16`/`expand16` fold passes (evaluated: pack+expand = 20 ns of the
+  146 ns fwd NTT -> <1% e2e ceiling, parked).
 - Every change byte-exact gated and measured interleaved A/B against the
   K11 evidence before adoption; no speculative micro-optimizations.
 

@@ -561,28 +561,83 @@ void rmdq_sample_sparse_ct(const unsigned char *rb, int n, int q, int eta,
  * rejection loop (fixed 3n-byte consumption, always terminates).
  * Distribution: i.i.d. keys -> uniform random order (exchangeability) ->
  * uniform w-subset; values i.i.d. in [-eta,eta] (zeros outside kept).
- * Bit-identical to Python sample_sparse_poly_ct. */
+ * Bit-identical to Python sample_sparse_poly_ct.
+ * K15: ck[] is kept XOR-biased (^2^31) so the rank test is one signed
+ * cmpgt + sub per 8 lanes, and the AVX2 path sweeps ck[] once per FOUR
+ * positions with four accumulators (shared loads; the bias cancels in
+ * the scalar subtraction borrow count, so the schedule and the result
+ * are unchanged -- still sequential reads, no secret-indexed memory). */
     unsigned int ck[256];
     int n2 = 1, p, i;
     while (n2 < n) n2 *= 2;
     for (p = 0; p < n; p++) {
         unsigned int k16 = (unsigned int)rb[n + 2 * p] |
                            ((unsigned int)rb[n + 2 * p + 1] << 8);
-        ck[p] = (k16 << 8) | (unsigned int)p;
+        ck[p] = ((k16 << 8) | (unsigned int)p) ^ 0x80000000u;
     }
     for (p = n; p < n2; p++)
-        ck[p] = 0x1000000u | (unsigned int)p;   /* sentinel: ranked last */
-    for (p = 0; p < n; p++) {
-        unsigned int cp = ck[p];
-        int cnt = 0, v = (int)(rb[p] % (2 * eta + 1)) - eta;
-        for (i = 0; i < n2; i++) {
-            unsigned int d = ck[i] - cp;
-            cnt += (int)(d >> 31);
+        ck[p] = (0x1000000u | (unsigned int)p) ^ 0x80000000u;
+#ifdef __AVX2__
+    if (n2 >= 8) {
+        int pp = 0;
+        for (; pp + 4 <= n; pp += 4) {
+            __m256i cp0 = _mm256_set1_epi32((int)ck[pp]);
+            __m256i cp1 = _mm256_set1_epi32((int)ck[pp + 1]);
+            __m256i cp2 = _mm256_set1_epi32((int)ck[pp + 2]);
+            __m256i cp3 = _mm256_set1_epi32((int)ck[pp + 3]);
+            __m256i a0 = _mm256_setzero_si256();
+            __m256i a1 = a0, a2 = a0, a3 = a0;
+            int t[8], k;
+            for (i = 0; i < n2; i += 8) {
+                __m256i c = _mm256_loadu_si256((const __m256i *)(const void *)(ck + i));
+                a0 = _mm256_sub_epi32(a0, _mm256_cmpgt_epi32(cp0, c));
+                a1 = _mm256_sub_epi32(a1, _mm256_cmpgt_epi32(cp1, c));
+                a2 = _mm256_sub_epi32(a2, _mm256_cmpgt_epi32(cp2, c));
+                a3 = _mm256_sub_epi32(a3, _mm256_cmpgt_epi32(cp3, c));
+            }
+            for (k = 0; k < 4; k++) {
+                int cnt = 0, v;
+                if (k == 0) _mm256_storeu_si256((__m256i *)(void *)t, a0);
+                else if (k == 1) _mm256_storeu_si256((__m256i *)(void *)t, a1);
+                else if (k == 2) _mm256_storeu_si256((__m256i *)(void *)t, a2);
+                else _mm256_storeu_si256((__m256i *)(void *)t, a3);
+                for (i = 0; i < 8; i++) cnt += t[i];
+                v = (int)(rb[pp + k] % (2 * eta + 1)) - eta;
+                v &= -(int)((unsigned)(cnt - w) >> 31);
+                v %= q;
+                if (v < 0) v += q;
+                out[pp + k] = v;
+            }
         }
-        v &= -(int)((unsigned)(cnt - w) >> 31);
-        v %= q;
-        if (v < 0) v += q;
-        out[p] = v;
+        for (; pp < n; pp++) {
+            unsigned int cp = ck[pp];
+            int cnt = 0, v;
+            for (i = 0; i < n2; i++) {
+                unsigned int d = ck[i] - cp;
+                cnt += (int)(d >> 31);
+            }
+            v = (int)(rb[pp] % (2 * eta + 1)) - eta;
+            v &= -(int)((unsigned)(cnt - w) >> 31);
+            v %= q;
+            if (v < 0) v += q;
+            out[pp] = v;
+        }
+    } else
+#endif
+    {
+        for (p = 0; p < n; p++) {
+            unsigned int cp = ck[p];
+            int cnt = 0, v;
+            for (i = 0; i < n2; i++) {
+                unsigned int d = ck[i] - cp;
+                cnt += (int)(d >> 31);
+            }
+            v = (int)(rb[p] % (2 * eta + 1)) - eta;
+            v &= -(int)((unsigned)(cnt - w) >> 31);
+            v %= q;
+            if (v < 0) v += q;
+            out[p] = v;
+        }
     }
 }
 
