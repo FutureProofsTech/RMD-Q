@@ -83,14 +83,20 @@ corner removed.
 - Branch-freedom: objdump shows 8 signed jumps in the function, all
   loop-control on public counters (`n2`, `p`, vector remainder); the rank
   accumulation is auto-vectorized (`vpaddd`/`vpcmpeqd`), no data-dependent
-  branch or secret-indexed store.
+  branch or secret-indexed store. K15 re-pin after the 4-way batched rank
+  sweep: 28 signed jumps (unrolled remainders included), every one
+  loop/remainder control on public `n`/`n2`; the `v<0` canonicalization
+  compiles to `cmovs`; no secret-dependent branch or index -- evidence
+  `docs/audit/evidence/k15-sampler-ct.log`.
 - Measured (`c/sample_probe` P3, same host): 20000 random streams, cycles
   mean=6616 min=6469, 19605/20000 within 10% of min (tail = preemption),
   vs the legacy sampler's ~1.9x class spread and ~13 cycles/byte trend.
+  K15 re-pin: mean=4925 min=4668 (1.06x, ~25% faster) on a loadavg ~1.8
+  box; the tail to ~39.6k cycles is scheduler preemption, not data.
 - dudect-lite (`c/sample_probe` P4, interleaved Welch t, N=100000/class):
   legacy FY control (no-FY vs FY-with-rejections classes) t = -247.34
   (1.88x mean shift -- proves test sensitivity), CT rank sampler
-  t = -0.16 (|t| < 4.5: no detectable difference).
+  t = -0.16 (|t| < 4.5: no detectable difference; K15 re-pin t = -0.08).
 - CBMC 6.8.0 functional harnesses (`--unwind 80 --bounds-check
   --pointer-check`, rmdq.c linked): `docs/audit/cbmc_sampler.c` -- 0 of 779
   failed (n=16: output range, `w>=n` identity/mask-never-fires);

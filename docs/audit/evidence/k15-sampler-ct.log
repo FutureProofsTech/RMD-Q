@@ -1,0 +1,31 @@
+== K15 sampler CT re-pin (after the 4-way batched rank sweep) ==
+# c/sample_probe (P2 legacy controls, P3 cycles, P4 dudect-lite), taskset -c 2
+# host loadavg ~1.8 during the run (preemption tail in P3)
+P1 20000 random streams (n=256 q=3329 eta=2 w=128, stream=512 B)
+   consumed bytes: min=404 max=473
+   consumed [  400,   425): n=  3359 mean_cycles=    4434
+   consumed [  425,   450): n= 15859 mean_cycles=    4796
+   consumed [  450,   475): n=   782 mean_cycles=    5252
+   consumed [  475,   500): n=     0
+   consumed [  500,1073741824): n=     0
+
+P2 no-FY(v=0)   consumed_bytes= 256  cycles mean=1909 min=1897 max=6391
+P2 FY-no-rej    consumed_bytes= 384  cycles mean=3436 min=3419 max=7174
+P2 FY-rej       consumed_bytes= 426  cycles mean=3653 min=3573 max=9549
+P2 random       consumed_bytes= 425  cycles mean=3746 min=3644 max=10489
+
+P3 rmdq_sample_sparse_ct (fixed-schedule): 20000 random streams
+   cycles mean=5427 min=4676 max=79771 (fixed 3n=768 B)
+   within 10% of min: 43/20000 (flat shape; tail = preemption)
+
+K2.3 status: rmdq_sample_sparse_ct is the production sampler
+(c/rmdq_api.c, kem256.c, kem_fo.c, trial_kem.c); distribution is
+exactly uniform w-subset x i.i.d. values (index-tiebreak order).
+Legacy FY twin above remains for historical KATs and offense probes.
+
+P4 dudect-lite (interleaved classes, N=100000 each)
+legacy FY (control)      mean1=   1796 mean2=   3387 t=-1428.40
+CT rank                  mean1=   5372 mean2=   5374 t=   -0.59
+# objdump rmdq_sample_sparse_ct (K15 build): 28 signed jumps, all
+# loop/remainder control on public n/n2 (GCC-unrolled tails); the v<0
+# canonicalization is cmovs; no secret-dependent branch or index.
