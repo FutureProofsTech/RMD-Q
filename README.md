@@ -1,6 +1,8 @@
 # RMD-Q
 
 [![CI](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml/badge.svg)](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml)
+[![Release](https://img.shields.io/badge/release-v0.3.1-blue.svg)](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.3.1)
+[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 **Restricted Module Decoding with Quadratic Constraint** — a new
 post-quantum hardness assumption pairing a noisy module-lattice relation
@@ -11,6 +13,9 @@ constant-time key-encapsulation mechanism built on it.
 identical to ML-KEM, Category-I ciphertext an exact tie, failure margins
 orders of magnitude deeper, and end-to-end speed ahead of every
 OpenSSL 3.5.9 ML-KEM operation measured.*
+
+**Current release: [v0.3.1](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.3.1)**
+(2026-10-18) · [CHANGELOG](CHANGELOG.md) · [releases](https://github.com/FutureProofsTech/RMD-Q/releases)
 
 ---
 
@@ -40,7 +45,7 @@ OpenSSL 3.5.9 ML-KEM operation measured.*
 - **Verification-first.** CBMC proofs, Frama-C, GCC analyzer, clang-tidy,
   cppcheck, semgrep, ASan/UBSan, valgrind, libFuzzer, atheris, determinism
   pins, and a one-command full reproduction (`bash run_all.sh` → `ALL_OK`,
-  fresh-clone verified).
+  fresh-clone verified, CI-green on every push).
 
 ---
 
@@ -61,7 +66,7 @@ Python implementations that cross-check byte-for-byte, a blind public API,
 frozen Category-I/III/V parameter sets, and a complete measurement
 program: exact failure distributions by convolution, dual-BKZ and hybrid
 cost models, a calibrated kill-phase cryptanalysis campaign, and
-head-to-head tables against the NIST standards.
+head-to-head tables against every NIST post-quantum standard.
 
 ```
                     +-----------------+   +-----------------+
@@ -80,28 +85,118 @@ head-to-head tables against the NIST standards.
 
 ---
 
-## KEM metrics vs ML-KEM (FIPS 203)
+## Release v0.3.1 at a glance
 
-RMD-Q numbers measured in this repository; standard numbers are published
-FIPS values. Full discussion in the [whitepaper](paper/whitepaper.pdf) and
-conference [paper](paper/paper.pdf).
+The current release (2026-10-18) is the SIMD-and-finalization revision of
+the v0.3 line. Full history in [CHANGELOG.md](CHANGELOG.md).
+
+- **Entire NTT now 16-bit Montgomery** (wide layers, tail layers, pointwise
+  `basemul16`); the 32-bit Barrett chain is gone. NTT forward **1.10 →
+  0.13 µs**, inverse **1.05 → 0.12 µs** (AVX2, n=256) across the K8–K11
+  work rounds; portable scalar path unchanged and canonical.
+- **KEM end-to-end** (AVX2 API, pinned): **12 / 8 / 11 µs** keygen /
+  encaps / decaps at k=2 — **20 / 13 / 14 µs** at k=3, **29 / 19 / 20 µs**
+  at k=4.
+- **9 of 9** operation/size cells ahead of OpenSSL 3.5.9 ML-KEM as shipped
+  (**0.44×–0.67×**), same-box pinned interleaved benchmarks.
+- **Byte-exactness held through every round**: all known-answer tests
+  regenerated and green; the 64-round NTT dump is byte-identical; the AVX2
+  backend is byte-identical to the portable path.
+- **Reproduction**: `bash run_all.sh` → `ALL_OK`, fresh-clone verified;
+  GitHub Actions runs the same gate on every push ([workflow](.github/workflows/run-all.yml));
+  a pinned [Dockerfile](Dockerfile) runs it in one command.
+- **Embedded**: Cortex-M4 linked core **7,456 B text / 24,656 B bss**
+  (7.3 KiB / 24.1 KiB); streaming-path frames ≤ 64 B; batch schoolbook
+  2,096 B; NTT matrix-vector locals ≤ 1,104 B.
+- **Release infrastructure**: CI, `CHANGELOG.md`, `CONTRIBUTING.md`,
+  `SECURITY.md`, `CITATION.cff`, Zenodo archival metadata (`.zenodo.json`),
+  and a structured "Break attempt" issue template.
+
+---
+
+## Head-to-head vs the NIST standards
+
+RMD-Q numbers are measured in this repository; standard numbers are
+published FIPS values. Comparisons are like-for-like wherever the design
+permits it: RMD-Q deliberately reuses the ML-KEM ring, noise levels,
+challenge tiers, and wire shapes so the only novelty under test is the
+joint assumption. Model-derived numbers are labeled as such.
+
+### KEM vs ML-KEM (FIPS 203)
 
 | | ML-KEM-512 | RMD-Q-512 | ML-KEM-768 | RMD-Q-768 | ML-KEM-1024 | RMD-Q-1024 |
 |---|---|---|---|---|---|---|
 | Public key | 800 B | **800 B** | 1184 B | **1184 B** | 1568 B | **1568 B** |
-| Ciphertext | 768 B | **768 B** | 1088 B | 1248 B | 1568 B | 1664 B |
-| Secret key | 1632 B | **1632 B** | 1632 B | **2400 B** | 3168 B | **3168 B** |
-| Lattice leg (classical) | 2^115 | **2^115** | 2^203 | **2^207** | 2^298 | **2^304** |
-| Failure rate | < 2^-138 | **2^-184.9** | < 2^-138 | **2^-192.7** | < 2^-138 | **2^-205.3** |
+| Ciphertext (compressed) | 768 B | **768 B** | 1088 B | 1248 B | 1568 B | 1664 B |
+| Secret key | 1632 B | **1632 B** | 2400 B | **2400 B** | 3168 B | **3168 B** |
+| Lattice leg (classical, in-model) | 2^115 | **2^115** | 2^203 | **2^207** | 2^298 | **2^304** |
+| Failure rate (per KEM) | < 2^-138 | **2^-184.9** | < 2^-138 | **2^-192.7** | < 2^-138 | **2^-205.3** |
 
-Model outputs, not claims: lattice numbers are dual-BKZ proxies; per-N
-deviations against published references and corrected absolutes are stated
-in [`docs/results/security-estimates.md`](docs/results/security-estimates.md).
-Secret keys embed the full public key by design, as ML-KEM's do. The wire
-rule is measured, not chosen: the smallest wires whose exact per-set
-failure clears 2^-160 with margin. Category-I ties ML-KEM exactly; III/V
-trail by 160/96 B, structural at the frozen weights and recorded openly in
-the plan scoreboard.
+Notes:
+
+- **Secret keys match ML-KEM at every level by the same design**: the API
+  form embeds the full public key, as ML-KEM's does
+  (`(k·N·12)/8 + 64 + |pk|`). A seed-only re-derivation variant would reach
+  ≈250/430/670 B, but is **not implemented**.
+- **The wire rule is measured, not chosen**: the smallest wires whose exact
+  per-set failure clears 2^-160 with margin (`failure_exact.py`, full
+  `(d_u,d_v)` sweep). Category I ties ML-KEM-512 exactly; III/V trail by
+  160/96 B — structural at the frozen weights and recorded openly in the
+  plan scoreboard.
+- **Lattice-leg numbers are dual-BKZ model outputs, not claims**; per-N
+  deviations against published references and corrected absolutes are in
+  [`docs/results/security-estimates.md`](docs/results/security-estimates.md).
+  The same model run on ML-KEM parameters is the row's reference; hybrid
+  guessing is optimal at `g=0`; BKW and XL are evaluated and dominated.
+- **Raw (`comp=0`) ciphertexts** are 1152/1536/1920 B (12-bit packed, kept
+  for analysis completeness); ML-KEM publishes only its compressed form.
+
+### Measured speed vs OpenSSL ML-KEM (FIPS 203, as shipped)
+
+Same box, `taskset -c 2` pinned medians, 3000 reps, pooled over five
+interleaved runs; evidence
+[`docs/audit/evidence/k11-simd-bench.log`](docs/audit/evidence/k11-simd-bench.log):
+
+- **Ahead in 9 of 9 operation/size cells (0.44×–0.67× of OpenSSL)** —
+  keygen, encaps, and decaps at all three sizes.
+- Precise scope: RMD-Q uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses
+  Keccak — a cross-primitive reference; OpenSSL's ML-KEM internals were
+  not audited.
+
+### Signatures vs ML-DSA (FIPS 204), Falcon (FIPS 206), SLH-DSA (FIPS 205)
+
+| Security level | ML-DSA | RMD-Q (shipped C) | Falcon | SLH-DSA (small-sig. sets) |
+|---|---|---|---|---|
+| Category I | ML-DSA-44: 2420 B | **2158 B** | Falcon-512: ≈666 B | SLH-DSA-128s: 7856 B |
+| Category III | ML-DSA-65: 3309 B | **3208 B** | — (no Cat III set) | SLH-DSA-192s: 16224 B |
+| Category V | ML-DSA-87: 4627 B | **4275 B** | Falcon-1024: ≈1280 B | SLH-DSA-256s: 29792 B |
+
+- RMD-Q signatures are **smaller than ML-DSA at every level** and
+  **3.6× smaller than SLH-DSA-128s**; Falcon remains structurally out of
+  reach (recorded as final, with the analysis). A projected
+  **1727 / 2573 / 3429 B** under 2-bit `w1` packing is queued, not shipped.
+- **Signature track status: suspended** after a documented existential
+  forgery in the v3 specification (found by this project's own review
+  process; redesign record in [`docs/audit/REPORT.md`](docs/audit/REPORT.md)
+  and the papers). The KEM rows everywhere on this page are unaffected.
+- In the standards, signatures and KEMs are separate stacks (ML-KEM vs
+  ML-DSA / Falcon / SLH-DSA). RMD-Q derives **both primitives from one
+  assumption and one codebase** — the architectural claim the signature
+  track exists to demonstrate.
+
+### Assurance and review status vs the standards
+
+| Dimension | RMD-Q v0.3.1 | The NIST standards |
+|---|---|---|
+| Specification | repo spec + paper / whitepaper / yellowpaper | FIPS 203 / 204 / 205 / 206 |
+| Independent review | invited (milestone M6); **none to date** | years of hostile public review |
+| Formal assurance | proof sketches with explicit gap tables; CBMC on the core | formal analyses + long study (varies by standard) |
+| Implementations | one codebase (C + independent Python), CT by default, M4 + AVX2 | large certified-implementation ecosystem (ACVP/CMVP) |
+| Deployment posture | research prototype; no category claimed | standardized; deployable |
+
+A five-bit in-model lead is insignificant until independent parties fail to
+break it. That is what M6 exists to change — and everything needed to
+attempt it is published in this repository.
 
 ---
 
@@ -121,20 +216,13 @@ Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
 | Cortex-M4 (`arm-none-eabi -Os`) | 7.3 KiB linked core text / 24.1 KiB workspace; streaming path ≤ 64 B frames |
 | AVX2 backend | byte-identical to the portable path (KATs + 64-round NTT dump); `timing-smoke` 0 sign-jumps |
 
-Same-box against OpenSSL 3.5.9 ML-KEM as shipped (`taskset -c 2` pinned
-medians, 3000 reps, pooled over five interleaved runs; evidence
-[`docs/audit/evidence/k11-simd-bench.log`](docs/audit/evidence/k11-simd-bench.log)):
-**ahead in 9 of 9 operation/size cells (0.44×–0.67× of OpenSSL)**. Precise
-scope: RMD-Q uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses Keccak — a
-cross-primitive reference; OpenSSL's ML-KEM internals were not audited.
-
 ---
 
 ## Verification: every tool, every verdict
 
 | Tool | Verdict |
 |------|---------|
-| `run_all.sh` (KAT regen + all builds + all suites) | `ALL_OK`, fresh-clone green |
+| `run_all.sh` (KAT regen + all builds + all suites) | `ALL_OK`, fresh-clone green, CI-green |
 | CBMC | 3,626 all-inputs core checks + 3,531 challenge-sampler checks, 0 failed |
 | GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
 | `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
@@ -151,7 +239,7 @@ Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/RE
 
 ## Quick start
 
-Requirements: `gcc`, `python3` (3.10+), `make`.
+Requirements: `gcc`, `python3` (3.12+), `make`.
 Optional: `arm-none-eabi-gcc` (M4 check), `valgrind`, `clang`
 (tidy/sanitizers), `msolve`/`fpylll`/`SINGULAR` (attack calibration),
 `pdflatex` (papers).
@@ -159,6 +247,9 @@ Optional: `arm-none-eabi-gcc` (M4 check), `valgrind`, `clang`
 ```bash
 # Full verification: regen all KATs + every C build/test + all Python suites
 bash run_all.sh            # ends ALL_OK or names the failure
+
+# Container alternative (pinned base image; same command inside)
+docker build -t rmdq-verify . && docker run --rm rmdq-verify
 
 # Just the C test matrix
 make -C c test test768 test1024 test-api
@@ -234,7 +325,9 @@ openly.
 | `challenges/` | Public break-me instances L1–L4 (lattice + MQ tracks) with hashes and [`verify.py`](challenges/verify.py) |
 | `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
 | `.github/` | CI ([`run_all.sh`](run_all.sh) on every push/PR), issue templates |
+| `Dockerfile` | One-command containerized verification (pinned base image) |
 | `run_all.sh` | One-command full verification (ends `ALL_OK`) |
+| `CONTRIBUTING.md` · `SECURITY.md` · `CHANGELOG.md` · `CITATION.cff` | Evidence rules · disclosure policy · release history · citation metadata |
 
 ---
 
@@ -245,6 +338,7 @@ openly.
 | Vision + full engineering detail | [whitepaper](paper/whitepaper.pdf) |
 | Exact formats, algorithms, tables | [yellowpaper](paper/yellowpaper.pdf) |
 | Conference narrative + metrics + proofs | [paper](paper/paper.pdf) |
+| Release history | [`CHANGELOG.md`](CHANGELOG.md) |
 | Results by topic (9 files) | [`docs/results/`](docs/results/) |
 | NIST-grade plan with milestone checks | [`docs/11-nist-grade-plan.md`](docs/11-nist-grade-plan.md) |
 | Stranger's guide (build → API → bundle) | [`docs/13-submission.md`](docs/13-submission.md) |
@@ -265,6 +359,14 @@ certified or recommended for deployment.
 
 ---
 
+## Contributing
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) — build/verification recipe and
+evidence rules. [`SECURITY.md`](SECURITY.md) — private disclosure.
+[`CHANGELOG.md`](CHANGELOG.md) — release history.
+
+---
+
 ## Attack this project (M6)
 
 The challenge instances ([`challenges/`](challenges/), L1–L4), reference
@@ -272,14 +374,6 @@ code, attack scripts, estimator models, KAT vectors, audit harnesses, and
 open-problem list are all in this repository. If the assumption falls, we
 want to know first — the kill-phase log records breaks as prominently as
 wins, including our own design bugs.
-
----
-
-## Contributing
-
-[`CONTRIBUTING.md`](CONTRIBUTING.md) — build/verification recipe and
-evidence rules. [`SECURITY.md`](SECURITY.md) — private disclosure.
-[`CHANGELOG.md`](CHANGELOG.md) — release history.
 
 ---
 
@@ -293,6 +387,9 @@ evidence rules. [`SECURITY.md`](SECURITY.md) — private disclosure.
   note   = {v0.3.1 research report}
 }
 ```
+
+Citation metadata: [`CITATION.cff`](CITATION.cff) (DOI to follow with the
+Zenodo archive).
 
 [GPLv3](LICENSE) — © 2026 nul0 (Future Proofs Tech). Free software:
 share and modify, with source and the same freedoms passed on.
