@@ -206,9 +206,19 @@
      within session noise). KATs byte-exact, primitives_test OK,
      run_all ALL_OK, timing-smoke 0 sign-jumps; KEM path untouched
      (expand_A = clean 512 B root8). Evidence
-     `docs/audit/evidence/k15-simd-bench.log`. Remaining Track 5 levers:
-     chacha blocks8 lane scheduling; sparse-sampler tiling; possible
-     pack16/expand16 fold into the first/last NTT layer.
+     `docs/audit/evidence/k15-simd-bench.log`. ChaCha20 16-block twin
+     (lever 2): `rmdq_chacha20_blocks16_avx2`, two interleaved 8-lane
+     streams with state re-derived for the feed-forward (kills the
+     dependency-bound ~1.1 ops/cycle of the 8-block kernel); 217.0 vs
+     265.2 ns/512 B (-18.2% per byte) interleaved medians, all paths
+     byte-exact vs the Python oracle (8000-case dump; 1024/1025/1500/
+     2048 spot shapes), KEM-768 keygen 11.5->11.2 us (~2%; encaps/
+     decaps unchanged — their streams are <768 B), run_all ALL_OK.
+     Rejected on measurement: 8-block register rescheduling (no gain);
+     pack16/expand16 fold evaluated (20 ns of the 146 ns fwd NTT —
+     sub-1% e2e ceiling, parked). Remaining Track 5 levers: sparse-
+     sampler tiling; deeper ChaCha re-layout (4-block diagonal) if it
+     ever matters.
 7. **Fixed across rounds**: SHAKE multi-block squeeze overflow, k=2 matrix
    flatten bug, NTT inv layer-order + sort-direction bugs, KAT prefix-length
    bug, kem256 e1 weight transcription, kem256 undersized K buffers

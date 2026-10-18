@@ -26,9 +26,15 @@ def main(path):
             continue
         kind = parts[0]
         inlen = int(parts[1])
-        inp = bytes.fromhex(parts[2]) if inlen else b''
-        outlen = int(parts[3])
-        got = bytes.fromhex(parts[4])
+        if inlen:
+            inp = bytes.fromhex(parts[2])
+            outlen = int(parts[3])
+            got = bytes.fromhex(parts[4])
+        else:
+            # inlen==0 prints an empty hex token, which split() drops
+            inp = b''
+            outlen = int(parts[2])
+            got = bytes.fromhex(parts[3])
         assert len(inp) == inlen and len(got) == outlen, 'dump parse'
         if kind == 'BLAKE3':
             exp = P.blake3(inp, outlen)

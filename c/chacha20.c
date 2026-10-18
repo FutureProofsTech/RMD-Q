@@ -6,13 +6,17 @@
 #include "chacha20.h"
 
 #ifdef __AVX2__
-/* AVX2 twin (c/blake3_avx2.c, compiled with -mavx2 on x86_64 only):
- * 8 blocks at once, byte-identical keystream; parity enforced by the
- * KATs and c/primitives_test.c. */
+/* AVX2 twins (c/chacha20_avx2.c, compiled with -mavx2 on x86_64 only):
+ * 8 blocks (512 B) and 16 blocks (1024 B) at once, byte-identical
+ * keystream; parity enforced by the KATs and c/primitives_test.c. */
 void rmdq_chacha20_blocks8_avx2(unsigned char *out,
                                 const unsigned char key[32],
                                 const unsigned char nonce[12],
                                 unsigned counter);
+void rmdq_chacha20_blocks16_avx2(unsigned char *out,
+                                 const unsigned char key[32],
+                                 const unsigned char nonce[12],
+                                 unsigned counter);
 #endif
 
 static unsigned cc_load32(const unsigned char *p) {
@@ -57,6 +61,24 @@ void rmdq_chacha20_keystream(unsigned char *out, unsigned long outlen,
     st[12] = counter;
     for (i = 0; i < 3; i++) st[13 + i] = cc_load32(nonce + 4 * i);
 #ifdef __AVX2__
+    while (outlen - pos >= 1024u) {
+        rmdq_chacha20_blocks16_avx2(out + pos, key, nonce, st[12]);
+        pos += 1024u;
+        st[12] = st[12] + 16u;
+    }
+    if (outlen - pos >= 768u) {
+        /* K15: 768 B (the 3*N PRF stream) is the dominant length. One
+         * 16-block batch into scratch beats 512 B + tail (two kernel
+         * calls) by ~25% on that path; the waste beyond `take` is never
+         * observable (byte-identical output, counter advanced by the
+         * consumed whole blocks exactly like the tail path below). */
+        unsigned char scratch[1024];
+        unsigned long take = outlen - pos, k;
+        rmdq_chacha20_blocks16_avx2(scratch, key, nonce, st[12]);
+        for (k = 0; k < take; k++) out[pos + k] = scratch[k];
+        pos = outlen;
+        st[12] = st[12] + (unsigned)((take + 63u) / 64u);
+    }
     while (outlen - pos >= 512u) {
         rmdq_chacha20_blocks8_avx2(out + pos, key, nonce, st[12]);
         pos += 512u;

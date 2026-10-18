@@ -163,8 +163,15 @@ production**, not further patching of the q = 3329 mask.
   (-22.4%, 1.29x) interleaved probe, sign non-regressed, KAT byte-exact,
   run_all ALL_OK — evidence `docs/audit/evidence/k15-simd-bench.log`.
   KEM path untouched (expand_A = clean 512 B root8).
-- ChaCha20 blocks8 lane scheduling.
-- Sparse-sampler tiling; `pack16`/`expand16` fold passes.
+- ChaCha20 16-block twin (K15 lever 2). DONE: `rmdq_chacha20_blocks16_avx2`
+  (two interleaved 8-lane streams, state not kept live across rounds);
+  217.0 vs 265.2 ns/512 B (-18.2% per byte) interleaved medians, all
+  paths byte-exact vs the Python oracle (8000-case primitives dump +
+  1024/1025/1500/2048 spot shapes vs ref model), KEM-768 keygen
+  11.5->11.2 us (encaps/decaps unchanged: <768 B streams), run_all OK —
+  evidence `docs/audit/evidence/k15-simd-bench.log`.
+- Sparse-sampler tiling; `pack16`/`expand16` fold passes (evaluated:
+  pack+expand = 20 ns of the 146 ns fwd NTT -> <1% e2e ceiling, parked).
 - Every change byte-exact gated and measured interleaved A/B against the
   K11 evidence before adoption; no speculative micro-optimizations.
 
