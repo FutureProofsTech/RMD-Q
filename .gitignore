@@ -59,3 +59,4 @@ c/sample_probe
 c/api_ct
 attack/forge_sig_c
 .challenge-salt
+third_party/mayo/build/

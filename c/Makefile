@@ -77,6 +77,19 @@ test-ntt32: ntt32_test
 gb5-survey: gb5_survey.c ntt32.c ntt32.h ntt32_tables.h
 	$(CC) $(CFLAGS) -w -o /tmp/gb5_survey gb5_survey.c ntt32.c
 	@echo "run: /tmp/gb5_survey <tau> <ntrials>  (see evidence log)"
+# K18: vendored MAYO round-3 (MQ leg of the hybrid signature; docs/19,
+# spec/08). Built through its own CMake tree (ref build, dynamic params,
+# no AES-NI, MAYO_MARCH empty for build determinism) into
+# third_party/mayo/build/ (gitignored). Upstream pin: UPSTREAM file.
+MAYODIR=../third_party/mayo
+mayo-build:
+	cmake -S $(MAYODIR) -B $(MAYODIR)/build -DMAYO_BUILD_TYPE=ref -DENABLE_AESNI=OFF -DENABLE_TESTS=ON -DENABLE_STRICT=ON -DMAYO_MARCH=
+	cmake --build $(MAYODIR)/build -j
+# Official NIST KAT gate: test_kat re-derives keys/signatures from the
+# shipped seeds and compares against the frozen PQCsignKAT .rsp files
+# (all four parameter sets, ~2 s total; upstream evidence, unmodified).
+mayo-kat: mayo-build
+	cd $(MAYODIR)/build/test && ./mayo_test_kat MAYO-1 && ./mayo_test_kat MAYO-2 && ./mayo_test_kat MAYO-3 && ./mayo_test_kat MAYO-5 && echo "mayo-kat: all four parameter sets PASSED"
 sig4_512: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=2 -o sig4_512 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 sig4_768: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)

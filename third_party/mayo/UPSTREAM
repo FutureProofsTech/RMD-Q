@@ -1,0 +1,14 @@
+repo    https://github.com/PQCMayo/MAYO-C.git
+branch  round3
+commit  805d5705581810f0529f6ae0c398e3d83c3fec29 (2026-08-31)
+fetched 2026-10-19
+
+Vendored subset (upstream tree copied verbatim, no local patches):
+  CMakeLists.txt  LICENSE  NOTICE  README.md  .cmake/  include/  src/
+  KAT/  test/  apps/
+Excluded: .git  .github  build  integration  scripts  .gitignore  .astylerc
+
+MAYO is the MQ leg of the RMD-Q hybrid signature (K18, docs/19). It is
+built through its own CMake (make -C c mayo-build) and gated by the
+upstream NIST KATs (make -C c mayo-kat). License: Apache-2.0 (see
+LICENSE/NOTICE). Do not patch files in this tree; bump UPSTREAM instead.
