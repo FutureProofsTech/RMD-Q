@@ -201,8 +201,10 @@ with a clean miss. Update before release.*
   hints, D=10; py still trimmed); `c/sig_prod.c` derives the challenge
   from recomputed w1/py' and cross-checks both against KAT values;
   hint tampers (drop/flip/reorder) covered in `tests/test_sig_prod.py`.
-  Wires then 1727/2573/3429 B (v3 estimate; superseded by the v4
-  redesign: measured 2362/3520/4678 B, ML-DSA-comparable).
+  Wires then 1727/2573/3429 B (v3 estimate; superseded twice: v4
+  measured 2362/3520/4678 B, then the shipped v5 measures
+  1186/1762/2338 B after the MQ leg was deleted -- see the P0.2 addendum
+  below).
 - CT hardening: Barrett branchless (objdump 0 jumps); NTT 4x unroll
   (identical schedule); Keccak Rho-Pi unrolled (chain verified),
   squeeze lane-stored. Portable ceiling ~0.16 ms/trial CBD.
@@ -263,3 +265,30 @@ ML-DSA-style rejection sampling are feasible. Full finding, math, and redesign
 options: `docs/audit/P0-signature-forgery.md`. KEM track NOT affected.
 This is the first break found by an external reviewer; it is recorded
 here with the same prominence as internal wins.
+
+## Addendum: P0.2 v4 signing-key recovery (2026-10-19)
+
+Found by this project's own verification while scoping the next phase:
+the v4 dual-opening wire leaks the signing secret `s` from ONE signature
+through two independent channels.
+
+1. Shared-mask difference: both responses use one mask `y`, so
+   `z_mq - z_lat = (c_scalar - c)*s` holds exactly; `s` follows from one
+   linear solve over `Z_q[X]/(X^256+1)` (256 up to inversion).
+2. Polar-opening linearity: the transmitted `h = B(s, z_mq)` is the
+   polar form of the planted quadratic; its coordinates are linear in
+   `s`, so sampled `h` coordinates alone give a growing linear system
+   (rank 157/512 after ~40 signatures, saturating).
+
+Reproducer: `attack/extract_sig4.py` (recovers full `s` on signature #1
+in ~1.7 s; exit 0 = demonstrated); evidence
+`docs/audit/evidence/k16-p02-key-recovery.log`; full write-up
+`docs/audit/P0.2-signature-key-recovery.md`. Impact: v4.0.0's
+unforgeability claim is void; the shared-`s` KEM exposure is limited in
+shipped code (the C API's signature/KEM entry points are still the v3
+toy-q track, so no shipped artifact pairs a KEM with the v4 wire; API
+switch is an open decision). Fix (reviewer-selected): **v5 deletes the
+MQ leg entirely** -- lattice-only ML-DSA shape, no `py`/`h`/`z_mq`/
+`c_scalar`/`seed_P`/`P` in any artifact, wire 1186/1762/2338 B (nh=0),
+KAT-pinned in C+Python, CBMC-canonicalized, forgery rejected in CI.
+KEM track NOT affected.

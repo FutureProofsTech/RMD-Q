@@ -22,6 +22,6 @@ must resolve before the corresponding claim upgrades.
 
 1. `02-problem.md`: is planted-MQ well-posed? Attack the uniformity argument.
 2. `04-kem.md`: FO transform soundness over the joint relation; implicit-reject edge cases.
-3. `05-signature.md`: the dual opening; the homogeneity restriction — necessary and sufficient?
+3. `05-signature.md`: the shipped v5 single opening (the v4 dual opening was removed after P0.2); the homogeneity restriction in the v1-v4 record — necessary and sufficient?
 4. `ref/joint_hybrid.py`: XL counting assumptions; find a cheaper joint path.
 5. `ref/estimate_security.py`: the 20-bit N=768 optimism — model bug or reality?
