@@ -85,10 +85,12 @@ user-gated: Zenodo integration enablement (then the DOI is wired into
   into `CITATION.cff` and `README.md` (`.zenodo.json` is already in tree).
 - Extend `docs/13-submission.md` with the ePrint posting checklist.
 
-## Track 1 — Signature v4: large-q redesign (K13+, toward production)
+## Track 1 — Signature v4 → v5 (large-q redesign; MQ leg removed) (K13+)
 
-Status: **COMPLETE (G4.1–G4.6, 2026-10-18): v4 implemented, QA'd, and
-released as v0.4.0.**
+Status: **v4 COMPLETE (G4.1–G4.6, 2026-10-18, released as v0.4.0) but
+later VOIDED by P0.2** (one-signature key recovery from the dual
+opening, `docs/audit/P0.2-signature-key-recovery.md`). **v5 supersedes
+it — see K16 below.**
 `docs/17-sig-v4-design.md` locks q = 8380417 (ML-DSA's modulus),
 γ₁ = 2^17, the dual opening, verifier range-checks (the P0 root cause),
 full-width `py` binding, and a calibrated wire: 2362/3520/4678 B + hints
@@ -137,6 +139,38 @@ production**, not further patching of the q = 3329 mask.
   masking schedule) reviewed by the user **before** any C port.
 - Affected-artifacts checklist: `docs/audit/P0-signature-forgery.md`
   (line 135 onward). Shipped only in a v0.4 release.
+
+### K16 — v5: MQ leg removed (P0.2 redesign) — 2026-10-19
+
+**Finding P0.2** (verification while scoping K16): the v4 wire leaks
+`s` from ONE signature through two independent channels — the shared
+mask (`z_mq − z_lat = (c_scalar − c)·s`, exact linear solve) and the
+transmitted polar opening (`h = B(s, z_mq)`, linear in `s`; 157/512
+sampled-rank saturation). `attack/extract_sig4.py` recovers the full
+secret on signature #1; evidence `k16-p02-key-recovery.log`. Reviewer
+decision: **remove the MQ leg (v5)**, not repair.
+
+- K16 core (shipped, commit `858c42f`): `ref/rmdq_sig5.py` (single
+  opening, `sig5`-versioned domains, no `py`/`h`/`z_mq`/`c_scalar`/
+  `seed_P`/`P`), KATs `tests/kat_sig5_*.json` (main + hint vectors,
+  nh = 1), C port `c/sig5.c`/`.h` + `c/sig5_kat.c` byte-exact at
+  k = 2/3/4, `tests/test_sig5.py` + `tests/test_forge_rejected5.py`
+  gating `run_all.sh`/CI. Wire drops to **1186/1762/2338 B** (nh = 0;
+  +3 B at nh = 1) — ≈0.5× ML-DSA-44/65/87; pk 1552/2320/3088 B,
+  sk 4624/6928/9232 B. Forge (`attack/forge_sig5.py`) rejected on the
+  z-range check.
+- K16.5 (shipped, commit `4657f9a`): signature-side gap rows all
+  closed — G-B1' (`c/cbmc_sig5.c`, 4 CBMC harnesses incl. `de5`
+  canonicality, CI-gated), G-B2' (`ref/renyi_v5.py`: exact Rényi ≤
+  0.0028/0.0042/0.0056 bits, acceptance 0.739/0.565/0.393), G-B5
+  (`c/gb5_survey.c`: challenge-difference non-invertibility 2.55–3.27e-5
+  ≈ 256/q, explicit additive extraction term). Evidence logs
+  `k16-cbmc-sig5.log`, `k16-gb2-renyi.log`, `k16-gb5-invertibility.log`.
+- K16.6 (in progress): docs/spec/papers/README/CHANGELOG sync to v5
+  (this pass); release as v0.5.0 after green CI.
+- Open: API-switch decision (`c/rmdq_api.c` sig entry points are still
+  the v3 toy-q track; v5 is standalone) — reviewer decision, not done
+  silently. KEM track untouched throughout.
 
 ## Track 3 — Cryptanalysis campaigns (K14)
 

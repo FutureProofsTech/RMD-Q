@@ -34,25 +34,27 @@ $\approx$250/430/670\,B but is not implemented.
 \begin{center}
 \begin{tabular}{lrl}
 \toprule
-Row & Standard & RMD-Q v4 \\
+Row & Standard & RMD-Q v5 \\
 \midrule
-Cat I & ML-DSA-44: 2420\,B & \textbf{2362\,B} ($0.98\times$) \\
-Cat III & ML-DSA-65: 3309\,B & 3520\,B ($1.06\times$) \\
-Cat V & ML-DSA-87: 4627\,B & 4678\,B ($1.01\times$) \\
-Cat I & Falcon-512: $\approx$666\,B & 2362\,B \\
-Cat V & Falcon-1024: $\approx$1280\,B & 4678\,B \\
-Cat I & SLH-DSA-128s: 7856\,B & \textbf{2362\,B} ($3.3\times$) \\
+Cat I & ML-DSA-44: 2420\,B & \textbf{1186\,B} ($0.49\times$) \\
+Cat III & ML-DSA-65: 3309\,B & 1762\,B ($0.53\times$) \\
+Cat V & ML-DSA-87: 4627\,B & 2338\,B ($0.51\times$) \\
+Cat I & Falcon-512: $\approx$666\,B & 1186\,B \\
+Cat V & Falcon-1024: $\approx$1280\,B & 2338\,B \\
+Cat I & SLH-DSA-128s: 7856\,B & \textbf{1186\,B} ($6.6\times$) \\
 One codebase & No (separate stacks) & Yes (7.3\,KiB linked core) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Sizes include the $t{\times}3$\,B MQ opening $h$; hints add $\approx$3\,B each ($\approx$0.1\% of coefficients at
-the frozen parameters); RMD-Q v4 is ML-DSA-comparable at all three
-levels rather than uniformly smaller, and remains $3.3$--$6.4\times$
-below the SLH-DSA small-signature sets. The joint claim was retracted
-in K15e (the MQ leg carries no soundness; Section~\ref{sec:nonclaims}); the v3 forgery and the v4 fix are
-described in Section~\ref{sec:sig}.
+Sizes are the shipped v5 wires (nh${=}0$; hints add $+3$\,B at
+nh${=}1$, $\approx$0.1 hints per signature at the frozen parameters);
+RMD-Q v5 is \emph{about half} ML-DSA at all three levels and remains
+$6.6$--$12.7\times$ below the SLH-DSA small-signature sets. The joint
+claim was retracted in K15e and is moot in v5 (the MQ leg is deleted
+after P0.2; Section~\ref{sec:nonclaims}); the v3 forgery, the v4 P0.2
+key recovery, and the v5 deletion are described in
+Section~\ref{sec:sig}.
 
 \begin{figure}[h]
 \centering
@@ -60,21 +62,21 @@ described in Section~\ref{sec:sig}.
   \node[left] at (-0.2,4.4) {ML-DSA-44};
   \fill[gray!50] (0,4.1) rectangle (4.84,4.7);
   \node[left] at (-0.2,3.6) {RMD-Q-512};
-  \fill[black!70] (0,3.3) rectangle (4.72,3.9);
+  \fill[black!70] (0,3.3) rectangle (2.37,3.9);
   \node[left] at (-0.2,2.6) {ML-DSA-65};
   \fill[gray!50] (0,2.3) rectangle (6.62,2.9);
   \node[left] at (-0.2,1.8) {RMD-Q-768};
-  \fill[black!70] (0,1.5) rectangle (7.04,2.1);
+  \fill[black!70] (0,1.5) rectangle (3.52,2.1);
   \node[left] at (-0.2,1.0) {ML-DSA-87};
   \fill[gray!50] (0,0.7) rectangle (9.25,1.3);
   \node[left] at (-0.2,0.2) {RMD-Q-1024};
-  \fill[black!70] (0,-0.1) rectangle (9.36,0.5);
+  \fill[black!70] (0,-0.1) rectangle (4.68,0.5);
   \draw[->] (0,-0.5) -- (10,-0.5) node[right] {bytes (500\,B per unit)};
   \foreach \x in {0,2,4,6,8,10} \draw (\x,-0.5) -- (\x,-0.65) node[below] {\x};
 \end{tikzpicture}
-\caption{Signature sizes: RMD-Q v4 (dark) against ML-DSA (light) at all
-three levels --- comparable, not uniformly smaller ($-2\%$, $+6\%$,
-$+1\%$ at Categories I/III/V). Scale: 500 bytes per horizontal unit.}
+\caption{Signature sizes: RMD-Q v5 (dark) against ML-DSA (light) at all
+three levels --- about half ($0.49\times$, $0.53\times$, $0.51\times$ at
+Categories I/III/V). Scale: 500 bytes per horizontal unit.}
 \label{fig:sizes}
 \end{figure}
 

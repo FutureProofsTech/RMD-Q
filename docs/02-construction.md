@@ -67,13 +67,13 @@ Key same as KEM (shared `s,P` allowed; separate seeds recommended for domain sep
 3. Check `P(z) == py + c*h` (quadratic consistency, since `P(s)=0` term drops). Check `c == H(mu || w'_compressed || py || ...)`.
 4. Accept iff all hold.
 
-Security sketch (not proof): EUF-CMA needs forging `(z,c)` satisfying both lattice approx + quadratic consistency without `s`; zero-knowledge from rejection sampling + masking `y` hiding `s` (MLWE-style). Concrete analysis: kill-phase + K7 (`docs/results/cryptanalysis.md`); the v3 track is broken (P0) and redesigned as v4 (shipped v0.4.0; joint claim retracted — MQ leg carries no soundness, K15e).
+Security sketch (not proof): EUF-CMA needs forging a bounded `z` with `c̃ = H(mu ‖ pack_w1(HighBits(A·z − c·b)))` without `s`; zero-knowledge from rejection sampling (exact Rényi constants: `ref/renyi_v5.py`). Concrete analysis: kill-phase + K7 (`docs/results/cryptanalysis.md`); the v3 track is broken (P0) and the v4 dual opening leaked the key from one signature (P0.2) — the shipped v5 deletes the MQ leg (lattice-only, ML-DSA shape; joint claim retracted — P1 dissolved, K15e).
 
 ## Sizes (measured; per-set table in 07)
 
 * KEM (K4.1 freeze, comp=1): pk/ct = 800/768 B (512), 1184/1248 B (768),
   1568/1664 B (1024); `sk` embeds the full `pk` by design.
-* Signature v4 (shipped C serializer; post-P0 redesign): 2362/3520/4678 B (+≈3 B/hint), ML-DSA-comparable; joint claim retracted (K15e), see docs/14 §B item 4.
+* Signature v5 (shipped C serializer; post-P0/P0.2 redesign): 1186/1762/2338 B (nh=0; +3 B at nh=1; ≈0.5× ML-DSA-44/65/87), pk/sk 1552/2320/3088 and 4624/6928/9232 B; joint claim retracted (K15e), see docs/14 §B and docs/17 §13.
 
 ## Implementation notes
 

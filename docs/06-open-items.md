@@ -81,9 +81,10 @@
    end-to-end via fpylll (within ~1 bit, conservative). 100k
    compressed (10,5) C trials: 0 failures.
    BLOCKING for Cats (post-K7): MQ rationale (N3b), planted kill-phase
-   at scale (N3a regularity), GAP-3/4 (proofs), Sig prod analysis
-   (v4 shipped; joint claim retracted — P1 dissolved, K15e). K7 closed hints-variants/BKW/quantum-walk at analysis
-   level.
+   at scale (N3a regularity), GAP-3/4 (proofs), Sig analysis (v5 shipped:
+   MQ leg deleted after P0/P0.2; signature-side proof gaps closed in
+   K16.5; joint claim retracted — P1 dissolved, K15e). K7 closed
+   hints-variants/BKW/quantum-walk at analysis level.
 5. **Toolchains [CLOSED]**: arm-none-eabi-gcc-cs, valgrind,
    libasan/ubsan installed. ASan+UBSan clean, valgrind 0 errors
    (selftest/kem_fo/kem256), M4    `-Werror` clean (K5.5 re-measure, 2026-10-18;

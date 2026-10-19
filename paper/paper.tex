@@ -31,7 +31,10 @@ with a sparse multivariate-quadratic constraint $P(s)=0$ over the same
 secret: breaking an instance requires a lattice decoder \emph{and} an MQ
 solver together --- neither alone suffices. From one assumption we build
 both a Fujisaki-Okamoto key-encapsulation mechanism and a Fiat-Shamir
-signature with dual lattice/MQ openings and hint-compressed commitments,
+signature --- shipped lattice-only and ML-DSA-shaped with
+hint-compressed commitments, after our own P0 (v3 forgery) and P0.2
+(one-signature key recovery in the v4 dual opening) findings removed
+the MQ leg; all three generations are documented ---
 sharing ring arithmetic, XOF layer, and codebase (constant-time by
 default, AVX2 backend on x86-64, 7.3\,KiB (7{,}456\,B) linked crypto core
 on Cortex-M4). This report documents the assumption (including two plantable
@@ -110,10 +113,11 @@ candidates the quadratic check rejects; an MQ-only attacker finds roots
 that violate the noisy equations. From this single joint assumption we
 derive both key encapsulation (Fujisaki-Okamoto, following the ML-KEM
 template) and
-signatures (Fiat-Shamir with a dual opening over a large modulus,
-response bounds checked first, hint-compressed commitments; the v4
-redesign shipped after the v3 forgery was found and fixed,
-Section~\ref{sec:sig}), on one
+signatures (Fiat-Shamir, ML-DSA-shaped over a large modulus,
+response bounds checked first, hint-compressed commitments; shipped as
+v5 after this project's own P0 (v3 forgery) and P0.2 (v4 one-signature
+key recovery from the dual opening) findings forced the MQ leg's
+deletion, Section~\ref{sec:sig}), on one
 shared codebase that is constant-time by default, provides
 an AVX2 backend, and is cross-checked byte-for-byte against an independent
 Python reference on every test vector. At frozen Category-I/III/V
@@ -161,12 +165,13 @@ Breaking either primitive requires solving \emph{both} legs jointly.}
   analysis ($+14\%$, 0.316 precision).
 \item \textbf{Two constructions from one assumption (Sections~\ref{sec:kem},
   \ref{sec:sig}).} An FO-KEM with implicit rejection at three parameter
-  sets (raw and frozen compressed wires, sparse and CBD flavors, full
-  encaps/decaps running in C) and a v4 Fiat-Shamir signature: one shared
-  mask, dual opening with bounded responses (the verifier range-checks
-  first --- the root-cause fix for the v3 forgery found by this project's
-  own review), full-width MQ binding, hint-compressed lattice
-  commitment, ML-DSA-comparable wire sizes --- with C keygen, signing,
+sets (raw and frozen compressed wires, sparse and CBD flavors, full
+encaps/decaps running in C) and a v5 Fiat-Shamir signature: one mask,
+one response, bounded and range-checked first (the root-cause fix for
+the v3 forgery found by this project's own review; the v4 dual opening
+was itself then found to leak the key from one signature, P0.2, and is
+removed), hint-compressed lattice commitment, about half of ML-DSA
+wire sizes --- with C keygen, signing,
   and verification byte-exact through a public API, and the retargeted
   forgery rejected by a permanent regression gate
   (Section~\ref{sec:sig}). Two found-by-testing

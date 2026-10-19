@@ -41,37 +41,37 @@ random-oracle model with the bound of~\eqref{eq:fokem}.
 
 \subsection{Fiat-Shamir signatures}
 
-Let $\Sigma$ be the v4 Sigma protocol of Section~\ref{sec:sig} with
-commitments $(w_1,\mathit{py})$, challenge $(c,c_s)$, responses
-$(z_{\mathrm{lat}},z_{\mathrm{mq}},h)$. Special soundness: two accepting
-transcripts sharing $(w_1,\mathit{py})$ with $c\ne c'$ satisfy
-$z_{\mathrm{lat}}-z'_{\mathrm{lat}} = (c-c')s$ and
-$z_{\mathrm{mq}}-z'_{\mathrm{mq}} = (c_s-c'_s)s$ \emph{exactly} --- the
-v4 responses are exact and range-checked (the v3 low-part noise term is
-gone), so extraction of $s$ from a difference of two sparse challenges
-(equivalently
-$A(z{-}z')-(c{-}c')b = (c{-}c')e$ with tiny $e$) is exact; both
-transcripts also satisfy the MQ identity
-$P(z_{\mathrm{mq}}) = \mathit{py} + c_s h$ over the same $P$. The MQ leg
-buys nothing unforgeability-wise beyond the lattice leg: its response map
-is onto ($h$ is free per equation, $z_{\mathrm{mq}}=0$ is legal), so the
-verifier re-derives an attacker-controlled value rather than checking a
-witness, and the extractor reads only the lattice halves
-(\textbf{K15e}; \texttt{docs/14-proof-sketches.md}~\S B item 4). The
-joint claim is retracted, not conditioned.
-Fiat-Shamir in the ROM lifts this to unforgeability via the forking lemma
-at the outer query $H(\mu,\mathrm{com})$: equal commitments mean equal
-$(w_1,\mathit{py})$ up to hash collision (G-B1$'$: formalize hinted
-extraction under the v4 bounds). Zero-knowledge: rejection sampling with
-the norm bounds above (G-B2$'$: R\'enyi constants; the v3 one-time-pad
-argument died with the parameters); hints are a deterministic public
-function of the transcript (G-B1$'$). The 1-bit scalar challenge serves
-auxiliary binding only and never standalone soundness.
+Let $\Sigma$ be the shipped v5 Sigma protocol of
+Section~\ref{sec:sig} with commitment $w_1$, challenge $c$, response
+$z = y + cs$ --- one opening, ML-DSA shape. Special soundness: two
+accepting transcripts sharing $w_1$ with $c\ne c'$ satisfy
+$z - z' = (c-c')s$ \emph{exactly} (the response is exact and
+range-checked; the v3 low-part noise term is gone), so extraction of
+$s$ is one exact linear solve. The challenges are $\tau$-sparse
+$\pm1$; $c - c'$ fails to be invertible in $\mathbb{Z}_q[X]/(X^{256}+1)$
+iff it shares a root with $X^{256}+1$, measured at $113/137/107$ hits
+per $2^{22}$ trials for $\tau = 39/49/60$ ($2.55$--$3.27\times10^{-5}
+\approx 256/q \approx 2^{-15.0}$; \textbf{G-B5}, closed) --- carried as
+an explicit additive extractability-failure term, which a FIPS~204-style
+$\mathsf{SelfTargetMSIS}$ presentation absorbs into its named allowance.
+The v4 record (dual opening) is \emph{not} used: P0.2 showed its
+shared-mask second response leaked $s$ from one signature
+(\texttt{docs/audit/P0.2-signature-key-recovery.md}); v5 deletes the MQ
+leg and the polar opening $h$, and the joint claim stays retracted
+(\textbf{K15e}). Fiat--Shamir in the ROM lifts soundness via the forking
+lemma at the outer query $H(\mu,w_1)$: equal commitments mean equal
+$(w_1)$ up to hash collision (\textbf{G-B1$'$}, closed: the shipped
+decoder canonicality is machine-checked, any accepted wire reserializes
+byte-identically, \texttt{c/cbmc\_sig5.c}). Zero-knowledge: single-leg
+rejection sampling with the norm bound above (\textbf{G-B2$'$}, closed:
+exact order-2 R\'enyi losses $\le 0.0028/0.0042/0.0056$ bits,
+acceptance $0.739/0.565/0.393$, \texttt{ref/renyi\_v5.py}); hints are a
+deterministic public function of the transcript.
 
 \begin{theorem}[Signature sketch, conditional]
-Assuming G-B1$'$ (hinted special soundness), G-B2$'$ (rejection-sampling
-ZK), and G-B3$'$ ($=$ G-A3 for signing keys, reduced in K15e to named
-standard assumptions: sparse-MQ/PoSSo solving or search MLWE), the v4
-signature scheme is unforgeable in the ROM.
-QROM lifting is explicitly out of scope (G-B4).
+Assuming the closed gap rows above (G-B1$'$ machine-checked; G-B2$'$
+exact constants; G-B5 counted with its explicit $256/q$ allowance) plus
+search fixed-weight-secret module-LWE and collision resistance of the
+challenge hash, the v5 signature scheme is unforgeable in the ROM.
+QROM lifting is explicitly out of scope (G-B4). No category is claimed.
 \end{theorem}

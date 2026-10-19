@@ -60,40 +60,46 @@ fixes the root cause, is implemented byte-exact in Python and C, and the
 retargeted attack is rejected by a permanent regression gate; the KEM is
 unaffected.
 
-v4 keeps the Fiat-Shamir dual-opening skeleton over one mask but moves
-to a large modulus $q = 8{,}380{,}417$ ($n=256$, $\gamma_1 = 2^{17}$,
-$\eta = \eta_e = 2$; the ML-DSA ring shape, chosen so bounded masking
-fits). Per attempt one uniform mask $y$ is drawn and commitments
-$w = Ay$, $\mathit{py} = P(y)$ computed; the challenge binds the
-\emph{full} $\mathit{py}$, $c = H(\mu, w_1, \mathrm{pack}(\mathit{py}))$
-with $\mu = H(\mathrm{pk}, m)$, from which the sparse
-$c_{\mathrm{poly}}$ (weight $\tau = 39/49/60$) and
-$c_{\mathrm{scalar}} \in \{1,2\}$ are derived. Responses
-$z_{\mathrm{lat}} = y + c_{\mathrm{poly}}s$,
-$z_{\mathrm{mq}} = y + c_{\mathrm{scalar}}s$ are bounded, and signing
-rejects and re-samples unless
-$\|z_{\mathrm{lat}}\|_\infty \le \gamma_1 - \beta_{\mathrm{lat}}$
-($\beta_{\mathrm{lat}} = 78/98/120$, ML-DSA margins) and
-$\|z_{\mathrm{mq}}\|_\infty \le \gamma_1 - 4$; the wire carries
-$c$ (32\,B), the MQ polar opening $h$ ($3\,B\times t$), the
-hint-compressed lattice commitment $w_1$ (signed hints, $\approx$0.1\%
-rate), both responses at 18 bits/coefficient, and
-the hint list, totaling \textbf{2362/3520/4678\,B} ($+\approx$3\,B per
-hint) --- ML-DSA-comparable ($0.98\times/1.06\times/1.01\times$
-ML-DSA-44/65/87) and $3.3$--$6.4\times$ below SLH-DSA-128s/192s/256s.
-\textbf{The verifier checks both response bounds first} (the P0 fix),
-then reconstructs $w_1'$ via hints and
-$\mathit{py}' = P(z_{\mathrm{mq}}) - c_{\mathrm{scalar}} h$, and
-accepts iff the extremes agree and $c$ re-derives; the MQ identity
-holds by bilinearity with $h$ the bilinear opening of $P$. Key formats:
-$\mathrm{pk} = \mathrm{seed}_A \| \mathrm{seed}_P \| \mathrm{pack}_{23}(b)
-\| P\text{-triples}$ ($2240/3176/4448$\,B --- the triples are public
-data but derivable only from $\mathrm{seed}_P$ together with $s$, so
-they travel in $\mathrm{pk}$);
-$\mathrm{sk} = \mathrm{pack}_{23}(s) \| \mathrm{pack}_{23}(e) \| \mathrm{pk}$
-($5312/7784/10592$\,B). The signature's MQ leg is bound per
-transcript yet carries no soundness (its response map is onto); the claim
-reduces to the lattice leg and the standard ingredients stated in
+v4 bounded and re-checked every response at a large modulus
+$q = 8{,}380{,}417$ ($n=256$, $\gamma_1 = 2^{17}$, $\eta = \eta_e = 2$;
+the ML-DSA ring shape) with one shared mask per attempt --- and was then
+found by this project's own verification to leak $s$ from \emph{one}
+signature (P0.2): the shared-mask difference
+$z_{\mathrm{mq}} - z_{\mathrm{lat}} = (c_{\mathrm{scalar}} -
+c_{\mathrm{poly}})s$ inverts exactly, and the transmitted polar opening
+$h = B(s, z_{\mathrm{mq}})$ is linear in $s$ as well
+(\texttt{docs/audit/P0.2-signature-key-recovery.md};
+\texttt{attack/extract\_sig4.py} recovers the secret on signature
+$\#1$). The shipped \textbf{v5} therefore deletes the MQ leg outright:
+one Fiat--Shamir response, ML-DSA-shaped. Per attempt one uniform mask
+$y$ is drawn, $w = Ay$, $w_1 = \mathrm{HighBits}(w)$ (the ML-DSA
+$\gamma_2=(q-1)/88$ split); the challenge
+$c = H(\mu, \mathrm{pack}(w_1))$, $\mu = H(\mathrm{pk},m)$, yields a
+sparse $c_{\mathrm{poly}}$ (weight $\tau = 39/49/60$); the response
+$z = y + c_{\mathrm{poly}}s$ is bounded, and signing rejects and
+re-samples unless
+$\|z\|_\infty \le \gamma_1 - \beta$ ($\beta = \tau\eta = 78/98/120$;
+acceptance $0.739/0.565/0.393$ with exact R\'enyi loss
+$\le 0.0028/0.0042/0.0056$ bits). The wire carries $c$ (32\,B),
+$z$ (18 bits/coefficient), and the $\mathrm{HighBits}$ hint list (u16
+count, u16 entries, packed sign bits; $\approx0.1$ hints per signature),
+totaling \textbf{1186/1762/2338\,B} (nh${=}0$; $+3$\,B at nh${=}1$)
+--- $\approx$half ML-DSA ($0.49\times/0.53\times/0.51\times$
+ML-DSA-44/65/87) and $6.6$--$12.7\times$ below SLH-DSA-128s/192s/256s.
+\textbf{The verifier checks the response bound first} (the P0 fix),
+reconstructs $w_1' = \mathrm{use\_hints}(w_1, Az - cb)$, and accepts iff
+$H(\mu,\mathrm{pack}(w_1'))$ re-derives $c$. There is no
+$\mathit{py}$, $h$, $z_{\mathrm{mq}}$, $c_{\mathrm{scalar}}$,
+$\mathrm{seed}_P$, or $P$ anywhere in the artifacts. Key formats:
+$\mathrm{pk} = \mathrm{seed}_A \| \mathrm{pack}_{23}(b)$
+($1552/2320/3088$\,B);
+$\mathrm{sk} = \mathrm{pack}_{23}(s) \| \mathrm{pack}_{23}(e) \|
+\mathrm{pk}$ ($4624/6928/9232$\,B). The claim reduces to
+fixed-weight-secret module-LWE (search) in the ROM plus collision
+resistance of the challenge hash, with the explicit
+$\approx 256/q \approx 2^{-15}$ extractability term stated in
+Section~\ref{sec:proofs} (a FIPS~204-style $\mathsf{SelfTargetMSIS}$
+presentation absorbs it); the joint (non-)claim is in
 Section~\ref{sec:nonclaims}.
 
 \begin{figure}[h]
@@ -104,22 +110,19 @@ Section~\ref{sec:nonclaims}.
   box/.style={rectangle, draw, rounded corners, align=center, inner sep=4pt}]
   \node[party] (S) at (0,0) {Signer};
   \node[party] (V) at (10,0) {Verifier};
-  \draw[msg] (1.2,-0.8) -- node[above] {$y\gets U;\;\; w=Ay;\;\; \mathit{py}=P(y)$} (8.8,-0.8);
-  \node[box] at (5,-1.7) {$c = H(\mu, w_1, \mathit{py}),\quad
-    z_{\mathrm{lat}} = y + c\cdot s,\quad
-    z_{\mathrm{mq}} = y + c_s\cdot s$};
+  \draw[msg] (1.2,-0.8) -- node[above] {$y\gets U;\;\; w=Ay;\;\; w_1=\mathrm{HighBits}(w)$} (8.8,-0.8);
+  \node[box] at (5,-1.7) {$c = H(\mu, w_1),\quad
+    z = y + c\cdot s$};
   \draw[msg] (1.2,-2.6) -- node[above]
-    {$(w_1, \mathrm{hints}, c, z_{\mathrm{lat}}, z_{\mathrm{mq}}, h)$} (8.8,-2.6);
-  \node[box] at (5,-3.7) {$w' = Az_{\mathrm{lat}}-c\cdot b;\;\;
-    w_1' = \mathrm{use\_hints}(\cdot,w');\;\;
-    \mathit{py}' = P(z_{\mathrm{mq}})-c_s h$};
-  \node[box] at (5,-4.8) {first $\|z_{\mathrm{lat}}\|_\infty \le \gamma_1-\beta_{\mathrm{lat}}$,
-    $\|z_{\mathrm{mq}}\|_\infty \le \gamma_1-4$; then accept iff $w_1'=w_1$,
-    $\mathit{py}'$ consistent, $c$ re-derives};
+    {$(c, z, \mathrm{hints})$} (8.8,-2.6);
+  \node[box] at (5,-3.7) {$w' = Az-c\cdot b;\;\;
+    w_1' = \mathrm{use\_hints}(\cdot,w')$};
+  \node[box] at (5,-4.8) {first $\|z\|_\infty \le \gamma_1-\beta$;
+    then accept iff $c$ re-derives from $H(\mu,w_1')$};
 \end{tikzpicture}
-\caption{Signature transcript: one mask, two openings, hint-compressed
-commitment; the verifier range-checks both responses first (the v4 P0
-fix). $w$ and $\mathit{py}$ never travel the wire.}
+\caption{Signature transcript (v5): one mask, one response,
+hint-compressed commitment; the verifier range-checks the response first
+(the P0 root-cause fix). $w$ and $w_1$ never travel the wire.}
 \label{fig:sig}
 \end{figure}
 Section~\ref{sec:nonclaims} states what remains open (proof sketches with
@@ -153,6 +156,6 @@ smaller $(10,3)$ fails $2^{-137.3}$), 768 $(12,3)$ 1248\,B at $2^{-192.7}$
 ($(12,2)$ fails $2^{-88.3}$), 1024 $(12,4)$ 1664\,B at $2^{-205.3}$
 ($(12,3)$ fails $2^{-152.6}$) --- so Category I ties ML-KEM-512 exactly and
 III/V trail by 160/96\,B, recorded openly. Public keys tie ML-KEM
-byte-for-byte (800/1184/1568\,B); v4 signatures serialize
-2362/3520/4678\,B in C ($+\approx$3\,B/hint; \texttt{docs/12},
+byte-for-byte (800/1184/1568\,B); v5 signatures serialize
+1186/1762/2338\,B in C (nh${=}0$, $+3$\,B at nh${=}1$; \texttt{docs/12},
 \texttt{docs/17}).

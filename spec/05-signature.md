@@ -43,7 +43,12 @@ hedged-vs-deterministic policy, rejection-rate analysis, C at n=256, and
 zero-knowledge sketches all landed with the v3 track (t/m 8/12, 10/12,
 12/16; wire then 2158/3208/4275 B; docs/14 and paper §proofs) — v3 is
 broken per the P0 banner above and kept as the regression record; v4
-(v0.4.0) is the shipped redesign with wire 2362/3520/4678 B.
+(v0.4.0) bounded the responses but its dual opening leaked `s` from one
+signature (P0.2,
+`docs/audit/P0.2-signature-key-recovery.md`) and is kept as a record
+too. The shipped **v5** deletes the MQ leg (lattice-only ML-DSA shape,
+`docs/17` §13): wire **1186/1762/2338 B**, KAT-pinned byte-exact in
+C+Python, CBMC-canonical, forgery rejected in CI.
 
 ## KAT references
 

@@ -1,16 +1,31 @@
-# Results: Signatures (v4 shipped; v2/v3 P0 record below)
+# Results: Signatures (v5 shipped; v4/v3 P0.2/P0 records below)
 
-> v1/v2/v3 below are the toy/broken-record lineage. The shipped
-> production track is **v4** (`ref/rmdq_sig4.py`, `c/sig4.c`,
-> `docs/17-sig-v4-design.md`; KAT/wire/perf rows in `docs/12` and the
-> tables below where marked v4). No security level is claimed until
+> v1/v2/v3/v4 below are the toy/broken-record lineage. The shipped
+> production track is **v5** (`ref/rmdq_sig5.py`, `c/sig5.c`,
+> `docs/17-sig-v4-design.md` §13). No security level is claimed until
 > plan M6; the joint claim is retracted (K15e: P1 dissolved — MQ leg
-> carries no soundness; lattice-only extraction;
-> `docs/14-proof-sketches.md` §B). The v3 track was forged
-> (`docs/audit/P0-signature-forgery.md`) and is kept as the regression
-> record.
+> carried no soundness; `docs/14-proof-sketches.md` §B, re-derived for
+> v5 with every signature-side gap row closed in K16.5). The v3 track
+> was forged (`docs/audit/P0-signature-forgery.md`); the v4 track
+> leaked its signing key from one signature
+> (`docs/audit/P0.2-signature-key-recovery.md`) — both kept as
+> regression records.
 
-## v4 (shipped, 2026-10-18)
+## v5 (shipped, 2026-10-19) — MQ leg removed (P0.2 redesign)
+
+| Check | Result |
+|-------|--------|
+| Wire k=2/3/4 (C, frozen serializer) | **1186 / 1762 / 2338 B** base (nh=0; +5 B at nh=1) — ≈0.49×/0.53×/0.51× ML-DSA (2420/3309/4627 B) |
+| pk / sk | 1552 / 2320 / 3088 B · 4624 / 6928 / 9232 B |
+| Wire fields | `(c̃, z, hints)` only — no `py`, `h`, `z_mq`, `c_scalar`, `seed_P`, `P` (schema asserts in `tests/test_sig5.py`) |
+| KATs byte-exact C⟷Python (main + hint vectors) | Pass (`c/sig5_kat.c`, `tests/kat_sig5_*.json`, `make -C c test-sig5`) |
+| P0-shape forgery | Rejected (`"z range"`); `tests/test_forge_rejected5.py` gates `run_all.sh`/CI |
+| CBMC serializer canonicality + bounds | 4 harnesses, 0 failed incl. `de5` canonicality (`c/cbmc_sig5.c`, `make -C c cbmc-sig5`) |
+| Rényi ZK constants (exact) | log₂ R2 ≤ 0.0028/0.0042/0.0056 bits; acceptance 0.739/0.565/0.393 (`ref/renyi_v5.py`) |
+| Challenge-difference invertibility | 2.55–3.27e-5 ≈ 256/q ≈ 2^-15.0; explicit additive extraction term (`k16-gb5-invertibility.log`) |
+| Proof status | §B re-derived for v5; P1 vacuous (leg deleted); G-B1'/G-B2'/G-B5 closed (K16.5) |
+
+## v4 (broken record, 2026-10-18 — superseded by v5)
 
 | Check | Result |
 |-------|--------|

@@ -15,7 +15,9 @@ orders of magnitude deeper, and end-to-end speed ahead of every
 OpenSSL 3.5.9 ML-KEM operation measured.*
 
 **Current release: [v0.4.0](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.4.0)**
-(2026-10-18) · [CHANGELOG](CHANGELOG.md) · [releases](https://github.com/FutureProofsTech/RMD-Q/releases)
+(2026-10-18) · v5 signatures (P0.2 redesign) merged on `main`, v0.5.0
+pending · [CHANGELOG](CHANGELOG.md) ·
+[releases](https://github.com/FutureProofsTech/RMD-Q/releases)
 
 ---
 
@@ -39,12 +41,16 @@ OpenSSL 3.5.9 ML-KEM operation measured.*
   NTT, symmetric layer — serves the KEM, is **constant-time by default**,
   ships a byte-identical **AVX2** backend, and fits a **7.3 KiB / 24.1 KiB**
   clean Cortex-M4 deployment (streaming frames ≤ 64 B).
-- **Signatures, redesigned after our own P0.** The v3 signature structure
-  accepted public-data forgeries; v4 (large-q, verifier range-checks
-  first, full-width binding) is implemented, KAT-pinned byte-exact,
-  CBMC-checked, ML-DSA-comparable in size (**2362 / 3520 / 4678 B**), and
-  the retargeted forgery is rejected in CI. The earlier joint claim is
-  retracted: its MQ leg carries no soundness (K15e).
+- **Signatures, redesigned after our own P0 and P0.2.** The v3 structure
+  accepted public-data forgeries; the v4 repair's dual opening then
+  leaked the key from **one** signature (shared-mask difference plus
+  polar-opening linearity) — found by this project's own verification and
+  published as `docs/audit/P0.2-signature-key-recovery.md`. The shipped
+  **v5** deletes the MQ leg outright: lattice-only ML-DSA shape, verifier
+  range-checks first, KAT-pinned byte-exact, CBMC-canonical,
+  **1186 / 1762 / 2338 B** (≈0.5× ML-DSA), forgery rejected in CI. The
+  earlier joint claim is retracted: the MQ leg carried no soundness
+  (K15e).
 - **Independently cross-checked.** C and Python implementations agree
   byte-for-byte on every known-answer test: matrix expansion, sampling,
   ciphertexts, shared secrets, implicit-reject keys.
@@ -91,39 +97,49 @@ head-to-head tables against every NIST post-quantum standard.
 
 ---
 
-## Release v0.4.0 at a glance
+## Signatures: v5 on main (release v0.5.0 pending)
 
-The current release (2026-10-18) ships the **signature redesign that
-follows this project's own P0 finding** (a documented existential forgery
-in the v3 signature structure) plus everything the redesign required to
-be real: byte-exact C + Python implementations, deterministic KATs,
-machine-checked foundations, and honest proof status. The KEM is
-untouched — every v0.3.2 number on this page still stands.
+The latest tagged release is
+[v0.4.0](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.4.0)
+(2026-10-18, the v4 redesign). **v4 was then voided by this project's own
+P0.2 finding** (one-signature key recovery from the dual opening,
+published with a working recovery script), and **v5 — the MQ leg
+deleted — is merged on `main`**, byte-exact and fully gated; the v0.5.0
+release follows after green CI. The KEM is untouched throughout — every
+v0.3.2 number on this page still stands.
 
-- **v4 signature** (large-q dual opening, `q = 8380417`, one shared mask
-  per attempt): verifier **range-checks both responses first** — the
-  root-cause fix — and binds all of `py` (full width) into the challenge.
-  Wire: **2362 / 3520 / 4678 B** (≈3 B per hint) ≈ **0.98× / 1.06× /
-  1.01×** ML-DSA-44/65/87; `pk` 2240 / 3176 / 4448 B, `sk` 5312 / 7784 /
-  10592 B.
-- **The forgery is dead and gating**: the v3-shape attack retargeted to
-  v4 (`attack/forge_sig4.py`) is rejected on the new response bounds, and
-  `tests/test_forge_rejected.py` runs (and must reject) in `run_all.sh`
-  and CI.
-- **Machine-checked + measured**: CBMC 6.8 proofs of the serializer and
-  range-check foundations (4 harnesses × 1740 checks, 0 failed, gating in
-  CI); host timing-smoke shows the full verify path is content-flat
-  (≤0.1% honest-vs-late-fail at ~37 µs); M4 footprint 7.1 KiB text +
-  ~196 KB static scratch, verifier stack 1.3 KiB.
-- **Byte-exact at every set** (k=2/3/4): keygen seeds, s/e/b/P and the
-  sign wire match the independent Python reference KATs, including hint
-  vectors and a κ>0 rejection-loop case; ASan/UBSan, valgrind, clang,
-  `-m32`, and strict `-Wconversion` all green.
+- **v5 signature** (lattice-only ML-DSA shape, `q = 8380417`,
+  `γ₁ = 2^17`, one mask per attempt, hints for the `HighBits` rounding):
+  verifier **range-checks `z` first** — the P0 root-cause fix — and the
+  challenge binds the recomputed high-bits commitment. Wire:
+  **1186 / 1762 / 2338 B** (nh = 0; +3 B at nh = 1) ≈ **0.49× / 0.53× /
+  0.51×** ML-DSA-44/65/87; `pk` 1552 / 2320 / 3088 B, `sk` 4624 / 6928 /
+  9232 B. No `py`, `h`, `z_mq`, `c_scalar`, `seed_P`, or `P` exists
+  anywhere in the artifacts (schema-asserted in `tests/test_sig5.py`).
+- **The forgeries are dead and gating**: the v3-shape attack retargeted
+  to v5 (`attack/forge_sig5.py`) is rejected on the response bounds, and
+  `tests/test_forge_rejected5.py` runs (and must reject) in `run_all.sh`
+  and CI; the v4 key-recovery script
+  ([`attack/extract_sig4.py`](attack/extract_sig4.py)) stays as the P0.2
+  evidence record.
+- **Machine-checked + measured**: CBMC 6.8 proofs of the v5 serializer
+  canonicality (any accepted wire reserializes byte-identically) and
+  range-check foundations (`c/cbmc_sig5.c`, 4 harnesses, 0 failed,
+  gating in CI); exact rejection-sampling Rényi constants — log₂ R2 ≤
+  0.0028 / 0.0042 / 0.0056 bits, acceptance 0.739 / 0.565 / 0.393
+  (`ref/renyi_v5.py`); challenge-difference non-invertibility measured at
+  2.55–3.27e-5 ≈ 256/q, carried as an explicit additive extraction term
+  (`docs/audit/evidence/k16-gb5-invertibility.log`).
+- **Byte-exact at every set** (k=2/3/4): keygen seeds, `s`/`e`/`b`, and
+  the sign wire match the independent Python reference KATs
+  (`tests/kat_sig5_*.json`), including hint vectors and a κ>0
+  rejection-loop case; ASan/UBSan, valgrind, clang, `-m32`, and strict
+  `-Wconversion` all green.
 - **Proof status, stated plainly**: the joint signature claim is
-  retracted (K15e): the MQ leg is exactly bound per transcript but its
-  response map is onto, so it carries no soundness; the v4 extraction
-  argument reads only the lattice halves
-  ([`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B). No
+  retracted (K15e); in v5 the MQ leg is deleted, every signature-side
+  proof gap is closed (K16.5: G-B1′/G-B2′/G-B5,
+  [`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B), and the
+  explicit ~256/q extractability term is stated rather than hidden. No
   category is claimed for the signature, as for the KEM.
 - **KEM unchanged**: five gating CI jobs, CT-by-default internals, AVX2
   byte-identical backend, `run_all.sh` → `ALL_OK`. Full history in
@@ -183,36 +199,35 @@ interleaved runs; evidence
 
 ### Signatures vs ML-DSA (FIPS 204), Falcon (FIPS 206), SLH-DSA (FIPS 205)
 
-| Security level | ML-DSA | RMD-Q v4 (C, KAT-pinned) | Falcon | SLH-DSA (small-sig. sets) |
+| Security level | ML-DSA | RMD-Q v5 (C, KAT-pinned) | Falcon | SLH-DSA (small-sig. sets) |
 |---|---|---|---|---|
-| Category I | ML-DSA-44: 2420 B | **2362 B** | Falcon-512: ≈666 B | SLH-DSA-128s: 7856 B |
-| Category III | ML-DSA-65: 3309 B | **3520 B** | — (no Cat III set) | SLH-DSA-192s: 16224 B |
-| Category V | ML-DSA-87: 4627 B | **4678 B** | Falcon-1024: ≈1280 B | SLH-DSA-256s: 29792 B |
+| Category I | ML-DSA-44: 2420 B | **1186 B** | Falcon-512: ≈666 B | SLH-DSA-128s: 7856 B |
+| Category III | ML-DSA-65: 3309 B | **1762 B** | — (no Cat III set) | SLH-DSA-192s: 16224 B |
+| Category V | ML-DSA-87: 4627 B | **2338 B** | Falcon-1024: ≈1280 B | SLH-DSA-256s: 29792 B |
 
-- RMD-Q v4 signatures are **ML-DSA-comparable** — **0.98× / 1.06× /
-  1.01×** ML-DSA-44/65/87 (plus ≈3 B per hint; ≈0.1 hints per signature
-  expected) — and **3.3× / 4.6× / 6.4× smaller than
-  SLH-DSA-128s / 192s / 256s**. Falcon remains structurally out of reach
-  (recorded as final, with the analysis).
-- **Redesigned after our own P0.** The v3 structure was existentially
+- RMD-Q v5 signatures are **≈half ML-DSA** — **0.49× / 0.53× / 0.51×**
+  (nh = 0; +3 B at nh = 1, ≈0.1 hints per signature expected) — and
+  **6.6× / 9.2× / 12.7× smaller than SLH-DSA-128s / 192s / 256s**.
+  Falcon remains structurally out of reach (recorded as final, with the
+  analysis).
+- **Redesigned twice after our own findings.** v3 was existentially
   forgeable from public data (no response bounds; only one `py` byte
-  bound into the challenge). v4 (**large-q dual opening**, `q = 8380417`,
-  verifier range-checks both responses **first**, full-width `py`
-  binding, one shared mask per attempt) fixes the root cause. The
-  retargeted forgery is **rejected and gating**:
-  [`tests/test_forge_rejected.py`](tests/test_forge_rejected.py) +
-  [`attack/forge_sig4.py`](attack/forge_sig4.py) run in `run_all.sh`.
+  bound into the challenge). The v4 repair bounded and re-checked
+  everything — then P0.2 showed its dual opening leaked the key from one
+  signature, so v5 removes the second leg entirely (no MQ machinery in
+  any artifact). The retargeted forgery is **rejected and gating**:
+  [`tests/test_forge_rejected5.py`](tests/test_forge_rejected5.py) +
+  [`attack/forge_sig5.py`](attack/forge_sig5.py) run in `run_all.sh`.
 - **Honest caveat.** The joint signature claim is retracted (K15e):
-  the MQ leg is exactly bound per transcript but carries no soundness
-  (its response map is onto), so security reduces to the lattice leg and
-  stated standard ingredients
-  ([`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B item 4;
-  evidence `docs/audit/evidence/k15-p1-closure.log`); no category is
-  claimed.
-- Key formats: `pk = seed_A ‖ seed_P ‖ pack23(b) ‖ P-triples` (2240 /
-  3176 / 4448 B — the planted-system triples are public data but only
-  derivable from `seed_P` together with the secret, so they travel in
-  `pk`); `sk = pack23(s) ‖ pack23(e) ‖ pk` (5312 / 7784 / 10592 B).
+  v5 deletes the MQ leg (P0.2 showed v4's version leaked the key), so
+  security reduces to fixed-weight-secret module-LWE (search) in the ROM
+  plus collision resistance of the challenge hash, with the ~256/q
+  extractability term stated explicitly
+  ([`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B); no
+  category is claimed.
+- Key formats: `pk = seed_A ‖ pack23(b)` (1552 / 2320 / 3088 B);
+  `sk = pack23(s) ‖ pack23(e) ‖ pk` (4624 / 6928 / 9232 B). No planted
+  system, no `seed_P`.
 - In the standards, signatures and KEMs are separate stacks (ML-KEM vs
   ML-DSA / Falcon / SLH-DSA). RMD-Q derives **both primitives from one
   assumption and one codebase** — the architectural claim the signature
@@ -220,12 +235,12 @@ interleaved runs; evidence
 
 ### Assurance and review status vs the standards
 
-| Dimension | RMD-Q v0.4.0 | The NIST standards |
+| Dimension | RMD-Q (v5 on main) | The NIST standards |
 |---|---|---|
 | Specification | repo spec + paper / whitepaper / yellowpaper | FIPS 203 / 204 / 205 / 206 |
 | Independent review | invited (milestone M6); **none to date** | years of hostile public review |
-| Formal assurance | proof sketches with explicit gap tables (P1 dissolved; G-B2' named); CBMC on the KEM core + the v4 serializer/bounds foundations | formal analyses + long study (varies by standard) |
-| Implementations | one codebase (C + independent Python), CT by default; v4 signatures KAT-pinned at k=2/3/4; M4 footprint + AVX2 + 32-bit portable CI | large certified-implementation ecosystem (ACVP/CMVP) |
+| Formal assurance | proof sketches with explicit gap tables (signature-side gaps closed in K16.5; G-A1 open KEM-side); CBMC on the KEM core + the v5 serializer canonicality/bounds foundations | formal analyses + long study (varies by standard) |
+| Implementations | one codebase (C + independent Python), CT by default; v5 signatures KAT-pinned at k=2/3/4; M4 footprint + AVX2 + 32-bit portable CI | large certified-implementation ecosystem (ACVP/CMVP) |
 | Deployment posture | research prototype; no category claimed | standardized; deployable |
 
 A five-bit in-model lead is insignificant until independent parties fail to
@@ -247,8 +262,8 @@ Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
 | KEM keygen/encap/decap (AVX2 API, pinned) | k=2 10.2/8.0/10.5 µs, k=3 17.1/13.1/16.4 µs, k=4 25.0/18.9/22.8 µs (K15c re-pin) |
 | AVX2 NTT forward / inverse (n=256) | 0.13 µs / 0.12 µs (16-bit Montgomery throughout) |
 | CT twins (portable) | n=256: 1.12× (NTT), ≤1.16× (poly-mul); sign-jump-free |
-| SIG4 verify / sign (k=2, host, pinned) | verify 37.3 µs content-flat (honest vs late-fail ≤0.09%); sign 45–103 µs, variable-time by design (rejection loop) |
-| Cortex-M4 (`arm-none-eabi -Os`) | 7.3 KiB linked core text / 24.1 KiB workspace; streaming path ≤ 64 B frames; SIG4 module: 7.1 KiB text + ~196 KB static scratch, verifier stack 1.3 KiB |
+| SIG4-record verify / sign (k=2, host, pinned) | verify 37.3 µs content-flat (honest vs late-fail ≤0.09%); sign 45–103 µs, variable-time by design (rejection loop) — v4 record; v5 timing/footprint re-measurement pending |
+| Cortex-M4 (`arm-none-eabi -Os`) | 7.3 KiB linked core text / 24.1 KiB workspace; streaming path ≤ 64 B frames; SIG4-record module: 7.1 KiB text + ~196 KB static scratch, verifier stack 1.3 KiB (v5 re-measurement pending) |
 | AVX2 backend | byte-identical to the portable path (KATs + 64-round NTT dump); `timing-smoke` 0 sign-jumps |
 
 ---
@@ -258,7 +273,7 @@ Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
 | Tool | Verdict |
 |------|---------|
 | `run_all.sh` (KAT regen + all builds + all suites) | `ALL_OK`, fresh-clone green, CI-green |
-| CBMC | 3,626 all-inputs core checks + 3,531 challenge-sampler checks + 4×1,740 v4 serializer/bounds checks, 0 failed |
+| CBMC | 3,626 all-inputs core checks + 3,531 challenge-sampler checks + 4×1,740 v4-record serializer/bounds checks + v5 serializer canonicality/bounds (4 harnesses, 3,944 checks), 0 failed |
 | GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
 | `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
 | ASan + UBSan / valgrind | clean, exit-code checked |
@@ -302,12 +317,14 @@ make -C c ct-test hardened strict analyze timing-smoke api-ct-smoke m4-check san
 
 ## Public API
 
-The submission interface (`c/rmdq_api.h` and `c/sig4.h`, strict C90,
-coins-explicit randomness — deterministic, therefore testable). Proven
-blind against every KEM vector by `c/kat_verify.c` (12/12 across the
-three sets); the v4 signature harnesses (`c/sig4_kat.c`) reproduce the
-Python KATs byte-for-byte at k=2/3/4, including hint vectors and a
-κ>0 rejection-loop case.
+The submission interface (`c/rmdq_api.h`, strict C90, coins-explicit
+randomness — deterministic, therefore testable). Proven blind against
+every KEM vector by `c/kat_verify.c` (12/12 across the three sets). The
+standalone large-q signature track ships `c/sig5.h`/`c/sig5.c`; its
+harness (`c/sig5_kat.c`) reproduces the Python KATs byte-for-byte at
+k=2/3/4, including hint vectors and a κ>0 rejection-loop case (v4
+records: `c/sig4.h`, `c/rmdq_api.h` sig section is the legacy toy-q
+API track — switch decision open).
 
 ```c
 #include "rmdq_api.h"
@@ -327,16 +344,16 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
                     const unsigned char *ct,
                     unsigned char K[32]);   /* 1 valid / 0 implicit-reject */
 
-/* --- SIG v4: k = 2/3/4, t = 3k/... hint-tier params frozen per set --- */
-int rmdq_sig4_keygen(int k, int t, int m, int w, int eta_e,
-                     const unsigned char *seedA, const unsigned char *seedP,
+/* --- SIG v5 (lattice-only): k = 2/3/4, hint-tier params per set --- */
+int rmdq_sig5_keygen(int k, int w, int eta_e,
+                     const unsigned char *seedA,
                      const unsigned char *seedS,
                      unsigned char *pk, unsigned char *sk);
-int rmdq_sig4_sign(int k, int t, int m, const unsigned char *sk,
+int rmdq_sig5_sign(int k, const unsigned char *sk,
                    const unsigned char *msg, int msglen,
                    const unsigned char *rnd_or_null,   /* NULL = hedged */
                    unsigned char *sig, int *siglen_out);
-int rmdq_sig4_verify(int k, int t, int m, const unsigned char *pk,
+int rmdq_sig5_verify(int k, const unsigned char *pk,
                      const unsigned char *msg, int msglen,
                      const unsigned char *sig, int siglen);
 ```
@@ -373,7 +390,7 @@ openly.
 | `ref/` | Independent Python reference, deterministic KAT generators, attack + analysis scripts |
 | `tests/` | Known-answer vectors (`kat_*.json`) + test suites |
 | `spec/` | v0.1 spec + v0.2 NIST-target sets (frozen, K4.1) |
-| `docs/` | Design notes `00`–`17` (17: v4 signature design; 16: roadmap — Tracks 1/2/4 done, 3/5 pending), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
+| `docs/` | Design notes `00`–`17` (17: signature design — v4 record + v5 §13; 16: roadmap — Tracks 1/2/4 done, K16 v5 shipped), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
 | `challenges/` | Public break-me instances L1–L4 (lattice + MQ tracks) with hashes and [`verify.py`](challenges/verify.py) |
 | `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
 | `.github/` | CI: five gating jobs ([full gate](run_all.sh), clang, sanitize+valgrind, papers, portable-32bit) on every push/PR; issue templates |

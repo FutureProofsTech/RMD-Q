@@ -126,9 +126,12 @@ A lattice-only attacker finds candidates that fail the quadratic check; an
 MQ-only attacker finds roots that violate the noisy equations. Breaking the
 scheme needs \emph{both} solvers \emph{combined} --- that jointness is the
 assumption. From it we derive key encapsulation (Fujisaki-Okamoto
-transform, also underlying ML-KEM) and signatures
-(Fiat-Shamir with a dual opening that proves both relations at once, plus
-hint-compressed commitments in the current wire format).
+transform, also underlying ML-KEM) and signatures (Fiat-Shamir,
+ML-DSA-shaped with hint-compressed commitments; the signature's first
+designs \emph{used} the quadratic relation, but this project's own
+findings P0/P0.2 forced the shipped v5 to drop that leg --- security now
+rests on the lattice leg alone, and the joint claim is retracted, stated
+in full below).
 
 Key generation \emph{plants} the quadratic system around the sampled
 secret, so it always terminates (rejection sampling would never finish at
@@ -189,7 +192,9 @@ $c^2 \cdot P_{\mathrm{quad}}(s)$ defect). Toy sparsity had masked the bug
 (both parts vanished independently by coincidence). Consequence, now
 enforced by
 design and by assertion: all MQ polynomials are homogeneous-quadratic, and
-the opening asserts $v_j \ne -1$. This is audit finding A-02, fixed and
+the opening asserts $v_j \ne -1$ (this is the retired v1--v4 line; the
+shipped v5 signature contains no MQ machinery at all, P0.2). This is
+audit finding A-02, fixed and
 regression-pinned. It is reported here prominently because it exemplifies
 the class of defect that a kill-phase methodology is designed to detect.
 
@@ -335,39 +340,52 @@ implemented). Full-trial CBD runs 0.10\,ms on host x86-64; NTT-KEM
 projection
 $\approx$1.36M Cortex-M4 cycles for $k=2$.
 
-\section{Signatures v4 (production track)}
+\section{Signatures v5 (production track)}
 \label{sec:sig4}
 
 \begin{quote}
-\textbf{History.} The v3 structure (this section through 2026-10-17)
-bound no response value ($z_{\mathrm{lat}}, z_{\mathrm{mq}}, h$), which
-made single-transcript forgeries computable with public data only; both
-implementations accepted them (\texttt{attack/forge\_sig.py},
-\texttt{attack/forge\_sig\_c.c}). Zero-abort uniform masking is
-infeasible at $q=3329$ for bounded responses; the redesign moves to a
-large modulus. Finding and math:
-\texttt{docs/audit/P0-signature-forgery.md}; the v3 description below is
-kept as the redesign record.
+\textbf{History (two self-findings, in order).} The v3 structure (this
+section through 2026-10-17) bound no response value
+($z_{\mathrm{lat}}, z_{\mathrm{mq}}, h$), which made single-transcript
+forgeries computable with public data only; both implementations
+accepted them (\texttt{attack/forge\_sig.py},
+\texttt{attack/forge\_sig\_c.c}; \texttt{docs/audit/P0-signature-forgery.md}).
+The v4 repair bounded and re-checked every response at
+$q = 8{,}380{,}417$ --- and was then found by this project's own
+verification to leak $s$ from \emph{one} signature (P0.2): the shared
+mask made $z_{\mathrm{mq}} - z_{\mathrm{lat}} = (c_{\mathrm{scalar}} -
+c_{\mathrm{poly}})s$ an exact linear solve, and the transmitted polar
+opening $h = B(s, z_{\mathrm{mq}})$ was linear in $s$ as well
+(\texttt{attack/extract\_sig4.py} recovers the secret on signature
+$\#1$; \texttt{docs/audit/P0.2-signature-key-recovery.md}). The shipped
+\textbf{v5} therefore deletes the MQ leg outright.
 \end{quote}
 
-v4 keeps the Fiat-Shamir dual opening but over $q = 8{,}380{,}417$
-($n=256$, $\gamma_1 = 2^{17}$, $\eta=\eta_e=2$ --- the ML-DSA ring
-shape, so bounded masking fits). One uniform mask $y$ per attempt;
-$c = H(\mu, w_1, \mathrm{pack}(\mathit{py}))$ binds the \emph{full}
-$\mathit{py}$; the signer re-samples unless
-$\|z_{\mathrm{lat}}\|_\infty \le \gamma_1-\beta_{\mathrm{lat}}$
-($\beta_{\mathrm{lat}}=78/98/120$) and
-$\|z_{\mathrm{mq}}\|_\infty \le \gamma_1-4$; and \textbf{the verifier
-range-checks both responses first} --- the root-cause P0 fix. The
-wire measures \textbf{2362 / 3520 / 4678\,B} ($+\approx$3\,B/hint):
-ML-DSA-comparable ($0.98\times/1.06\times/1.01\times$), $3.3$--$6.4\times$
-below the SLH-DSA small-signature sets. The earlier joint claim is
-retracted (K15e): the MQ leg carries no soundness; security reduces to
-the lattice leg. The v4
-implementation lives in \texttt{sig4.c} + \texttt{ntt32.c}, driven
-byte-exact by \texttt{sig4\_kat.c} against the Python KAT bundle
+v5 is lattice-only and ML-DSA-shaped at $q = 8{,}380{,}417$ ($n=256$,
+$\gamma_1 = 2^{17}$, $\eta=\eta_e=2$). One uniform mask $y$ per
+attempt, $w = Ay$, $w_1 = \mathrm{HighBits}(w)$ (the ML-DSA
+$\gamma_2=(q-1)/88$ split); the challenge
+$c = H(\mu, w_1)$, $\mu = H(\mathrm{pk},m)$, yields a $\tau$-sparse
+$\pm1$ challenge ($\tau = 39/49/60$); the signer re-samples unless
+$\|z\|_\infty \le \gamma_1-\beta$ ($z = y + cs$,
+$\beta = \tau\eta = 78/98/120$; acceptance $0.739/0.565/0.393$), and
+\textbf{the verifier range-checks the response first} --- the root-cause
+P0 fix. The wire measures \textbf{1186 / 1762 / 2338\,B} (nh${=}0$;
+$+3$\,B at nh${=}1$): \emph{about half} ML-DSA
+($0.49\times/0.53\times/0.51\times$), $6.6$--$12.7\times$ below the
+SLH-DSA small-signature sets; no $\mathit{py}$, $h$, $z_{\mathrm{mq}}$,
+$c_{\mathrm{scalar}}$, $\mathrm{seed}_P$, or $P$ exists anywhere in the
+artifacts. The earlier joint claim is retracted (K15e) and moot in v5.
+The v5 implementation lives in \texttt{sig5.c} + \texttt{ntt32.c},
+driven byte-exact by \texttt{sig5\_kat.c} against the Python KAT bundle
 (including a $\kappa>0$ rejection-loop case and hint-bearing vectors);
-the retargeted P0 attack is a permanent rejection gate.
+the retargeted P0-shape attack is a permanent rejection gate
+(\texttt{attack/forge\_sig5.py}). Every signature-side proof gap is
+closed (CBMC wire canonicality \texttt{c/cbmc\_sig5.c}; exact
+rejection-sampling R\'enyi constants \texttt{ref/renyi\_v5.py};
+challenge-difference non-invertibility $\approx 256/q \approx 2^{-15}$
+carried explicitly); a FIPS~204-style SelfTargetMSIS presentation
+absorbs that term into its named allowance.
 
 The v3 production decisions follow, kept as the redesign record (v4
 replaces uniform masking with bounded masking plus rejection on the
@@ -385,7 +403,7 @@ large ring; challenge tiers and hint compression carry over):
 \item \textbf{Dilithium-tier challenges.} $\tau=39/49/60$ distinct $\pm1$
   positions ($\approx$198/228/260 challenge bits), bound with the
   commitments as $c = H(\mu, w_1, \mathit{py})$.
-\item \textbf{Hint-compressed commitments (carried into v4).} The lattice commitment $w$
+\item \textbf{Hint-compressed commitments (carried into v5; at the ML-DSA weights the measured rate is $\approx$0.1 entries/signature).} The lattice commitment $w$
   ($k\cdot n$ full coefficients) is replaced on the wire by high bits $w_1$
   (2 bits/coefficient at $D=10$) plus \textbf{signed hints} in
   $\{-1,0,+1\}$: the signer knows $e$, computes $ce = c\cdot e$ exactly,
@@ -398,18 +416,16 @@ large ring; challenge tiers and hint compression carry over):
   $\approx$1\% (5/5/11 hints at the three sets), because $ce$ is typically
   tiny (max 27--36 vs slack 312).
 \end{enumerate}
-The MQ leg stays exact: $P(z_{\mathrm{mq}}) = \mathit{py} + c_{\mathrm{scalar}}\cdot h$ with
-no slack (homogeneous-quadratic identity); $\mathit{py}$ itself is trimmed
-from the wire (verifier recomputes $\mathit{py}'$ exactly --- proven by
-deriving the challenge from $\mathit{py}'$ and cross-checking against the
-KAT value in C).
+The MQ leg and its homogenous-quadratic identity
+$P(z_{\mathrm{mq}}) = \mathit{py} + c_{\mathrm{scalar}}\cdot h$ belong to
+the retired v1--v4 record (deleted in v5, P0.2).
 
-Wire (v4): $(\tilde{c}, z_{\mathrm{lat}}, z_{\mathrm{mq}}, \mathrm{hints})$;
-the shipped C serializer measures \textbf{2362 / 3520 / 4678\,B}
-($+\approx$3\,B/hint) --- ML-DSA-comparable (0.98$\times$/1.06$\times$/
-1.01$\times$ ML-DSA-44/65/87), not uniformly smaller. C verification is
-byte-exact at all three sets including the hint path, with hint tamper
-tests (drop/flip/reorder all rejected) and the response bounds checked
+Wire (v5): $(\tilde{c}, z, \mathrm{hints})$;
+the shipped C serializer measures \textbf{1186 / 1762 / 2338\,B}
+(nh${=}0$; $+3$\,B at nh${=}1$) --- about half of
+ML-DSA-44/65/87. C verification is byte-exact at all three sets
+including the hint path, with hint tamper tests (drop/flip/reorder all
+rejected) and the response bound checked
 first; C signing is byte-exact through the public API at all three sets,
 including a $\kappa>0$ rejection-loop vector. The v3 wire sizes
 (2158/3208/4275\,B) and the 2-bit-$w_1$ projection are retired with the
@@ -506,13 +522,16 @@ compile-time $K$ selection ($K=2/3/4$ via \texttt{-DK}):
   \texttt{rmdq\_sig\_keygen/sign/verify} and compares every output field
   to the bundle, plus tamper rejection (v3 corpus, kept as the P0
   regression record).
-\item \texttt{sig4.c} + \texttt{ntt32.c} --- the v4 signature module
-  (large-$q$ ring, one shared mask, bounds-first verification), driven
-  by \texttt{sig4\_kat.c} (binaries \texttt{sig4\_512/768/1024})
-  byte-exact against the v4 Python KAT bundle, with
-  \texttt{sig4\_timing.c} (content-flatness smoke: honest vs late-fail
-  $\le$0.09\% at $\approx$37\,$\mu$s) and \texttt{cbmc\_sig4.c}
-  (serializer and response-bound harnesses, 4$\times$1{,}740 checks).
+\item \texttt{sig5.c} + \texttt{ntt32.c} --- the v5 signature module
+  (large-$q$ ring, ML-DSA shape, single response, bounds-first
+  verification), driven by \texttt{sig5\_kat.c} (binaries
+  \texttt{sig5\_512/768/1024}) byte-exact against the v5 Python KAT
+  bundle, with \texttt{cbmc\_sig5.c} (serializer canonicality and
+  range-check harnesses, 4 harnesses), gated via \texttt{cbmc-sig5}.
+  The v4 record (\texttt{sig4.c}, \texttt{sig4\_kat.c},
+  \texttt{sig4\_timing.c} $\le$0.09\% content-flat,
+  \texttt{cbmc\_sig4.c} 4$\times$1{,}740 checks) is kept as the
+  documented-broken regression corpus.
 \item \texttt{rmdq\_api.c} --- the submission interface: KEM routines plus
   \texttt{rmdq\_sig\_keygen} (PRF-stream planted MQ, byte-exact vs
   Python), \texttt{rmdq\_sig\_sign} (masking, openings, hints), and
@@ -541,6 +560,7 @@ each gated in \texttt{make test}.
 Targets are the machine-readable definition of done: \texttt{test},
 \texttt{test768}, \texttt{test1024}, \texttt{test-sigprod},
 \texttt{test-sig4}, \texttt{test-sig4-timing}, \texttt{cbmc-sig4},
+\texttt{test-sig5}, \texttt{cbmc-sig5}, \texttt{gb5-survey},
 \texttt{ct-test}, \texttt{no-legacy-test}, \texttt{timing-smoke},
 \texttt{m4-check}, \texttt{hardened}, \texttt{strict}, \texttt{analyze},
 \texttt{sanitize}, \texttt{trials}, \texttt{mitm-test}. \texttt{run\_all.sh}
@@ -565,7 +585,9 @@ variable-time by design (audit A-10), source of every KAT.
   (regression baseline).
 \item \texttt{rmdq\_sig\_prod.py} --- v3 production mechanism: uniform
   masking, $\tau$ challenges, dual opening, hint make/use routines,
-  trimmed wire, size estimator.
+  trimmed wire, size estimator (v3/v4 records;
+  \texttt{rmdq\_sig5.py} is the shipped v5 reference: single response,
+  \texttt{sig5}-versioned domains, no MQ machinery).
 \item \texttt{rmdq\_ntt.py} --- NTT reference; \texttt{rmdq\_planted.py} ---
   planted keygen v2 (MT) and v3 (PRF stream; completes in negligible
   time even at n=256).
@@ -582,9 +604,9 @@ codecs, \texttt{kat\_kem256\_gen} (+cbd), \textbf{\texttt{kat\_kemN\_gen.py}}
 \textbf{\texttt{kat\_kem256\_comp\_gen.py}} and
 \textbf{\texttt{kat\_kemN\_comp\_gen.py}} (compressed wires, all sets,
 sparse+CBD),
-\textbf{\texttt{kat\_sig4\_gen.py}} (v4 transcripts at all three sets
-with $w_1$/hints/$\mathit{py}$ expected values, hint-bearing and
-$\kappa>0$ vectors),
+\textbf{\texttt{kat\_sig5\_gen.py}} (v5 transcripts at all three sets
+with $w_1$/hints expected values, hint-bearing and $\kappa>0$ vectors;
+the v4 KAT bundle is kept as the P0.2 record),
 \textbf{\texttt{kat\_sigprod\_gen.py}} (v3 transcripts, kept as the P0
 regression corpus),
 \texttt{kat\_toy32\_gen} (attack calibration), \texttt{ntt\_gen.py}.
@@ -889,12 +911,12 @@ $\approx$250/430/670\,B but is not implemented.
 \toprule
 Row & Standard & RMD-Q \\
 \midrule
-Cat I signature & ML-DSA-44: 2420\,B & \textbf{2362\,B} (0.98$\times$) \\
-Cat III signature & ML-DSA-65: 3309\,B & 3520\,B (1.06$\times$) \\
-Cat V signature & ML-DSA-87: 4627\,B & 4678\,B (1.01$\times$) \\
-Cat I signature & Falcon-512: $\approx$666\,B & 2362\,B \\
-Cat V signature & Falcon-1024: $\approx$1280\,B & 4678\,B \\
-Cat I signature & SLH-DSA-128s: 7856\,B & \textbf{2362\,B} ($3.3\times$) \\
+Cat I signature & ML-DSA-44: 2420\,B & \textbf{1186\,B} (0.49$\times$) \\
+Cat III signature & ML-DSA-65: 3309\,B & 1762\,B (0.53$\times$) \\
+Cat V signature & ML-DSA-87: 4627\,B & 2338\,B (0.51$\times$) \\
+Cat I signature & Falcon-512: $\approx$666\,B & 1186\,B \\
+Cat V signature & Falcon-1024: $\approx$1280\,B & 2338\,B \\
+Cat I signature & SLH-DSA-128s: 7856\,B & \textbf{1186\,B} ($6.6\times$) \\
 One codebase, KEM + sig & No (separate stacks) & Yes (7.3\,KiB linked core) \\
 \bottomrule
 \end{tabular}

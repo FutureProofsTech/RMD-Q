@@ -57,21 +57,19 @@ SHAKE128/256, FIPS~202); every KAT was regenerated. Domain separations
 Use & Input prefix & Output \\
 \midrule
 Matrix $A$ & \texttt{0x00kem-a} + seed + $i$ + $j$ & 512\,B/poly BLAKE3-XOF \\
-Matrix $A$ (sig4) & \texttt{0x00sig4-a} + seed + [$i,j$] + le32(ctr) & $3n{+}16$\,B BLAKE3-XOF \\
+Matrix $A$ (sig5) & \texttt{0x00sig5-a} + seed + [$i,j$] + le32(ctr) & $3n{+}16$\,B BLAKE3-XOF \\
 KEM coins & \texttt{0x01kem-coins} + $m$ + $pkhash$ & 32\,B BLAKE3 \\
 KEM shared & \texttt{0x01kem-shared} + $m$ + wire & 32\,B BLAKE3 \\
 KEM reject & \texttt{reject} + $\sigma$ + wire & 32\,B BLAKE3 \\
 KEM $\sigma$ & \texttt{implicit-reject} + seed$_s$ & 32\,B BLAKE3 \\
 Key sampling & seed + [nonce, $i$] (18\,B total) & 512\,B ChaCha20-PRF \\
 Enc sampling & coins + [nonce, $i$] (34\,B) / + \texttt{e2} & per $\eta$ (PRF) \\
-Sig pk hash & \texttt{0x00sig4-pk} + seed$_A$ + seed$_P$ + pack$_{23}(b)$ & 32\,B BLAKE3 \\
-Sig $\mu$ & \texttt{0x02sig4-mu} + $pkhash$ + msg & 32\,B BLAKE3 \\
-Sig mask & \texttt{0x02sig4-mask} + seed + \texttt{0x02sig4-kappa} + le32($\kappa$) & $3kn{+}16$\,B ChaCha20-PRF \\
-Sig challenge & \texttt{0x02sig4-c} + $\mu$ + pack$_6(w_1)$ + H(py) & 32\,B BLAKE3 \\
-Sig py hash & \texttt{0x02sig4-py} + pack$_{23}(\mathit{py})$ & 32\,B BLAKE3 \\
-Sig scalar & \texttt{0x02sig4-cscal} + $\tilde c$ & 2\,B $\to$ $\{1,2\}$ \\
-Sig hedge & \texttt{0x02sig4-rnd} + $\mu$ + rnd & 32\,B BLAKE3 \\
-Challenge stream & \texttt{0x02sig4-cpoly} + $\tilde c$ + le32(block) & 64\,B ChaCha20-PRF blocks \\
+Sig pk hash & \texttt{0x00sig5-pk} + seed$_A$ + pack$_{23}(b)$ & 32\,B BLAKE3 \\
+Sig $\mu$ & \texttt{0x02sig5-mu} + $pkhash$ + msg & 32\,B BLAKE3 \\
+Sig mask & \texttt{0x02sig5-mask} + seed + \texttt{0x02sig5-kappa} + le32($\kappa$) & $3kn{+}16$\,B ChaCha20-PRF \\
+Sig challenge & \texttt{0x02sig5-c} + $\mu$ + pack$_6(w_1)$ & 32\,B BLAKE3 \\
+Sig hedge & \texttt{0x02sig5-rnd} + $\mu$ + rnd & 32\,B BLAKE3 \\
+Challenge stream & \texttt{0x02sig5-cpoly} + $\tilde c$ + le32(block) & 64\,B ChaCha20-PRF blocks \\
 Planting stream & \texttt{planted-mqs} + seed + le32(counter) & 64\,B ChaCha20-PRF blocks \\
 \bottomrule
 \end{tabular}
@@ -81,9 +79,9 @@ Planting stream & \texttt{planted-mqs} + seed + le32(counter) & 64\,B ChaCha20-P
 \end{table}
 
 Matrix coefficients: consecutive little-endian 16-bit words mod $q$
-(no rejection; $2$-byte words always accepted), except the sig4 matrix
+(no rejection; $2$-byte words always accepted), except the sig5 matrix
 (3-byte chunks masked to 23 bits, reject $\ge q$). Mask coefficients:
-same discipline (sig4: 3-byte words, low 18 bits, centered by
+same discipline (sig5: 3-byte words, low 18 bits, centered by
 $\gamma_1-1$). Challenge stream: Section~\ref{sec:challenge}.
 
 \section{The RMD-Q assumption}
@@ -149,9 +147,9 @@ All share $(n,q)=(256,3329)$, $\eta=\eta_e=2$; $W$ is total secret weight.
 \toprule
 Set & Cat & $k$ & $w$ & $W$ & $t$ & $m$ & Wire & Failure & pk/ct/sig (B) \\
 \midrule
-RMD-Q-512 & I & 2 & 128 & 256 & 8 & 12 & (10,4) & $2^{-184.9}$ & 800/768/2362 \\
-RMD-Q-768 & III & 3 & 160 & 480 & 10 & 12 & (12,3) & $2^{-192.7}$ & 1184/1248/3520 \\
-RMD-Q-1024 & V & 4 & 160 & 640 & 12 & 16 & (12,4) & $2^{-205.3}$ & 1568/1664/4678 \\
+RMD-Q-512 & I & 2 & 128 & 256 & 8 & 12 & (10,4) & $2^{-184.9}$ & 800/768/1186 \\
+RMD-Q-768 & III & 3 & 160 & 480 & 10 & 12 & (12,3) & $2^{-192.7}$ & 1184/1248/1762 \\
+RMD-Q-1024 & V & 4 & 160 & 640 & 12 & 16 & (12,4) & $2^{-205.3}$ & 1568/1664/2338 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -164,8 +162,8 @@ $k=4$ ($2^{-152.6}$); Category~III/V ciphertexts trail ML-KEM by
 measures 1632/2400/3168\,B (it embeds $pk$ by design;
 Section~\ref{sec:api}); a seed-only re-derivation variant would reach
 $\approx$250/430/670\,B but is not implemented. The sig column above is
-the v4 shipped C serializer base wire (hints add
-$\approx$3\,B each; \texttt{docs/17}).
+the v5 shipped C serializer base wire (nh${=}0$; $+3$\,B at nh${=}1$;
+\texttt{docs/17} \S13).
 
 \section{CPA-PKE (the foundation)}
 
@@ -225,99 +223,89 @@ per set is the compressed one.
 Each pins seeds, $A/b/s/e/u/v$ flats, $K$, $K_{\mathrm{reject}}$,
 and (compressed) $c_u/c_v$.
 
-\section{Signatures v4 (shipped) and v3 (broken record)}
+\section{Signatures v5 (shipped) and v3/v4 records}
 \label{sec:sig}
 
-v4 runs over $q = 8{,}380{,}417$ (the ML-DSA modulus; $n=256$),
+v5 runs over $q = 8{,}380{,}417$ (the ML-DSA modulus; $n=256$),
 $\gamma_1 = 2^{17}$, $\gamma_2 = (q-1)/88 = 95{,}232$,
 $\alpha = 2\gamma_2 = 190{,}464$, $\eta = \eta_e = 2$, challenge weight
 $\tau = 39/49/60$ for $k=2/3/4$. Rounding: $\mathrm{lo}(w)
 \in (-\gamma_2,\gamma_2]$, $\mathrm{hi}(w) = (w-\mathrm{lo}(w))/\alpha
-\in [0,44]$ (45 values, recovered mod 45 with signed hints).
+\in [0,44]$ (45 values, recovered mod 45 with signed hints). One mask,
+one response, no MQ machinery.
 
 \begin{quote}
-\textbf{v3 record.} The v3 signature bounded no response value and was
-single-transcript forgeable with public data only; it is retired and
-documented in \texttt{docs/12-sig-production.md} and
-\texttt{docs/audit/P0-signature-forgery.md}. v4 fixes the root cause:
-the verifier range-checks both responses \emph{first}, and the challenge
-binds every bit of $\mathit{py}$.
+\textbf{v3/v4 records.} v3 bounded no response value and was
+single-transcript forgeable with public data only
+(\texttt{docs/audit/P0-signature-forgery.md}). v4 bounded and
+re-checked every response --- then leaked $s$ from \emph{one} signature:
+the shared mask gave $z_{\mathrm{mq}}-z_{\mathrm{lat}} =
+(c_s-c)s$ exactly and the transmitted polar opening
+$h = B(s,z_{\mathrm{mq}})$ was linear in $s$
+(\texttt{attack/extract\_sig4.py};
+\texttt{docs/audit/P0.2-signature-key-recovery.md}). v5 therefore
+deletes the MQ leg and the `$h$' field outright.
 \end{quote}
 
 \begin{enumerate}
-\item \textbf{KeyGen}$(seed_A,seed_P,seed_S)$: expand $A$ (3-byte chunks
+\item \textbf{KeyGen}$(seed_A,seed_S)$: expand $A$ (3-byte chunks
   masked to 23 bits, values $\ge q$ rejected, counter refills); sample
-  $s$ (sparse, weight $k\cdot w$, values in $[-2,2]$);
-  $P\gets\mathrm{Plant}(seed_P,s)$, assert $P(s)=0$; sample $e$
+  $s$ (sparse, weight $k\cdot w$, values in $[-2,2]$); sample $e$
   (per-polynomial uniform $[-2,2]$ via $S(\eta_e,n)$); $b=As+e$;
-  $pkhash = \mathrm{BLAKE3}(\texttt{0x00sig4-pk} \| seed_A \| seed_P \|
+  $pkhash = \mathrm{BLAKE3}(\texttt{0x00sig5-pk} \| seed_A \|
   \mathrm{pack}_{23}(b))$;
-  $\mathrm{pk} = seed_A \| seed_P \| \mathrm{pack}_{23}(b) \| P$
-  (7\,B per triple: 3\,B~$c$ + 2\,B~$v_i$ + 2\,B~$v_j$),
+  $\mathrm{pk} = seed_A \| \mathrm{pack}_{23}(b)$,
   $\mathrm{sk} = \mathrm{pack}_{23}(s) \| \mathrm{pack}_{23}(e) \|
-  \mathrm{pk}$.
+  \mathrm{pk}$. No planted system, no $seed_P$.
 \item \textbf{Sign}$(sk,msg[,rnd])$: $\mu =
-  \mathrm{BLAKE3}(\texttt{0x02sig4-mu}\|pkhash\|msg)$; seed
-  $=\mu$ (deterministic) or $\mathrm{BLAKE3}(\texttt{0x02sig4-rnd}\|
+  \mathrm{BLAKE3}(\texttt{0x02sig5-mu}\|pkhash\|msg)$; seed
+  $=\mu$ (deterministic) or $\mathrm{BLAKE3}(\texttt{0x02sig5-rnd}\|
   \mu\|rnd)$ (hedged). For $\kappa = 0,1,\ldots$: mask
   $y \gets [-\gamma_1+1,\gamma_1]^n$ per polynomial from
-  $\mathrm{PRF}(\texttt{0x02sig4-mask}\|seed\|\texttt{0x02sig4-kappa}\|
+  $\mathrm{PRF}(\texttt{0x02sig5-mask}\|seed\|\texttt{0x02sig5-kappa}\|
   \mathrm{le32}(\kappa))$ (3-byte words, low 18 bits, centered by
-  $\gamma_1-1$); $w=Ay$; $\mathit{py}=P(y)$; $w_1=\mathrm{hi}(w)$;
-  $\tilde c = H(\texttt{0x02sig4-c}\|\mu\|\mathrm{pack}_6(w_1)\|
-  H(\texttt{0x02sig4-py}\|\mathrm{pack}_{23}(\mathit{py}),32),32)$;
-  $c \gets \mathrm{SampleInBall}(\tilde c,\tau)$; $c_s =
-  \mathrm{le16}(H(\texttt{0x02sig4-cscal}\|\tilde c,2)) \bmod 2 + 1$;
-  $z_{\mathrm{lat}} = y + c\cdot s$; $z_{\mathrm{mq}} = y + c_s\cdot s$.
-  \textbf{Accept iff} $\|z_{\mathrm{lat}}\|_\infty \le
-  \gamma_1-\beta_{\mathrm{lat}}$ ($\beta_{\mathrm{lat}} = \tau\eta =
-  78/98/120$) and $\|z_{\mathrm{mq}}\|_\infty \le
-  \gamma_1-\beta_{\mathrm{mq}}$ ($\beta_{\mathrm{mq}} = 2\eta = 4$);
-  else $\kappa \gets \kappa+1$. Then $h = L_P(s,y)$ (the polar opening;
-  $P(z_{\mathrm{mq}}) = \mathit{py} + c_s h$ holds exactly),
-  $ce = c\cdot e$, and hints are the signed steps
+  $\gamma_1-1$); $w=Ay$; $w_1=\mathrm{hi}(w)$;
+  $\tilde c = H(\texttt{0x02sig5-c}\|\mu\|\mathrm{pack}_6(w_1),32)$;
+  $c \gets \mathrm{SampleInBall}(\tilde c,\tau)$;
+  $z = y + c\cdot s$. \textbf{Accept iff}
+  $\|z\|_\infty \le \gamma_1-\beta$ ($\beta = \tau\eta = 78/98/120$);
+  else $\kappa \gets \kappa+1$. Then $ce = c\cdot e$, and hints are the
+  signed steps
   $d = (\mathrm{hi}(w_i)-\mathrm{hi}(w_i-ce_i)) \bmod 45 \in \{0,\pm1\}$
   in increasing global position (larger $d$ is impossible; asserted).
   Output the frozen wire.
 \item \textbf{Verify}$(pk,msg,\sigma)$: parse and enforce
-  canonicality ($\tilde c$ 32\,B, $h_j < q$, 18-bit $z$ fields,
+  canonicality ($\tilde c$ 32\,B, 18-bit $z$ fields,
   hint positions strictly increasing, in range, signs $\pm1$);
-  \textbf{first} reject if $\|z_{\mathrm{lat}}\|_\infty >
-  \gamma_1-\beta_{\mathrm{lat}}$ or $\|z_{\mathrm{mq}}\|_\infty >
-  \gamma_1-\beta_{\mathrm{mq}}$ (the P0 fix); recompute
-  $c \gets \mathrm{SampleInBall}(\tilde c,\tau)$, $c_s$ from
-  $\tilde c$; $w' = Az_{\mathrm{lat}}-c\cdot b$;
+  \textbf{first} reject if $\|z\|_\infty > \gamma_1-\beta$ (the P0
+  fix); recompute $c \gets \mathrm{SampleInBall}(\tilde c,\tau)$;
+  $w' = Az-c\cdot b$;
   $w_1' = \mathrm{use\_hints}(w')$ ($\mathrm{hi}(w')$ with $+1$/$-1$
-  steps mod 45 at hinted positions); $\mathit{py}' = P(z_{\mathrm{mq}})
-  - c_s h$ (exact); accept iff $\tilde c =
-  H(\texttt{0x02sig4-c}\|\mu\|\mathrm{pack}_6(w_1')\|
-  H(\texttt{0x02sig4-py}\|\mathrm{pack}_{23}(\mathit{py}'),32),32)$.
+  steps mod 45 at hinted positions); accept iff $\tilde c =
+  H(\texttt{0x02sig5-c}\|\mu\|\mathrm{pack}_6(w_1'),32)$.
 \end{enumerate}
 
-Rejection cost: expected attempts $1/\mathrm{acceptance}$ with
-acceptance $\ge 0.86/0.75/0.63$ before hint-window rejects; measured
-hint rate $\approx$0.1 entries/signature. Signing is variable-time by
-design (ML-DSA-style rejection loop); verification is fixed-shape
-(constant-time swallow). The retargeted v3 forgery is
-rejected (\texttt{"z\_lat range"}) and gates CI
-(\texttt{attack/forge\_sig4.py}, \texttt{tests/test\_forge\_rejected.py}).
+Rejection cost: exact acceptance $0.739/0.565/0.393$ (expected
+$1.35/1.77/2.54$ attempts; no hint-window rejects at these parameters);
+measured hint rate $\approx$0.1 entries/signature. Signing is
+variable-time by design (ML-DSA-style rejection loop); verification is
+fixed-shape (constant-time swallow). The retargeted forgery is rejected
+(\texttt{"z range"}) and gates CI (\texttt{attack/forge\_sig5.py},
+\texttt{tests/test\_forge\_rejected5.py}).
 
-Wire (frozen serializer, consumed by \texttt{c/sig4.c}):
-$\tilde c\;(32\,\mathrm{B}) \;\| \; h\;(t\times 3\,\mathrm{B},
-\mathrm{LE}) \;\| \; \mathrm{pack}_{18}(z_{\mathrm{lat}}) \;\|\;
-\mathrm{pack}_{18}(z_{\mathrm{mq}}) \;\| \; nh_{\mathrm{le16}} \;\|\;
+Wire (frozen serializer, consumed by \texttt{c/sig5.c}):
+$\tilde c\;(32\,\mathrm{B}) \;\| \; \mathrm{pack}_{18}(z) \;\| \;
+nh_{\mathrm{le16}} \;\|\;
 \mathrm{pos}_{\mathrm{le16}}\;\mathrm{each} \;\| \; \mathrm{sign\ bits}$
 (LSB-packed, $\lceil nh/8\rceil$\,B), with $\mathrm{pack}_{18}$ the
 centered $2^{18}$-word packing (4 coefficients $\to$ 9\,B LE) and
 $\mathrm{pack}_6$ the 6-bit $w_1$ packing used only inside hashes.
-Measured base sizes 2362/3520/4678\,B ($+\approx$3\,B/hint:
-2362+$n_h\cdot3$ at small $n_h$). KATs:
-\texttt{kat\_sig4\_\{512,768,1024\}} pin every field (per-attempt
-$\kappa$, $w$, $w_1$, $\mathit{py}$, hints, wire hex), including
-hint-bearing and $\kappa>0$ vectors; C self-checks hint recovery and the
-MQ identity. Joint-claim status: retracted (\textbf{K15e}) --- the MQ
-leg is bound per transcript but carries no soundness; see
-\texttt{docs/14-proof-sketches.md}~\S B item 4.
+Measured base sizes 1186/1762/2338\,B (nh${=}0$; $+3$\,B at nh${=}1$).
+KATs: \texttt{kat\_sig5\_\{512,768,1024\}} pin every field (per-attempt
+$\kappa$, $w$, $w_1$, hints, wire hex), including hint-bearing and
+$\kappa>0$ vectors; C self-checks hint recovery. Joint-claim status:
+retracted (\textbf{K15e}) and moot in v5 (no MQ leg; P0.2); see
+\texttt{docs/14-proof-sketches.md}~\S B.
 
 \section{Sampling (exact algorithms)}
 \label{sec:sampling}

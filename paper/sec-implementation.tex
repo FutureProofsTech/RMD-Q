@@ -40,8 +40,8 @@ harnesses byte-exact at all three sets including a $\kappa>0$
 rejection-loop case and the retargeted P0 forgery rejected as a
 permanent regression); proof sketches carry explicit gap tables.
 Sizes: pk 800/1184/1568\,B (ML-KEM ties), ct 768/1248/1664\,B (compressed;
-raw 1152/1536/1920\,B), v4 sig 2362/3520/4678\,B ($+\approx$3\,B/hint,
-\texttt{docs/12}, \texttt{docs/17}). One-command reproduction:
+raw 1152/1536/1920\,B), v5 sig 1186/1762/2338\,B (nh${=}0$; $+3$\,B at
+nh${=}1$, \texttt{docs/12}, \texttt{docs/17}). One-command reproduction:
 \texttt{run\_all.sh} (fresh-clone green).
 
 \subsection{C modules (what each file does)}
@@ -105,14 +105,14 @@ $sk=\mathrm{pack12}(s)\|pkhash\|\sigma\|pk$;
 frozen $ct$ is the compressed wire (768/1248/1664\,B at the three sets);
 raw 12-bit (1152/1536/1920\,B) is kept as \texttt{comp=0}; KDF bindings
 mirror the reference exactly (low bytes raw, packed bytes compressed).
-Signatures concatenate $\tilde{c}$ (32\,B), the MQ polar opening $h$ ($t\times3$\,B), the 18-bit responses
-$z_{\mathrm{lat}}$ and $z_{\mathrm{mq}}$, and the lattice hint list
-(u16 count, u16 entries, packed sign bits --- $\approx$3\,B per hint)
---- measured 2362/3520/4678\,B in C
-($+\approx$3\,B/hint); $\mathrm{pk} = \mathrm{seed}_A\|\mathrm{seed}_P\|
-\mathrm{pack}_{23}(b)\|P\text{-triples}$ (2240/3176/4448\,B), and
+Signatures concatenate $\tilde{c}$ (32\,B), the 18-bit response $z$, and
+the $\mathrm{HighBits}$ hint list (u16 count, u16 entries, packed sign
+bits --- $+3$\,B at nh${=}1$) --- measured 1186/1762/2338\,B in C
+(nh${=}0$); $\mathrm{pk} = \mathrm{seed}_A\|\mathrm{pack}_{23}(b)$
+(1552/2320/3088\,B), and
 $\mathrm{sk} = \mathrm{pack}_{23}(s)\|\mathrm{pack}_{23}(e)\|\mathrm{pk}$
-(5312/7784/10592\,B) (\texttt{c/sig4.h}, \texttt{docs/17}).
+(4624/6928/9232\,B) (\texttt{c/sig5.h}, \texttt{docs/17} \S13; the v4
+record lives in \texttt{c/sig4.h}).
 (\texttt{c/rmdq\_api.h}; strict C90; coins-explicit randomness.)
 
 \subsection{Milestone status}

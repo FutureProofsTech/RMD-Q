@@ -1,17 +1,27 @@
-# Production signature: v4 (shipped) and v3 (broken, redesign record)
+# Production signature: v5 (shipped) — v4/v3 (broken, record) below
 
-> **Status: v4 REDESIGNED AND SHIPPED (v0.4.0, 2026-10-18).** v4 is the
-> large-q dual opening: `q = 8380417`, one shared mask per attempt,
-> verifier range-checks both responses **first**, full-width `py`
-> binding. Design + frozen contract: `docs/17-sig-v4-design.md`.
-> Implemented byte-exact in C + Python, KAT-pinned at k=2/3/4
-> (`ref/rmdq_sig4.py`, `c/sig4.c`, `tests/kat_sig4_*.json`), and the
-> retargeted P0 attack is rejected in CI (`attack/forge_sig4.py`,
-> `tests/test_forge_rejected.py`). Sizes: wire **2362 / 3520 / 4678 B**
-> (≈3 B/hint) ≈ **0.98× / 1.06× / 1.01×** ML-DSA-44/65/87; `pk`
-> 2240 / 3176 / 4448 B; `sk` 5312 / 7784 / 10592 B. The joint claim
-> reduces to the lattice leg (K15e): the MQ response map is onto, so the
-> MQ leg carries no soundness and P1 is dissolved (`docs/14-proof-sketches.md` §B).
+> **Status: v5 SHIPPED (K16, 2026-10-19).** v5 is the lattice-only
+> ML-DSA-shaped scheme (the MQ leg is deleted): `q = 8380417`,
+> `γ₁ = 2^17`, one mask per attempt, verifier range-checks `z` first,
+> wire `(c̃, z, hints)`. Design + frozen contract:
+> `docs/17-sig-v4-design.md` §13. Implemented byte-exact in C + Python,
+> KAT-pinned at k = 2/3/4 (`ref/rmdq_sig5.py`, `c/sig5.c`,
+> `tests/kat_sig5_*.json`), CBMC serializer-canonicality harnesses
+> (`c/cbmc_sig5.c`), and the P0/P0.2-shape forgery is rejected in CI
+> (`attack/forge_sig5.py`, `tests/test_forge_rejected5.py`). Sizes:
+> wire **1186 / 1762 / 2338 B** (nh = 0; +3 B at nh = 1) ≈
+> **0.49× / 0.53× / 0.51×** ML-DSA-44/65/87; `pk`
+> 1552 / 2320 / 3088 B; `sk` 4624 / 6928 / 9232 B. Signature-side proof
+> gaps all closed (K16.5): Rényi ≤ 0.0028/0.0042/0.0056 bits, implicit
+> ~=256/q extraction term stated (`docs/14-proof-sketches.md` §B).
+>
+> **v4 (below the status block) is BROKEN AS SHIPPED (P0.2,
+> 2026-10-19) and is kept as the redesign record.** Its shared-mask dual
+> opening leaked `s` from ONE signature (`z_mq − z_lat =
+> (c_scalar − c)·s` exactly; plus the transmitted polar opening
+> `h = B(s, z_mq)`), recovered by `attack/extract_sig4.py`; finding
+> `docs/audit/P0.2-signature-key-recovery.md`. v4 KATs/serializer stay
+> as regression material.
 >
 > **v3 (below) is BROKEN AS SPECIFIED (P0, 2026-10-17) and is kept as
 > the redesign record.** v3 verification has no response-norm bound on

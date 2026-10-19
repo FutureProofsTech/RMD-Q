@@ -6,6 +6,14 @@
 > implementation gates (G4.2 onward) are open. Nothing here changes the
 > KEM: `rmdq_kem_*`, its KATs, and its analysis are untouched by this
 > track.
+>
+> **SUPERSEDED BY v5 (K16, 2026-10-19):** P0.2
+> (`docs/audit/P0.2-signature-key-recovery.md`) showed the v4 dual
+> opening leaks the secret from ONE signature: the two responses share
+> the mask, so `z_mq − z_lat = (c_scalar − c)·s` inverts exactly
+> (`attack/extract_sig4.py`), and `h = L_P(s, y)` is linear in `s` on
+> top of that. Reviewer decision: **remove the MQ leg** (v5, §13).
+> Sections 3–6 below are the v4 record; §13 is the shipped design.
 
 ## 1. Why v4, in one paragraph
 
@@ -263,3 +271,62 @@ pack23(b) ∥ P` with 7 B per triple (3 B c + 2 B v_i + 2 B v_j) =
 - [ ] `rmdq_sig4_*` wire + `py` full-width binding
 - [ ] `tests/test_forge_rejected.py` flipped to pass (forgery rejected)
 - [ ] README roadmap/status lines (v4 landed → v0.4)
+
+## 13. v5 (K16, 2026-10-19): the MQ leg removed
+
+**Decision.** P0.2 (`docs/audit/P0.2-signature-key-recovery.md`)
+demonstrated key recovery from one v4 signature through two independent
+channels: the shared mask (`z_mq − z_lat = (c_scalar − c)·s`, exact),
+and the transmitted polar opening (`h = B(s, z_mq)`, linear in `s`;
+`attack/extract_sig4.py` recovers `s` on signature #1, and `h`
+coordinates saturate a 157/512-rank linear system). K15e had already
+shown the MQ leg contributes no soundness. The reviewer decision is
+therefore **deletion, not repair**: v5 is the lattice-only
+ML-DSA-shaped scheme. v4/v3 remain as documented-broken regression
+corpora.
+
+**Construction (as shipped in `ref/rmdq_sig5.py` / `c/sig5.c`).**
+
+- `pk = seed_A(16) ∥ pack23(b)`, `sk = pack23(s) ∥ pack23(e) ∥ pk`;
+  no `seed_P`, no `P`, no `c_scalar` anywhere.
+- One mask per attempt `y ← U([−γ₁+1, γ₁])^{kn}` seeded from
+  `μ = H(\x02sig5-mu ∥ pk_hash ∥ msg)` (hedged: `H(\x02sig5-rnd ∥ μ ∥ rnd)`),
+  κ-counter in the stream (domain `\x02sig5-kappa`).
+- `w = A·y`; `w1 = HighBits(w)` (γ₂ = (q−1)/88 = 95232, values {0..44});
+  `c̃ = H(\x02sig5-c ∥ μ ∥ pack_w1(w1))` (32 B); `c` from
+  `\x02sig5-cpoly` (τ-sparse ±1).
+- `z = y + c·s`, resample unless `‖z‖∞ ≤ γ₁ − β`, `β = τ·η = 78/98/120`.
+- Hints from `HighBits(w) − HighBits(w − c·e)` (ML-DSA rule; signed
+  steps, canonical increasing positions, sign bits; ≈0.1 entries/sig).
+- Wire: `c̃(32) ∥ z(18 b/coeff) ∥ nh(u16) ∥ positions(2·nh) ∥ signbits`;
+  verifier range-checks `z` **first**, recomputes `c` from `c̃`,
+  recovers `w1′` from `A·z − c·b` via hints, rederives `c̃′` and
+  compares. All domains versioned `sig5`; v4/v5 transcripts cannot
+  collide.
+
+**Measured sizes** (KATs in `tests/kat_sig5_*.json`, byte-exact vs C):
+
+| set | wire (nh=0) | wire (nh=1) | pk | sk |
+|---|---|---|---|---|
+| SIG5-512 | 1186 B | 1189 B | 1552 B | 4624 B |
+| SIG5-768 | 1762 B | 1765 B | 2320 B | 6928 B |
+| SIG5-1024 | 2338 B | 2341 B | 3088 B | 9232 B |
+
+vs ML-DSA-44/65/87 (2420/3309/4627 B): ≈0.49×/0.53×/0.51× — smaller
+than v4 (and than ML-DSA) because the second `z` (1152–2304 B) and `h`
+are gone. Size law: `32 + k·576 + 2 + 2·nh + ⌈nh/8⌉` bytes.
+
+**Evidence and gates.** KAT cross-check `make -C c test-sig5` and
+`tests/test_sig5.py` / `tests/test_forge_rejected5.py` in `run_all.sh`
+and CI; CBMC serializer-canonicality harnesses `c/cbmc_sig5.c`
+(`make -C c cbmc-sig5`, K16.5); exact Rényi constants
+(`ref/renyi_v5.py`: log₂ R2 ≤ 0.0028/0.0042/0.0056 bits total,
+acceptance 0.739/0.565/0.393, i.e. 1.35/1.77/2.54 expected attempts);
+challenge-difference non-invertibility survey
+(`docs/audit/evidence/k16-gb5-invertibility.log`: 2.55–3.27e-5 ≈ 256/q
+per key — carried as an explicit additive term in `docs/14` §B).
+
+**API note.** `c/rmdq_api.c`'s signature entry points are still the
+v3 toy-q track (`RMDQ_Q 3329`); switching the API to v5 is a separate
+reviewer decision, not silently done here. Nothing in the KEM track
+changes: `rmdq_kem_*`, its KATs, and its evidence chain are untouched.

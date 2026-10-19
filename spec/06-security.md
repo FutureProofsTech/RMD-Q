@@ -35,9 +35,10 @@
   deviations at N=512/768/1024 vs published references, corrections
   applied to RMD-Q rows).
 - N8. NO joint-hardness multiplier. The KEM contains no MQ system
-  (t=0); the planted quadratic constraint exists only in the v4
-  signature construction and is not claimed to add hardness; its
-  response map is onto, so it carries no soundness (P1 dissolved —
-  K15e; docs/14 §B item 4).
-  The shipped assumption is fixed-weight-secret MLWE plus an auxiliary
-  planted structure (docs/15-joint-hardness.md, ref/joint_hardness.py).
+  (t=0), and the shipped v5 signature has no planted quadratic at all
+  (the v4 leg was removed after P0.2 showed it leaked `s` from one
+  signature; see `docs/audit/P0.2-signature-key-recovery.md`, docs/14
+  §B). The shipped signature assumption is fixed-weight-secret MLWE
+  (search) in the ROM plus collision resistance of the challenge hash.
+  v4-era auxiliary-planted-structure material stays as record in
+  docs/15-joint-hardness.md / ref/joint_hardness.py, not as a claim.

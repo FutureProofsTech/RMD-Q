@@ -54,6 +54,7 @@ modular Fujisaki-Okamoto analysis of Hofheinz-Hövelmanns-Kiltz (HHK).
 
 ## 3. Explicitly out of scope here
 
-Fiat-Shamir signature proof (no sketch yet — harder: dual opening ZK
-property unformulated); multi-key/misuse analysis; side-channel leakage
-in the model (leakage-resilient variant undefined).
+Fiat-Shamir signature proof (sketch only — v5 single-opening ZK rests
+on the exact Rényi constants in `ref/renyi_v5.py`; a full EUF-CMA proof
+is not written); multi-key/misuse analysis; side-channel leakage in the
+model (leakage-resilient variant undefined).

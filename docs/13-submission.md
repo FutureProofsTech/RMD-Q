@@ -9,11 +9,14 @@
 A post-quantum key-encapsulation mechanism (RMD-Q-KEM) at three parameter
 sets targeting NIST Categories I/III/V, with a public C API, deterministic
 known-answer tests, and a one-command verifier. Plus a production signature
-track (v3 was found forgeable by this project's own review and is
-redesigned as v4: large-q dual opening, verifier range-checks first,
-KAT-pinned C+Python; the retargeted forgery is rejected in CI --
-`docs/audit/P0-signature-forgery.md`, `docs/17-sig-v4-design.md` -- and
-the joint claim is retracted in favor of the lattice-leg reduction — P1 dissolved, K15e).
+track: v3 was found forgeable (P0) and v4's dual opening then shown to
+leak the key from one signature (P0.2) by this project's own review, so
+the shipped **v5** deletes the MQ leg outright — lattice-only
+ML-DSA-shaped, `q = 8380417`, verifier range-checks first, KAT-pinned
+C+Python, CBMC-canonical, forgery rejected in CI —
+`docs/audit/P0-signature-forgery.md`,
+`docs/audit/P0.2-signature-key-recovery.md`, `docs/17-sig-v4-design.md`
+§13 — and the joint claim is retracted (P1 dissolved, K15e).
 
 ## Build (POSIX + gcc + clang + Python 3)
 
@@ -63,18 +66,20 @@ rejection, and exact reject-key replication of the bundle's tamper.
 | kat_kem768_comp(.json) | 768 | sparse / CBD | (12,3), 1248 B |
 | kat_kem1024_comp(.json) | 1024 | sparse / CBD | (12,4), 1664 B |
 
-Signature KATs (`kat_sigprod_*.json`, v3 hints) verify through
-`make -C c test-sigprod` (API-driven: keygen/sign/verify each compared
-field-by-field to the bundle, plus tamper rejection).
+Signature KATs: the shipped v5 vectors (`kat_sig5_*.json`, main +
+hint vectors) verify through `make -C c test-sig5` (C keygen/sign/wire
+byte-exact vs Python, tamper battery rejects). The v3 API-driven KATs
+(`kat_sigprod_*.json`) remain as the legacy toy-q record
+(`make -C c test-sigprod`); `kat_sig4_*.json` remains the v4 record.
 
 ## Parameters, claims, and non-claims (one page)
 
 - Sets: RMD-Q-512/768/1024, `(n,q) = (256,3329)`, `k = 2/3/4`; see
   `spec/03-parameters.md` for the frozen table and per-column rationale.
 - Sizes: pk 800/1184/1568 B; ct 768/1248/1664 B (raw 12-bit
-  1152/1536/1920 B); v4 sig 2362/3520/4678 B measured from the shipped
-  C serializer (≈3 B/hint; ML-DSA-comparable, see docs/17); sig pk/sk
-  2240/3176/4448 and 5312/7784/10592 B.
+  1152/1536/1920 B); v5 sig 1186/1762/2338 B measured from the shipped
+  C serializer (nh=0; +3 B at nh=1; ≈0.5× ML-DSA-44/65/87, see
+  docs/17 §13); sig pk/sk 1552/2320/3088 and 4624/6928/9232 B.
 - Lattice-leg estimates in-model: 2^115 / 2^207 / 2^304 classical
   (explicitly models, not claims; tolerances published).
 - Failure rates (exact): 2^-184.9 / 2^-192.7 / 2^-205.3 per KEM.

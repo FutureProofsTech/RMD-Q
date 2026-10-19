@@ -5,6 +5,41 @@ v0.4.0 is the current release.
 
 ## Unreleased
 
+- **Finding P0.2 + signature v5 (K16, 2026-10-19): the MQ leg is
+  deleted.**
+  - P0.2 — one-signature key recovery in v4, found by this project's
+    own verification: both responses shared the mask, so
+    `z_mq − z_lat = (c_scalar − c)·s` inverts exactly, and the
+    transmitted polar opening `h = B(s, z_mq)` is linear in `s` on top
+    (sampled `h` coordinates saturate a 157/512-rank system).
+    `attack/extract_sig4.py` recovers the full secret from signature #1
+    (~1.7 s). Write-up `docs/audit/P0.2-signature-key-recovery.md`;
+    evidence `docs/audit/evidence/k16-p02-key-recovery.log`.
+  - v5 (shipped on main; v0.4.0 remains the last tagged release):
+    lattice-only ML-DSA shape, `q = 8380417`, `γ₁ = 2^17`, one mask per
+    attempt, hints for the `HighBits` rounding, `sig5`-versioned domain
+    tags; no `py`/`h`/`z_mq`/`c_scalar`/`seed_P`/`P` in any artifact
+    (schema-asserted). Wire **1186 / 1762 / 2338 B** (nh = 0; +3 B at
+    nh = 1; ≈0.49×/0.53×/0.51× ML-DSA-44/65/87); `pk`
+    1552/2320/3088 B; `sk` 4624/6928/9232 B. `ref/rmdq_sig5.py` +
+    `c/sig5.c`/`sig5.h`/`sig5_kat.c` byte-exact KATs
+    (`tests/kat_sig5_*.json`), `tests/test_sig5.py`,
+    `attack/forge_sig5.py` rejected on the z-range check
+    (`tests/test_forge_rejected5.py`); v3/v4 tracks stay as
+    documented-broken regression corpora.
+  - K16.5 closes every signature-side proof gap: CBMC serializer
+    canonicality + bounds (`c/cbmc_sig5.c`, 4 harnesses incl. "any
+    accepted wire reserializes byte-identically"; CI-gated), exact
+    rejection-sampling Rényi constants (`ref/renyi_v5.py`: log₂ R2 ≤
+    0.0028/0.0042/0.0056 bits; acceptance 0.739/0.565/0.393), and the
+    challenge-difference non-invertibility survey
+    (`c/gb5_survey.c`: 2.55–3.27e-5 ≈ 256/q ≈ 2^-15.0, carried as an
+    explicit additive extraction term in `docs/14` §B). Evidence logs
+    `k16-cbmc-sig5.log`, `k16-gb2-renyi.log`, `k16-gb5-invertibility.log`.
+  - Docs/spec/papers/README synced to v5; `docs/14` §B re-derived;
+    `docs/17` §13 is the v5 contract. Open decision, stated not hidden:
+    switching `c/rmdq_api.c`'s signature entry points (still the v3
+    toy-q track) to v5.
 - Security closing (K15b/K15c, byte-exact; all gates green):
   - Sampler idiv removal: the production sparse sampler's two `idiv` per
     coefficient (a provable `% q` no-op for deployed q, plus
