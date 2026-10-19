@@ -90,6 +90,32 @@ mayo-build:
 # (all four parameter sets, ~2 s total; upstream evidence, unmodified).
 mayo-kat: mayo-build
 	cd $(MAYODIR)/build/test && ./mayo_test_kat MAYO-1 && ./mayo_test_kat MAYO-2 && ./mayo_test_kat MAYO-3 && ./mayo_test_kat MAYO-5 && echo "mayo-kat: all four parameter sets PASSED"
+# K18.2: HYB1 hybrid signature (v5 lattice leg + MAYO MQ leg; docs/19,
+# spec/08) byte-exact KAT + tamper battery. Links the vendored MAYO test
+# build (NIST AES-CTR DRBG) so signing is DRBG-seeded and reproducible;
+# production consumers link the non-test libmayo.a instead.
+# Documented deviations (as with ntt32.c's long long): the vendored
+# Apache-2.0 MAYO headers use // comments, which -std=c90 cannot lex, so
+# hyb1 TUs compile with -std=gnu90 and the vendored include dir is
+# -isystem; our sources stay C90-clean and hybrid.c is additionally
+# -Wconversion -Wpedantic checked under gnu90 in `strict`.
+MAYOINC=-isystem $(MAYODIR)/include
+MAYOCFLAGS=-std=gnu90 -DENABLE_PARAMS_DYNAMIC $(MAYOINC)
+MAYOLIBS=$(MAYODIR)/build/src/libmayo_test.a $(MAYODIR)/build/src/libmayo_common_test.a
+hyb1_512: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+	$(CC) $(CFLAGS) $(MAYOCFLAGS) -DLEVEL=512 -o hyb1_512 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
+hyb1_768: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+	$(CC) $(CFLAGS) $(MAYOCFLAGS) -DLEVEL=768 -o hyb1_768 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
+hyb1_1024: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+	$(CC) $(CFLAGS) $(MAYOCFLAGS) -DLEVEL=1024 -o hyb1_1024 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
+test-hyb1: hyb1_512 hyb1_768 hyb1_1024
+	./hyb1_512 ../tests/kat_hyb1_512.json
+	./hyb1_768 ../tests/kat_hyb1_768.json
+	./hyb1_1024 ../tests/kat_hyb1_1024.json
+hyb1-gen: hyb1_512 hyb1_768 hyb1_1024
+	./hyb1_512 ../tests/kat_hyb1_512.json gen
+	./hyb1_768 ../tests/kat_hyb1_768.json gen
+	./hyb1_1024 ../tests/kat_hyb1_1024.json gen
 sig4_512: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=2 -o sig4_512 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 sig4_768: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
@@ -237,7 +263,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing sig5_512 sig5_768 sig5_1024
+	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing sig5_512 sig5_768 sig5_1024 hyb1_512 hyb1_768 hyb1_1024
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest
@@ -272,6 +298,10 @@ strict:
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig4_kat.c -o /tmp/strict_sig4kat.o
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig5.c -o /tmp/strict_sig5.o
 	$(CC) -std=c90 -Wall -Wextra -Wconversion -O2 -Werror -c sig5_kat.c -o /tmp/strict_sig5kat.o
+# hybrid.c: gnu90 because the vendored Apache-2.0 MAYO headers use //
+# comments (documented deviation, see the K18.2 Makefile note); all
+# other warnings including -Wpedantic stay gating for our own code.
+	$(CC) -std=gnu90 -Wall -Wextra -Wconversion -Wpedantic -O2 -Werror -DENABLE_PARAMS_DYNAMIC $(MAYOINC) -c hybrid.c -o /tmp/strict_hybrid.o
 analyze:
 	$(CC) -std=c90 -O2 -fanalyzer -c rmdq.c -o /tmp/an_rmdq.o
 	$(CC) -std=c90 -O2 -fanalyzer -c kem_fo.c -o /tmp/an_fo.o

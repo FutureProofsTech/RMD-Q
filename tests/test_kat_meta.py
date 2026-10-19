@@ -25,6 +25,15 @@ REQUIRED = {
     "kat_toy32_noisy.json": ["n", "q"],
 }
 
+HYB1_KEYS = ["level", "k", "tau", "w", "eta_e", "lbl_lat_hex",
+             "lbl_mq_hex", "seed_A_hex", "seed_S_hex", "mayo_param",
+             "mayo_rng_seed_hex", "mayo_cpk_bytes", "mayo_csk_bytes",
+             "mayo_sig_bytes", "msg_hex", "pk_len", "sk_len", "pk_hex",
+             "sk_hex", "pk5_hex", "mayopk_hex", "v5_wire_len",
+             "v5_wire_hex", "mq_sig_hex", "sig_wire_len", "sig_wire_hex"]
+for _n in (512, 768, 1024):
+    REQUIRED["kat_hyb1_%d.json" % _n] = HYB1_KEYS
+
 
 def test_kat_meta():
     for fn, keys in REQUIRED.items():

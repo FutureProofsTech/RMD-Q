@@ -53,6 +53,9 @@ c/sig4_timing
 c/sig5_512
 c/sig5_768
 c/sig5_1024
+c/hyb1_512
+c/hyb1_768
+c/hyb1_1024
 c/chal_test
 c/kat_verify
 c/sample_probe

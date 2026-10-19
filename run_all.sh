@@ -44,6 +44,8 @@ make -C c cbmc-sig5 >/tmp/rt-cbmc-sig5.log 2>&1 || fail=1
   grep -E "VERIFICATION FAILED|[1-9][0-9]* of [0-9]+ failed" /tmp/rt-cbmc-sig5.log && fail=1
 make -C c mayo-kat >/tmp/rt-mayo-kat.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-mayo-kat.log && fail=1
+make -C c test-hyb1 >/tmp/rt-hyb1.log 2>&1 || fail=1
+  grep -E "FAIL" /tmp/rt-hyb1.log && fail=1
 make -C c test-api >/tmp/rt-test-api.log 2>&1 || fail=1
   grep -E "FAIL" /tmp/rt-test-api.log && fail=1
 make -C c ct-test >/tmp/rt-ct-test.log 2>&1 || fail=1
@@ -61,7 +63,7 @@ make -C c analyze >/dev/null 2>&1 || fail=1
 echo "(C stages done)"
 
 echo "=== Python fast suites ==="
-for t in test_toy test_kem_sig test_sig_v1 test_sig4 test_forge_rejected test_sig5 test_forge_rejected5 test_kem_cbd test_hybrid test_estimator_pins test_kat_meta test_challenge_diff test_p1_closure; do
+for t in test_toy test_kem_sig test_sig_v1 test_sig4 test_forge_rejected test_sig5 test_forge_rejected5 test_hyb1 test_kem_cbd test_hybrid test_estimator_pins test_kat_meta test_challenge_diff test_p1_closure; do
   python3 tests/$t.py >/dev/null 2>&1 || { echo "PYFAIL $t"; fail=1; }
 done
 python3 ref/break_toy.py >/dev/null 2>&1 || fail=1
