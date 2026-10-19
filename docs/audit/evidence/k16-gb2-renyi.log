@@ -1,0 +1,28 @@
+G-B2' v5 single-leg Renyi constants (exact integer arithmetic)
+k=2 tau=39 beta=78 B=130994:
+  per-coord R2 worst      = (2B+1)/(2B) = 1.000003816969
+  total R2 <= (1+1/(2B))^nk            = 1.001956195111
+  log2 total R2                       = 0.002819 bits
+  exp-bound exp(nk/(2B))              = 1.001956198848
+  per-coord acceptance a              = 0.999408721924
+  total acceptance a^nk               = 0.738729
+  expected mask retries 1/a^nk        = 1.3537
+k=3 tau=49 beta=98 B=130974:
+  per-coord R2 worst      = (2B+1)/(2B) = 1.000003817552
+  total R2 <= (1+1/(2B))^nk            = 1.002936176159
+  log2 total R2                       = 0.004230 bits
+  exp-bound exp(nk/(2B))              = 1.002936181772
+  per-coord acceptance a              = 0.999256134033
+  total acceptance a^nk               = 0.564677
+  expected mask retries 1/a^nk        = 1.7709
+k=4 tau=60 beta=120 B=130952:
+  per-coord R2 worst      = (2B+1)/(2B) = 1.000003818193
+  total R2 <= (1+1/(2B))^nk            = 1.003917475417
+  log2 total R2                       = 0.005641 bits
+  exp-bound exp(nk/(2B))              = 1.003917482911
+  per-coord acceptance a              = 0.999088287354
+  total acceptance a^nk               = 0.392971
+  expected mask retries 1/a^nk        = 2.5447
+Note: hints are a deterministic public function of the
+transcript (no divergence contribution); no low-bit window
+rejection exists at beta <= 120 << gamma2 = 95232.

@@ -71,6 +71,12 @@ ntt32_test: ntt32_test.c ntt32.c ntt32.h ntt32_tables.h
 	$(CC) $(CFLAGS) -o ntt32_test ntt32_test.c ntt32.c
 test-ntt32: ntt32_test
 	./ntt32_test
+# G-B5 survey (K16.5): forward-NTT non-invertibility of the challenge
+# difference c-c' vs X^256+1 (zero slot iff shared root). Manual target;
+# results recorded in docs/audit/evidence/k16-gb5-invertibility.log.
+gb5-survey: gb5_survey.c ntt32.c ntt32.h ntt32_tables.h
+	$(CC) $(CFLAGS) -w -o /tmp/gb5_survey gb5_survey.c ntt32.c
+	@echo "run: /tmp/gb5_survey <tau> <ntrials>  (see evidence log)"
 sig4_512: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=2 -o sig4_512 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 sig4_768: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
@@ -110,6 +116,13 @@ cbmc-sig4: cbmc_sig4.c sig4.c sig4.h
 	cbmc cbmc_sig4.c --function harness_range_foundations --unwind 300 && \
 	cbmc cbmc_sig4.c --function harness_z18_domain && \
 	echo "cbmc-sig4: all four harnesses VERIFICATION SUCCESSFUL"
+cbmc-sig5: cbmc_sig5.c sig5.c sig5.h
+	@command -v cbmc >/dev/null 2>&1 || { echo "cbmc not found -- cbmc-sig5 SKIPPED"; exit 0; }; \
+	cbmc cbmc_sig5.c --function harness_pack_z18_roundtrip --unwind 300 && \
+	cbmc cbmc_sig5.c --function harness_ser_de_roundtrip --unwind 640 --no-unwinding-assertions && \
+	cbmc cbmc_sig5.c --function harness_range_foundations --unwind 300 && \
+	cbmc cbmc_sig5.c --function harness_z18_domain && \
+	echo "cbmc-sig5: all four harnesses VERIFICATION SUCCESSFUL"
 kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify

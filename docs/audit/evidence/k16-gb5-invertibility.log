@@ -1,0 +1,6 @@
+G-B5 survey (K16.5): challenge-difference non-invertibility in R_q, q=8380417, n=256
+method: a=c-c' (independent tau-sparse +-1), forward NTT, any zero slot
+Sun Oct 18 11:48:16 PM UTC 2026
+tau=39 trials=4194304 noninv=113 rate=2.69413e-05 (256/q=3.05474e-05) slot0=0 rate=0 (1/q=1.19326e-07)
+tau=49 trials=4194304 noninv=137 rate=3.26633e-05 (256/q=3.05474e-05) slot0=2 rate=4.76837e-07 (1/q=1.19326e-07)
+tau=60 trials=4194304 noninv=107 rate=2.55108e-05 (256/q=3.05474e-05) slot0=1 rate=2.38419e-07 (1/q=1.19326e-07)

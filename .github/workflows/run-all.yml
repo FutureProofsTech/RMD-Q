@@ -127,6 +127,9 @@ jobs:
       - name: CBMC proofs (sig4 serializer + range-check foundations)
         run: make -C c cbmc-sig4
 
+      - name: CBMC proofs (sig5 serializer canonicality + range-check foundations)
+        run: make -C c cbmc-sig5
+
       - name: Valgrind spot checks
         run: |
           make -C c selftest kem256 sig4_512
