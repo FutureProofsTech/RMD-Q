@@ -2,7 +2,8 @@
 
 > v1/v2/v3/v4 below are the toy/broken-record lineage. The shipped
 > production track is **v5** (`ref/rmdq_sig5.py`, `c/sig5.c`,
-> `docs/17-sig-v4-design.md` §13). No security level is claimed until
+> `docs/17-sig-v4-design.md` §13), with the **HYB1** composite as the
+> v0.5.0 product path. No security level is claimed until
 > plan M6; the joint claim is retracted (K15e: P1 dissolved — MQ leg
 > carried no soundness; `docs/14-proof-sketches.md` §B, re-derived for
 > v5 with every signature-side gap row closed in K16.5). The v3 track
@@ -10,6 +11,21 @@
 > leaked its signing key from one signature
 > (`docs/audit/P0.2-signature-key-recovery.md`) — both kept as
 > regression records.
+
+## HYB1 hybrid (v0.5.0 pending, 2026-10-19) — v5 + MAYO round-3 composite
+
+| Check | Result |
+|-------|--------|
+| Wire (level 0/1/2) | **1653 / 2446 / 3305 B** (nh=0; max 2741 / 4078 / 5481 B) |
+| pk / sk | 3009 / 5307 / 8643 B · 4649 / 6961 / 9273 B |
+| Envelope | `0x01 \|\| u16le(len5) \|\| v5_wire \|\| mayo_sig`; labeled legs (`RMDQ-HYB1-LAT-v1`, `RMDQ-HYB1-MQ-v1`); both-verify fail-closed; exact-length law (`spec/08`) |
+| KATs byte-exact (ref + AVX2 builds) | Pass, 3/3 levels (`tests/kat_hyb1_*.json`, `c/hyb1_kat.c`); re-sign determinism; divergent-DRBG divergence verifies; 13/13 tamper rejects |
+| MAYO upstream conformance | 4/4 official NIST KAT sets (`mayo-kat`); AVX2 build passes MAYO-1/3/5 (`mayo-avx2-kat`) |
+| Independent cross-check | Python ref re-verifies the v5 leg over the LAT label only; rejects MQ label / bare msg / msg+1 (`tests/test_hyb1.py`) |
+| Timing, level 512 (i5-14400F) | portable ref **1.77 ms sign / 0.93 ms verify**; AVX2 MAYO **0.127 ms / 0.064 ms** (`k18-hyb1-timing.log`) |
+| Timing, level 768 | portable ref 4.34 / 2.00 ms; AVX2 0.341 / 0.132 ms |
+| Security story | EUF-CMA if either leg stands (RFC 9955-style composite); P0.2 channels structurally absent (independent keys/randomness); caveats: MAYO is round-3, no formal composite proof, conformance ≠ cryptanalysis |
+| Product profiles | HYB1-512 default; 768 optional; 1024 compatibility/experimental only; v5-only 0.05 ms / 1186 B fast path retained |
 
 ## v5 (shipped, 2026-10-19) — MQ leg removed (P0.2 redesign)
 

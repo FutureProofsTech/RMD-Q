@@ -172,6 +172,34 @@ decision: **remove the MQ leg (v5)**, not repair.
   the v3 toy-q track; v5 is standalone) — reviewer decision, not done
   silently. KEM track untouched throughout.
 
+### K17 — hybrid hiding-leg memo (design record) — 2026-10-19
+
+Reviewer mandate: "security should come from the unknown, not from
+blocking". Memo `docs/18-hybrid-leg-design.md` states R1–R4 (the
+constraints our own P0/P0.2/K15e findings impose), Lemma H (checked
+degree-d openings linearize after ~n^(d−1)/t signatures), the
+absorption/blinding paradox, candidates C1–C4 and kill-tests KT1–KT5.
+No candidate approved; exit A/B question superseded by the reviewer's
+product decision: standard composite, not a new fused leg.
+
+### K18 — HYB1 composite signature (product) — 2026-10-19
+
+- K18.1 (commit `0469723`): vendored MAYO round-3 (`805d570`),
+  unmodified subset + pin file; `make -C c mayo-kat` builds the ref
+  tree and reproduces all four NIST KAT sets; wired into `run_all.sh`.
+- K18.2 (commit `54dcb86`): `c/hybrid.{h,c}` envelope (labels,
+  `0x01 || u16le(len5) || v5_wire || mayo_sig`, both-verify
+  fail-closed), byte-exact KATs `tests/kat_hyb1_*.json`, 13-case
+  tamper battery, independent Python cross-check, `spec/08` frozen,
+  `docs/19` design record. Wire 1653/2446/3305 B; pk 3009/5307/8643 B;
+  sk 4649/6961/9273 B.
+- K18.3: AVX2 MAYO speed profile (fixed-variant; `test-hyb1-avx2`
+  proves byte-identical wires). Hybrid 512: 0.13 ms sign / 0.06 ms
+  verify vs 1.77/0.93 portable; evidence `k18-hyb1-timing.log`.
+  Product profiles: 512 default, 768 optional, 1024 experimental;
+  v5-only fast path retained.
+- Open: v0.5.0 tag (user-gated) and `c/rmdq_api.c` switch.
+
 ## Track 3 — Cryptanalysis campaigns (K14)
 
 - Planted-MQ distinguishability at n=32 and n=64 (extends the n=16

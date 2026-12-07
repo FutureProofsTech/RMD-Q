@@ -121,3 +121,19 @@ Production consumers use the non-test library (system randomness); v5
 
 Cross-label rejection (v5 wire verified under `MQ || msg` or bare `msg`)
 is pinned by `tests/test_hyb1.py`.
+
+## 9. Build profiles (informative)
+
+Two builds produce the same wire and the same KAT bytes:
+
+- **portable/dynamic (default)**: one binary serves all levels; MAYO ref
+  kernels; what `run_all.sh` gates.
+- **fixed-variant AVX2**: MAYO's AVX2 shuffle kernels are compile-time
+  per parameter set, so a speed binary carries one level and links
+  `libmayo_<set>`; `make -C c test-hyb1-avx2` proves byte-identical
+  output against the frozen ref KATs, and `mayo-avx2-kat` passes the
+  upstream KATs.
+
+Product guidance: level 0 (512) default, level 1 (768) optional, level 2
+(1024) compatibility/experimental only. See `docs/19` §5–§6 for measured
+numbers and the evidence log.

@@ -46,11 +46,21 @@ pending · [CHANGELOG](CHANGELOG.md) ·
   leaked the key from **one** signature (shared-mask difference plus
   polar-opening linearity) — found by this project's own verification and
   published as `docs/audit/P0.2-signature-key-recovery.md`. The shipped
-  **v5** deletes the MQ leg outright: lattice-only ML-DSA shape, verifier
-  range-checks first, KAT-pinned byte-exact, CBMC-canonical,
+  **v5** deletes the fused MQ leg outright: lattice-only ML-DSA shape,
+  verifier range-checks first, KAT-pinned byte-exact, CBMC-canonical,
   **1186 / 1762 / 2338 B** (≈0.5× ML-DSA), forgery rejected in CI. The
-  earlier joint claim is retracted: the MQ leg carried no soundness
-  (K15e).
+  earlier joint claim is retracted: the fused MQ leg carried no soundness
+  (K15e). An *independent* MAYO leg returns only in the HYB1 composite
+  below — separate keys, separate randomness, never fused with the
+  lattice secret.
+- **Hybrid signature HYB1 (v0.5.0 pending).** v5 composed with vendored
+  MAYO round-3 (independent MQ family, Apache-2.0, upstream KATs green):
+  each leg signs a domain-separated label and verification requires both.
+  Level 512: **3009 B pk, 4649 B sk, 1653 B sig**, and **0.13 ms sign /
+  0.06 ms verify** with the AVX2 MAYO build (portable fallback
+  1.8 / 0.9 ms). Wire-frozen (`tests/kat_hyb1_*.json`), 13-case tamper
+  battery, independent Python cross-check; security holds if either leg
+  stands.
 - **Independently cross-checked.** C and Python implementations agree
   byte-for-byte on every known-answer test: matrix expansion, sampling,
   ciphertexts, shared secrets, implicit-reject keys.

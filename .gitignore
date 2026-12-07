@@ -56,6 +56,13 @@ c/sig5_1024
 c/hyb1_512
 c/hyb1_768
 c/hyb1_1024
+c/hyb1_avx2_512
+c/hyb1_avx2_768
+c/hyb1_avx2_1024
+c/hyb1_timing
+c/hyb1_timing_avx2
+c/hyb1_timing_avx2_512
+c/hyb1_timing_avx2_768
 c/chal_test
 c/kat_verify
 c/sample_probe
@@ -63,3 +70,4 @@ c/api_ct
 attack/forge_sig_c
 .challenge-salt
 third_party/mayo/build/
+third_party/mayo/build-avx2/

@@ -1,15 +1,19 @@
 # 19 — Hybrid signature HYB1 (K18): RMD-Q-SIG v5 + MAYO round-3 composite
 
-> **STATUS (2026-10-19): IMPLEMENTED (K18.2).** `c/hybrid.c` composes the
-> shipped K16 v5 lattice signature with the vendored MAYO round-3 library
-> (`third_party/mayo`, upstream pin in `third_party/mayo/UPSTREAM`).
-> Normative wire: `spec/08-hybrid-signature.md`. Evidence:
+> **STATUS (2026-10-19): IMPLEMENTED (K18.2) + SPEED PROFILE (K18.3).**
+> `c/hybrid.c` composes the shipped K16 v5 lattice signature with the
+> vendored MAYO round-3 library (`third_party/mayo`, upstream pin in
+> `third_party/mayo/UPSTREAM`). Normative wire:
+> `spec/08-hybrid-signature.md`. Evidence:
 > `make -C c mayo-kat` (official NIST KATs, all four sets),
+> `make -C c mayo-avx2-kat` + `test-hyb1-avx2` (host AVX2 build passes
+> its KATs and reproduces the frozen ref wires byte-exactly),
 > `make -C c test-hyb1` (byte-exact KATs + 13-case tamper battery),
 > `tests/test_hyb1.py` (independent Python re-verification of the v5 leg
 > over the frozen label), gates wired into `run_all.sh` / CI.
 > **No new hardness assumption is claimed**: this is a sequential
-> composite of two mature-keying legs.
+> composite of two mature-keying legs. Measured hybrid at level 512
+> (AVX2 MAYO): 0.13 ms sign / 0.06 ms verify.
 
 ## 1. Why composite (and not the K17 fused leg)
 
@@ -94,12 +98,44 @@ proof discipline for KEMs. No bespoke theory; envelope rules only.
 | gate | proves |
 |------|--------|
 | `make -C c mayo-kat` | vendored tree unmodified, official KATs pass (4 sets) |
+| `make -C c mayo-avx2-kat` | host AVX2 build of MAYO passes its official KATs (MAYO-1/3/5) |
 | `make -C c test-hyb1` | keygen/sign byte-exact vs frozen `tests/kat_hyb1_*.json`; re-sign determinism; divergent-DRBG divergence (both verify); KAT-wire verify; 13-case tamper battery rejects (version, len5, v5 head/tail/middle, mq head/salt/tail, truncate/extend, wrong level, msg, pk) |
+| `make -C c test-hyb1-avx2` | AVX2 fixed-variant build reproduces the same frozen wires byte-exactly at all three levels (same battery) |
 | `python3 tests/test_hyb1.py` | independent ref-implementation re-verification of the v5 leg over the LAT label (and rejection under MQ label / bare msg); pk/sk/wire framing laws; size table |
 | `make -C c strict` | `hybrid.c` clean under `-Wconversion -Wpedantic` (gnu90; documented deviation for `//` in vendored headers) |
-| `run_all.sh` | all of the above inside the full battery before any push |
+| `run_all.sh` | all portable gates inside the full battery before any push |
 
-## 5. Operations
+## 5. Performance (measured, K18.3)
+
+Two build profiles, same wire and same KATs:
+
+- **portable (default)**: dynamic-parameter MAYO ref kernels, one binary
+  for all levels — what `make -C c test-hyb1` gates and what runs on any
+  target.
+- **AVX2 (speed)**: MAYO's AVX2 shuffle kernels are fixed-variant only,
+  so a speed binary carries one level and links `libmayo_<set>`. The
+  envelope, API and wire are unchanged; `test-hyb1-avx2` proves
+  byte-equivalence against the frozen ref KATs.
+
+Single-core CPU time, i5-14400F, `-O3 -mavx2` (evidence
+`docs/audit/evidence/k18-hyb1-timing.log`; DRBG re-seeded per op,
+sign includes the v5 rejection loop):
+
+| level | profile | keygen | sign | verify |
+|------:|:--------|-------:|-----:|-------:|
+| 512 | portable ref | 1.08 ms | 1.77 ms | 0.93 ms |
+| 512 | AVX2 | **0.062 ms** | **0.127 ms** | **0.064 ms** |
+| 768 | portable ref | 2.68 ms | 4.34 ms | 2.00 ms |
+| 768 | AVX2 | **0.13 ms** | **0.34 ms** | **0.13 ms** |
+
+The v5 leg alone is 0.03–0.16 ms per op; with AVX2 MAYO the hybrid is
+within ~2–3x of v5-only, i.e. the composite no longer pays a visible
+speed tax. Level 1024 (MAYO_5) is not offered as a product profile:
+portable 9.8 ms sign (AVX2 timing not collected), for +1.6 KB of
+signature over level 768 — keep it as a compatibility/experimental set
+only.
+
+## 6. Operations
 
 - Signing is variable-time (v5 rejection loop, MAYO sampling); the
   envelope adds no new branches beyond length checks.
@@ -109,3 +145,10 @@ proof discipline for KEMs. No bespoke theory; envelope rules only.
 - Production links the non-test `libmayo.a` (system `randombytes`);
   the test scaffolding (`libmayo_test` + NIST DRBG) is confined to the
   KAT binaries.
+- **Product profiles (K18.3).** Default: HYB1 level 512 built with the
+  AVX2 MAYO variant (0.13 ms sign / 0.06 ms verify, sig 1653 B, pk
+  3009 B). Optional: level 768 (0.34 ms / 0.13 ms, sig 2446 B). The
+  portable ref build (one binary, all levels) remains the fallback and
+  the CI evidence build. Level 1024 is compatibility/experimental only.
+  v5-only mode remains available for the 0.05 ms / 1186 B fast path
+  when the hybrid hedge is not required.

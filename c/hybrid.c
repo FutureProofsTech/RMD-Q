@@ -15,6 +15,26 @@ static const unsigned char LBL_MQ[]  = "RMDQ-HYB1-MQ-v1";
 #define LBLLAT ((int)sizeof LBL_LAT - 1)
 #define LBLMQ  ((int)sizeof LBL_MQ - 1)
 
+/* MAYO leg build modes. Default: dynamic-parameter library (one binary,
+ * runtime level; portable ref kernels). Fixed-variant build: AVX2/GFNI
+ * kernels are compile-time per parameter set, so the binary carries
+ * exactly one level (RMDQ_HYB1_FIXED_LEVEL) and links libmayo_<set>.
+ * In fixed mode PARAM_* expand at compile time and ignore the params
+ * pointer, which is therefore NULL. */
+#ifdef RMDQ_HYB1_FIXED_MAYO
+#define HYB1_MQ(level) ((const mayo_params_t *)0)
+#define HYB1_MQ_OK(level) ((level) == RMDQ_HYB1_FIXED_LEVEL)
+#else
+static const mayo_params_t *hyb1_mq(int level) {
+    if (level == RMDQ_HYB1_512) return &MAYO_1;
+    if (level == RMDQ_HYB1_768) return &MAYO_3;
+    if (level == RMDQ_HYB1_1024) return &MAYO_5;
+    return 0;
+}
+#define HYB1_MQ(level) hyb1_mq(level)
+#define HYB1_MQ_OK(level) (hyb1_mq(level) != 0)
+#endif
+
 /* frozen v5 interface parameters (same as every K16 KAT line) */
 static int hyb1_w(int k) { return k == 2 ? 128 : 160; }
 #define HYB1_ETA_E 2
@@ -26,31 +46,27 @@ int rmdq_hyb1_k(int level) {
     return -1;
 }
 
-static const mayo_params_t *hyb1_mq(int level) {
-    if (level == RMDQ_HYB1_512) return &MAYO_1;
-    if (level == RMDQ_HYB1_768) return &MAYO_3;
-    if (level == RMDQ_HYB1_1024) return &MAYO_5;
-    return 0;
-}
-
 int rmdq_hyb1_pklen(int level) {
     int k = rmdq_hyb1_k(level);
-    const mayo_params_t *mp = hyb1_mq(level);
-    if (k < 0 || !mp) return -1;
+    const mayo_params_t *mp = HYB1_MQ(level);
+    (void)mp; /* fixed-variant builds: PARAM_* ignore the pointer */
+    if (k < 0 || !HYB1_MQ_OK(level)) return -1;
     return 1 + rmdq_sig5_pklen(k) + (int)PARAM_cpk_bytes(mp);
 }
 
 int rmdq_hyb1_sklen(int level) {
     int k = rmdq_hyb1_k(level);
-    const mayo_params_t *mp = hyb1_mq(level);
-    if (k < 0 || !mp) return -1;
+    const mayo_params_t *mp = HYB1_MQ(level);
+    (void)mp;
+    if (k < 0 || !HYB1_MQ_OK(level)) return -1;
     return 1 + rmdq_sig5_sklen(k) + (int)PARAM_csk_bytes(mp);
 }
 
 int rmdq_hyb1_siglen_max(int level) {
     int k = rmdq_hyb1_k(level);
-    const mayo_params_t *mp = hyb1_mq(level);
-    if (k < 0 || !mp) return -1;
+    const mayo_params_t *mp = HYB1_MQ(level);
+    (void)mp;
+    if (k < 0 || !HYB1_MQ_OK(level)) return -1;
     return 3 + rmdq_sig5_siglen_max(k) + (int)PARAM_sig_bytes(mp);
 }
 
@@ -59,8 +75,8 @@ int rmdq_hyb1_keygen(int level,
                      const unsigned char *seedS,
                      unsigned char *pk, unsigned char *sk) {
     int k = rmdq_hyb1_k(level), pk5len, sk5len;
-    const mayo_params_t *mp = hyb1_mq(level);
-    if (k < 0 || !mp || !seedA || !seedS || !pk || !sk) return -1;
+    const mayo_params_t *mp = HYB1_MQ(level);
+    if (k < 0 || !HYB1_MQ_OK(level) || !seedA || !seedS || !pk || !sk) return -1;
     pk5len = rmdq_sig5_pklen(k);
     sk5len = rmdq_sig5_sklen(k);
     pk[0] = RMDQ_HYB1_VERSION;
@@ -78,10 +94,10 @@ int rmdq_hyb1_sign(int level, const unsigned char *sk,
                    unsigned char *sig, int *siglen_out) {
     static unsigned char lmsg[LBLLAT + RMDQ_SIG5_MAXMSG];
     static unsigned char mmsg[LBLMQ + RMDQ_SIG5_MAXMSG];
-    const mayo_params_t *mp = hyb1_mq(level);
+    const mayo_params_t *mp = HYB1_MQ(level);
     int k = rmdq_hyb1_k(level), l5 = 0;
     size_t smlen = 0;
-    if (k < 0 || !mp || !sk || !msg || !sig || !siglen_out) return -1;
+    if (k < 0 || !HYB1_MQ_OK(level) || !sk || !msg || !sig || !siglen_out) return -1;
     if (msglen < 0 || msglen > RMDQ_SIG5_MAXMSG - LBLLAT) return -1;
     memcpy(lmsg, LBL_LAT, (size_t)LBLLAT);
     memcpy(lmsg + LBLLAT, msg, (size_t)msglen);
@@ -108,9 +124,9 @@ int rmdq_hyb1_verify(int level, const unsigned char *pk,
                      const unsigned char *sig, int siglen) {
     static unsigned char lmsg[LBLLAT + RMDQ_SIG5_MAXMSG];
     static unsigned char mmsg[LBLMQ + RMDQ_SIG5_MAXMSG];
-    const mayo_params_t *mp = hyb1_mq(level);
+    const mayo_params_t *mp = HYB1_MQ(level);
     int k = rmdq_hyb1_k(level), l5, mqlen;
-    if (k < 0 || !mp || !pk || !msg || !sig) return 0;
+    if (k < 0 || !HYB1_MQ_OK(level) || !pk || !msg || !sig) return 0;
     if (msglen < 0 || msglen > RMDQ_SIG5_MAXMSG - LBLLAT) return 0;
     mqlen = (int)PARAM_sig_bytes(mp);
     if (siglen < 3 + mqlen) return 0;

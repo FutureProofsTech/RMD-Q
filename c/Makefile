@@ -116,6 +116,46 @@ hyb1-gen: hyb1_512 hyb1_768 hyb1_1024
 	./hyb1_512 ../tests/kat_hyb1_512.json gen
 	./hyb1_768 ../tests/kat_hyb1_768.json gen
 	./hyb1_1024 ../tests/kat_hyb1_1024.json gen
+# K18.3: host-optimized MAYO (AVX2 shuffle kernels) for the speed profile.
+# Separate gitignored tree (build-avx2) so the ref evidence build above is
+# untouched; the artifact is host-specific (no cross-target shipping).
+# AVX2 kernels are fixed-variant only (no dynamic params): one binary per
+# level links libmayo_<set>_test.a and compiles the envelope with
+# -DRMDQ_HYB1_FIXED_MAYO. Envelope/API/wire are unchanged.
+MAYOAVX2=$(MAYODIR)/build-avx2
+MAYO_COMMON_AVX2=$(MAYOAVX2)/src/libmayo_common_test.a
+MAYO_AVX2_512=$(MAYOAVX2)/src/libmayo_1_test.a
+MAYO_AVX2_768=$(MAYOAVX2)/src/libmayo_3_test.a
+MAYO_AVX2_1024=$(MAYOAVX2)/src/libmayo_5_test.a
+MAYOFIXED=-std=gnu90 -isystem $(MAYODIR)/include -DRMDQ_HYB1_FIXED_MAYO -DMAYO_AVX -DMAYO_BUILD_TYPE_AVX2 -DENABLE_AESNI
+mayo-avx2-build:
+	cmake -S $(MAYODIR) -B $(MAYOAVX2) -DMAYO_BUILD_TYPE=avx2 -DENABLE_AESNI=ON -DENABLE_PARAMS_DYNAMIC=OFF -DENABLE_TESTS=ON -DENABLE_STRICT=ON -DMAYO_MARCH="-mavx2 -maes"
+	cmake --build $(MAYOAVX2) -j
+mayo-avx2-kat: mayo-avx2-build
+	cd $(MAYOAVX2)/test && ./mayo_test_kat_MAYO_1 MAYO-1 && ./mayo_test_kat_MAYO_3 MAYO-3 && ./mayo_test_kat_MAYO_5 MAYO-5 && echo "mayo-avx2-kat: MAYO-1/3/5 PASSED"
+hyb1_avx2_512: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
+	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_1 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_512 -DLEVEL=512 -o hyb1_avx2_512 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
+hyb1_avx2_768: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
+	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_3 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_768 -DLEVEL=768 -o hyb1_avx2_768 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
+hyb1_avx2_1024: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_1024) $(MAYO_COMMON_AVX2)
+	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_5 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_1024 -DLEVEL=1024 -o hyb1_avx2_1024 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_1024) $(MAYO_COMMON_AVX2)
+# Byte-equivalence gate: the AVX2 build must reproduce the frozen ref KATs
+# exactly (same scheme, different kernels).
+test-hyb1-avx2: hyb1_avx2_512 hyb1_avx2_768 hyb1_avx2_1024
+	./hyb1_avx2_512 ../tests/kat_hyb1_512.json
+	./hyb1_avx2_768 ../tests/kat_hyb1_768.json
+	./hyb1_avx2_1024 ../tests/kat_hyb1_1024.json
+hyb1_timing: hyb1_timing.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+	$(CC) $(CFLAGS) $(MAYOCFLAGS) -o hyb1_timing hyb1_timing.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
+hyb1-timing: hyb1_timing
+	./hyb1_timing
+hyb1_timing_avx2_512: hyb1_timing.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
+	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_1 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_512 -DHYB1_ONLY_LEVEL=0 -o hyb1_timing_avx2_512 hyb1_timing.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
+hyb1_timing_avx2_768: hyb1_timing.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
+	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_3 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_768 -DHYB1_ONLY_LEVEL=1 -o hyb1_timing_avx2_768 hyb1_timing.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
+hyb1-timing-avx2: hyb1_timing_avx2_512 hyb1_timing_avx2_768
+	./hyb1_timing_avx2_512 "AVX2 MAYO level 512"
+	./hyb1_timing_avx2_768 "AVX2 MAYO level 768"
 sig4_512: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -DK=2 -o sig4_512 sig4_kat.c sig4.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX)
 sig4_768: sig4_kat.c sig4.c sig4.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
@@ -263,7 +303,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing sig5_512 sig5_768 sig5_1024 hyb1_512 hyb1_768 hyb1_1024
+	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing sig5_512 sig5_768 sig5_1024 hyb1_512 hyb1_768 hyb1_1024 hyb1_avx2_512 hyb1_avx2_768 hyb1_avx2_1024 hyb1_timing hyb1_timing_avx2_512 hyb1_timing_avx2_768
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest

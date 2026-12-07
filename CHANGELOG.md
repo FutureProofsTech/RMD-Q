@@ -5,6 +5,26 @@ v0.4.0 is the current release.
 
 ## Unreleased
 
+- **Hybrid signature HYB1 + MAYO round-3 (K18, 2026-10-19): composite
+  product path (v5 leg unchanged).**
+  - Vendored MAYO-C round3 (pin `805d570`, Apache-2.0, unmodified
+    subset; `third_party/mayo/UPSTREAM`). `make -C c mayo-kat`
+    reproduces all four official NIST KAT sets; `mayo-avx2-kat` passes
+    MAYO-1/3/5 on the AVX2 build.
+  - `c/hybrid.{h,c}`: version `0x01 || u16le(len5) || v5_wire ||
+    mayo_sig`, labeled legs (`RMDQ-HYB1-LAT-v1` / `-MQ-v1`), both legs
+    verified fail-closed, exact-length law. Levels 0/1/2 = k 2/3/4 ×
+    MAYO_1/3/5. Wire **1653/2446/3305 B**, pk 3009/5307/8643 B, sk
+    4649/6961/9273 B.
+  - Byte-exact KATs (`tests/kat_hyb1_*.json`), 13-case tamper battery,
+    independent Python v5-leg cross-check (`tests/test_hyb1.py`);
+    normative `spec/08`, design `docs/19`; `mayo-kat` + `test-hyb1`
+    wired into `run_all.sh`.
+  - AVX2 MAYO profile (fixed-variant; byte-identical KATs): hybrid 512
+    at **0.13 ms sign / 0.06 ms verify** (portable ref 1.77/0.93 ms),
+    evidence `docs/audit/evidence/k18-hyb1-timing.log`.
+  - Product profiles: HYB1-512 default, 768 optional, 1024
+    compatibility/experimental; v5-only fast path remains.
 - **Finding P0.2 + signature v5 (K16, 2026-10-19): the MQ leg is
   deleted.**
   - P0.2 — one-signature key recovery in v4, found by this project's

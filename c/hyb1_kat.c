@@ -170,12 +170,16 @@ static int cmp_buf(const char *label, const unsigned char *a, int la,
 }
 
 static const mayo_params_t *level_mq(void) {
+#ifdef ENABLE_PARAMS_DYNAMIC
 #if LEVEL == 512
     return &MAYO_1;
 #elif LEVEL == 768
     return &MAYO_3;
 #else
     return &MAYO_5;
+#endif
+#else
+    return (const mayo_params_t *)0;
 #endif
 }
 
@@ -202,6 +206,7 @@ int main(int argc, char **argv) {
     static unsigned char katwire[MAXWIRE], katv5[MAXWIRE], katmq[MAXWIRE];
     static unsigned char katpk5[MAXPK], katmayopk[MAXPK], badpk[MAXPK];
     const mayo_params_t *mp = level_mq();
+    (void)mp; /* fixed-variant builds: PARAM_* ignore the pointer */
     int lid = level_id();
     int k = rmdq_hyb1_k(lid);
     int pklen = rmdq_hyb1_pklen(lid);

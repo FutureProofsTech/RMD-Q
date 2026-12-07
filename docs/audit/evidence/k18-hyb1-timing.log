@@ -1,0 +1,46 @@
+# K18.3 HYB1 timing: portable ref MAYO vs host AVX2 MAYO
+# date: 2026-12-07T07:10:11Z
+# host: Linux 7.2.9-200.fc44.x86_64 x86_64
+# cpu: Intel(R) Core(TM) i5-14400F
+# gcc: gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+# build (ref):    make -C c hyb1-timing        (dynamic params, generic kernels)
+# build (avx2):   make -C c hyb1-timing-avx2   (fixed variant, AVX2 shuffle kernels, -mavx2 -maes)
+# loops: keygen 100, sign 200, verify 2000; clock() CPU time; DRBG re-seeded per op
+
+== ref MAYO (portable) ==
+level 512 (k=2, MAYO_1)
+  hybrid : keygen    1.051 ms  sign    1.766 ms  verify   0.8789 ms
+  v5 only: keygen    0.029 ms  sign    0.044 ms  verify   0.0322 ms
+  MAYO   : keygen    0.977 ms  sign    1.643 ms  verify   0.8468 ms
+  sizes  : pk 3009  sk 4649  sig 1653 (max 2741)
+
+level 768 (k=3, MAYO_3)
+  hybrid : keygen    2.765 ms  sign    4.340 ms  verify   1.9971 ms
+  v5 only: keygen    0.059 ms  sign    0.160 ms  verify   0.0621 ms
+  MAYO   : keygen    2.535 ms  sign    4.089 ms  verify   1.9318 ms
+  sizes  : pk 5307  sk 6961  sig 2446 (max 4078)
+
+level 1024 (k=4, MAYO_5)
+  hybrid : keygen    6.216 ms  sign    9.753 ms  verify   4.2776 ms
+  v5 only: keygen    0.104 ms  sign    0.280 ms  verify   0.1141 ms
+  MAYO   : keygen    5.995 ms  sign    9.255 ms  verify   4.0969 ms
+  sizes  : pk 8643  sk 9273  sig 3305 (max 5481)
+
+== AVX2 MAYO level 512 ==
+level 512 (k=2, MAYO_1)
+  hybrid : keygen    0.062 ms  sign    0.127 ms  verify   0.0635 ms
+  v5 only: keygen    0.029 ms  sign    0.044 ms  verify   0.0321 ms
+  MAYO   : keygen    0.034 ms  sign    0.082 ms  verify   0.0370 ms
+  sizes  : pk 3009  sk 4649  sig 1653 (max 2741)
+
+== AVX2 MAYO level 768 ==
+level 768 (k=3, MAYO_3)
+  hybrid : keygen    0.146 ms  sign    0.341 ms  verify   0.1322 ms
+  v5 only: keygen    0.059 ms  sign    0.162 ms  verify   0.0623 ms
+  MAYO   : keygen    0.076 ms  sign    0.169 ms  verify   0.0812 ms
+  sizes  : pk 5307  sk 6961  sig 2446 (max 4078)
+
+# equivalence: make -C c mayo-avx2-kat -> MAYO-1/3/5 official KATs PASSED
+# equivalence: make -C c test-hyb1-avx2 -> all 3 levels byte-exact vs frozen ref KATs, 13/13 rejects
+# note: AVX2 kernels are fixed-variant only (no runtime params); one binary per level.
+# note: timings are single-core CPU time on this host; sign includes the v5 rejection loop.
