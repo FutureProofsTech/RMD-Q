@@ -55,8 +55,9 @@ and planted-MQ density review (denser support = fewer vanishing clauses).
   bounded.
 
 Conclusion: nothing in the K7 closes undercuts the pure-lattice numbers;
-wt remains a free lever. Category claims stay blocked only on the
-proof-side items (G-A2/G-A3, G-B1/G-B2) and external review.
+wt remains a free lever. No category is claimed; the proof-side items
+(G-A2/G-A3 and the signature-side gap table) and the model tolerances are
+stated in the evidence record.
 
 ## Degree-of-regularity study (ref/dreg_study.py, round 3)
 

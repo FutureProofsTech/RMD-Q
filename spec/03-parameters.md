@@ -40,7 +40,8 @@ mapping. See 07 for the blocking list.
 
 These sets target NIST categories I / III / V head-on. Status: frozen
 (wires + defaults, K4.1); estimates, KATs and C cross-checks landed at
-every set. External review (plan M6) is what promotes candidate → trusted.
+every set. No NIST category is claimed; the parameter and evidence
+status is recorded in this repository.
 
 | set | NIST target | n | q | k | eta | w/poly | W_total | eta_e | t | m | wire | fail rate |
 |-----|-------------|---|---|---|-----|--------|---------|-------|---|---|------|-----------|

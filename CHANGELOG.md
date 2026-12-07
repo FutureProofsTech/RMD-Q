@@ -5,6 +5,17 @@ v0.4.0 is the current release.
 
 ## Unreleased
 
+- **Documentation (K20.1, 2026-12-07): GitHub README + v0.5 papers.**
+  - Rewrote `README.md` as a full GitHub landing page: scope and honest
+    corrections, architecture, KEM/v5/HYB1 constructions, parameters,
+    performance, assurance, comparison, API, evidence map, and
+    limitations.
+  - Replaced `paper/whitepaper.tex` and `paper/yellowpaper.tex` with the
+    v0.5/K20 editions (rebuilt PDFs included). The white paper is the
+    academic overview; the yellow paper is the byte-level formal
+    specification. Added `paper/README.md` and marked `paper.tex` as the
+    historical v0.3 conference record.
+  - Documentation-only: no code, wire, KAT, size, or timing changes.
 - **Red-team hardening (K20, 2026-12-07): canonical encodings + API bounds.**
   - v5 hint padding: the unused high bits of the final hint-sign byte are
     now rejected by `c/sig5.c:de5` and `ref/rmdq_sig5.py` (previously a

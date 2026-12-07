@@ -5,443 +5,903 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{booktabs}
 \usepackage{longtable}
-\usepackage[margin=1in]{geometry}
-\emergencystretch=1.5em
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{url}
+\geometry{margin=1in}
+\emergencystretch=3em
+\hypersetup{
+  pdftitle={RMD-Q Yellow Paper: Formal Specification of the KEM, v5 Signature, and HYB1 Composite},
+  pdfauthor={RMD-Q Project},
+  pdfsubject={Formal specification; post-quantum KEM; lattice signatures; HYB1},
+  pdfkeywords={post-quantum, module-LWE, KEM, ML-DSA, MAYO, HYB1, specification}
+}
 
 \newtheorem{definition}{Definition}
 \newtheorem{conjecture}{Conjecture}
+\newtheorem{remark}{Remark}
 
-\title{RMD-Q Yellowpaper\\--- Formal Specification v0.3\\NIST-Track Edition (Research Prototype, Not a Standard)}
-\date{October 2026}
+\title{RMD-Q Yellow Paper\\[2pt]
+\large Formal Specification of the KEM, v5 Signature, and HYB1 Composite}
+\author{RMD-Q Project}
+\date{December 2026 \\ v0.5 --- K20 edition \\
+\small Research prototype; not a standard}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Formal specification of RMD-Q: notation and domain separations, the
-search/decision assumption with both planted distributions (MT v2 and
-PRF-stream v3), all frozen parameter sets (toy scales plus NIST-target
-RMD-Q-512/768/1024), the CPA-PKE, the FO-KEM with frozen wire modes, the
-v3 signature with hint mechanics, exact sampling algorithms, the NTT with
-pinned constants, the public API byte layouts, the KAT inventory, measured
-failure/security tables, and the claims/gap table. Companion to the
-whitepaper (engineering) and the research report.
+This document is the formal, byte-level specification of the shipped
+RMD-Q system. It defines notation, the exact fixed-weight-secret
+module-LWE distributions, the symmetric primitives and domain
+separations, the CPA-PKE and FO-KEM algorithms, the v5 lattice
+signature, the HYB1 envelope, the public API layouts, the KAT inventory,
+and the measured parameter tables. It also states the claims,
+non-claims, and proof gaps explicitly. Normative files are in
+\texttt{spec/}; this document is the long-form companion to the white
+paper and the implementation.
 \end{abstract}
 
 \tableofcontents
 \newpage
 
-\section{Notation and domains}
+%=====================================================================
+\section{Notation and conventions}
 \label{sec:notation}
+%=====================================================================
 
-$R_q = \mathbb{Z}_q[X]/(X^n+1)$, $n$ a power of two, $q$ prime; production
-$(n,q)=(256,3329)$. $N=k\cdot n$. $S(\eta,w)$: at most $w$ nonzero
-coefficients per polynomial, values uniform over $[-\eta,\eta]$ then
-fixed-schedule rank selection (secrets). $\mathrm{CBD}(\eta)$: centered binomial,
-fixed-shape (errors, encryption randomness). $\|{\cdot}\|_\infty$ centered
-in $[-(q-1)/2,(q-1)/2]$; $\mathrm{wt}(\cdot)$ Hamming weight.
-\texttt{encode}: 32 message bytes to one polynomial ($q//2$ vs $0$ per
-bit); correct iff per-coefficient noise $< q/4 = 832$.
-
-All hashes are BLAKE3 (hash-32/XOF); all streams are
-\texttt{rmdq\_prf\_stream} (ChaCha20 keystream under a BLAKE3-derived
-key). The symmetric-suite swap kept every byte format unchanged (v0.1 used
-SHAKE128/256, FIPS~202); every KAT was regenerated. Domain separations
-(exact bytes) in Table~\ref{tab:domains}.
-
-\begin{table}[h]
-\centering
-{\small
-\begin{tabular}{lll}
-\toprule
-Use & Input prefix & Output \\
-\midrule
-Matrix $A$ & \texttt{0x00kem-a} + seed + $i$ + $j$ & 512\,B/poly BLAKE3-XOF \\
-Matrix $A$ (sig5) & \texttt{0x00sig5-a} + seed + [$i,j$] + le32(ctr) & $3n{+}16$\,B BLAKE3-XOF \\
-KEM coins & \texttt{0x01kem-coins} + $m$ + $pkhash$ & 32\,B BLAKE3 \\
-KEM shared & \texttt{0x01kem-shared} + $m$ + wire & 32\,B BLAKE3 \\
-KEM reject & \texttt{reject} + $\sigma$ + wire & 32\,B BLAKE3 \\
-KEM $\sigma$ & \texttt{implicit-reject} + seed$_s$ & 32\,B BLAKE3 \\
-Key sampling & seed + [nonce, $i$] (18\,B total) & 512\,B ChaCha20-PRF \\
-Enc sampling & coins + [nonce, $i$] (34\,B) / + \texttt{e2} & per $\eta$ (PRF) \\
-Sig pk hash & \texttt{0x00sig5-pk} + seed$_A$ + pack$_{23}(b)$ & 32\,B BLAKE3 \\
-Sig $\mu$ & \texttt{0x02sig5-mu} + $pkhash$ + msg & 32\,B BLAKE3 \\
-Sig mask & \texttt{0x02sig5-mask} + seed + \texttt{0x02sig5-kappa} + le32($\kappa$) & $3kn{+}16$\,B ChaCha20-PRF \\
-Sig challenge & \texttt{0x02sig5-c} + $\mu$ + pack$_6(w_1)$ & 32\,B BLAKE3 \\
-Sig hedge & \texttt{0x02sig5-rnd} + $\mu$ + rnd & 32\,B BLAKE3 \\
-Challenge stream & \texttt{0x02sig5-cpoly} + $\tilde c$ + le32(block) & 64\,B ChaCha20-PRF blocks \\
-Planting stream & \texttt{planted-mqs} + seed + le32(counter) & 64\,B ChaCha20-PRF blocks \\
-\bottomrule
-\end{tabular}
-}
-\caption{Domain separations (exact prefix bytes).}
-\label{tab:domains}
-\end{table}
-
-Matrix coefficients: consecutive little-endian 16-bit words mod $q$
-(no rejection; $2$-byte words always accepted), except the sig5 matrix
-(3-byte chunks masked to 23 bits, reject $\ge q$). Mask coefficients:
-same discipline (sig5: 3-byte words, low 18 bits, centered by
-$\gamma_1-1$). Challenge stream: Section~\ref{sec:challenge}.
-
-\section{The RMD-Q assumption}
-\label{sec:assumption}
-
-\begin{definition}[Search-RMD-Q]
-Parameters $(n,q,k,\eta,w,\eta_e,t,m)$, $N=k{\cdot}n$.
-\textsf{Gen} samples $A\gets U(R_q^{k\times k})$, $s\gets S(\eta,w)^k$,
-$e\gets\mathrm{noise}(\eta_e)$, $P\gets\mathrm{Plant}(t,m)$ conditioned on
-$P(s)=0$, sets $b=As+e$. Given $(A,b,P)$, find $s'$ with
-$\mathrm{wt}\le kw$, $\|s'\|_\infty\le\eta$, $\|As'-b\|_\infty\le B_e$,
-$P(s')=0$ exactly. The decision variant distinguishes
-$(A,As+e,P)$ from uniform.
-\end{definition}
-
-\begin{definition}[Planted MQ, v2 MT stream]
-Sample $s$; per equation: $m{-}1$ free monomials on supports uniform over
-$[0,N)^2$ (independent of $s$); one fix monomial on
-$\mathrm{support}(s)^2$ at a uniform slot; free coefficients uniform over
-$[0,q)$; solve the fix coefficient from $\langle c,\mathrm{evals}\rangle=0$;
-resample (bounded, 16 tries) until the fix coefficient is nonzero; if all
-free monomials vanish at $s$, emit a pure-random equation with a vanishing
-quadratic pad instead. Term count is constant $m$.
-\end{definition}
-
-\begin{definition}[Planted MQ, v3 PRF stream]
-Identical structure to v2, with randomness from the byte stream of
-Section~\ref{sec:streams} (counter-mode ChaCha20-PRF, bit-length rejection)
-instead of Mersenne Twister. Same statistical contract (supports-first,
-uniform-hyperplane coefficients, constant term count); C-portable by
-construction. The v2 MT construction is retained for regression; all
-production KATs use v3.
-\end{definition}
-
-$P$ is \textbf{homogeneous-quadratic} in both distributions (load-bearing
-for the signature opening identity; linear terms provably break it ---
-audit A-02). Measured: fix-coefficient $\chi^2=17.4$ (null mean 15,
-$n=209$); participation bias $+14\%$ / 0.316 precision (published
-sizing input, \texttt{ref/participation\_attack.py}).
-
-\section{Parameters}
-\label{sec:params}
-
-\subsection{Toy scales (attack calibration, permanent)}
-
-\begin{center}
-\begin{tabular}{lcccccccl}
-\toprule
-Set & $n$ & $q$ & $k$ & $\eta$ & $w$/poly & $t$ & $m$ & Purpose \\
-\midrule
-TOY-16 & 16 & 17 & 1 & 1 & 4 & 2 & 4 & brute force; sig toy \\
-TOY-32 & 32 & 97 & 1 & 1 & 6 & 3 & 6 & MITM/Gr\"obner calibration \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection{NIST-target sets (v0.2-draft, frozen 2026-10-16)}
-
-All share $(n,q)=(256,3329)$, $\eta=\eta_e=2$; $W$ is total secret weight.
-
-\begin{center}
-\begin{tabular}{lccccccccc}
-\toprule
-Set & Cat & $k$ & $w$ & $W$ & $t$ & $m$ & Wire & Failure & pk/ct/sig (B) \\
-\midrule
-RMD-Q-512 & I & 2 & 128 & 256 & 8 & 12 & (10,4) & $2^{-184.9}$ & 800/768/1186 \\
-RMD-Q-768 & III & 3 & 160 & 480 & 10 & 12 & (12,3) & $2^{-192.7}$ & 1184/1248/1762 \\
-RMD-Q-1024 & V & 4 & 160 & 640 & 12 & 16 & (12,4) & $2^{-205.3}$ & 1568/1664/2338 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Wire rule (measured): the smallest wires whose exact per-KEM failure
-clears $2^{-160}$ with margin (full $(d_u,d_v)$ sweep). $(10,3)$ fails at
-$k=2$ ($2^{-137.3}$); $(12,2)$ at $k=3$ ($2^{-88.3}$) and $(12,3)$ at
-$k=4$ ($2^{-152.6}$); Category~III/V ciphertexts trail ML-KEM by
-160/96\,B (structural at these weights, final). Secret keys: the API form
-measures 1632/2400/3168\,B (it embeds $pk$ by design;
-Section~\ref{sec:api}); a seed-only re-derivation variant would reach
-$\approx$250/430/670\,B but is not implemented. The sig column above is
-the v5 shipped C serializer base wire (nh${=}0$; $+3$\,B at nh${=}1$;
-\texttt{docs/17} \S13).
-
-\section{CPA-PKE (the foundation)}
-
-Textbook module-LWE encryption. \textbf{KeyGen}$(seed_A,seed_P,seed_s)$:
-expand $A$; sample $s$ (sparse, nonce = attempt); plant or accept $P$;
-sample $e$ (sparse weight-$n$ nonce 100, or CBD nonce 100);
-$b=As+e$. \textbf{Encrypt}$(pk,m,coins)$: $r\gets S(\eta,w)$ (nonce 0),
-$e_1$ (nonce 1), $e_2$ (\texttt{e2} domain); $u=A^Tr+e_1$,
-$v=b^Tr+e_2+\mathrm{encode}(m)$. \textbf{Decrypt}$(s,u,v)$: $v-s^Tu$,
-round per coefficient. At $t=0$ there is no MQ loop (attempt always 0;
-deterministic given seeds).
-
-\section{FO-KEM}
-\label{sec:kem}
-
-Fujisaki-Okamoto with implicit rejection, byte-exact domains from
-Section~\ref{sec:notation}:
-\begin{enumerate}
-\item \textbf{KeyGen} as above; $pkhash=\mathrm{BLAKE3}(
-  \mathrm{lowbytes}(b)\|seed_A\|seed_P)$ (KEM convention, no prefix);
-  $\sigma=\mathrm{BLAKE3}(\text{implicit-reject}\|seed_s)$.
-\item \textbf{Encaps}$(pk,m)$: derive $coins$ (Table~1);
-  $(u,v)=\mathrm{Encrypt}(pk,m,coins)$; wire-encode
-  (Section~\ref{sec:wire}); derive $K$ from $(m,\mathrm{wire})$ (Table~1);
-  output $(ct,K)$.
-\item \textbf{Decaps}$(sk,ct)$: decode to wire; decrypt to $m'$;
-  re-derive $coins'$, re-encrypt, re-encode; byte-compare with the received
-  wire. Match: $K$ as for encaps with $m'$; else the reject key from
-  $(\sigma,\mathrm{wire})$ (Table~1, implicit rejection).
-\end{enumerate}
-
-\subsection{Wire formats}
-\label{sec:wire}
-
-\texttt{pack12}: little-endian bit stream, 12 bits per coefficient
-($q<4096$). Raw mode: $\mathrm{pack12}(u)\|\allowbreak\mathrm{pack12}(v)$;
-KDF binds low-byte serialization (matches Python \texttt{\_ct\_bytes}).
-Frozen compressed modes: $(d_u,d_v)=(10,4)/(12,3)/(12,4)$ at
-$k=2/3/4$:
-$\mathrm{pack}_{d_u}(c_u)\|\allowbreak\mathrm{pack}_{d_v}(c_v)$ with
-$c_u=\mathrm{compress}_{d_u}(u)$,
-$c_v=\mathrm{compress}_{d_v}(v)$ (Kyber-style round-half-up, exact integer
-arithmetic, bit-identical both languages); KDF binds the packed bytes; raw
-mode is \texttt{comp=0}.
-Wire sizes: raw 1152/1536/1920; compressed 768/1248/1664; the frozen wire
-per set is the compressed one.
-
-\subsection{KEM KATs}
-
-\begin{itemize}
-\item Raw: \texttt{kat\_kem256}, \texttt{kat\_kem768},
-  \texttt{kat\_kem1024}, each with a CBD twin.
-\item Frozen wires: \texttt{kat\_kem256/768/1024\_comp}, each with a CBD
-  twin.
-\item Toy: \texttt{kat\_toy16} and both \texttt{kat\_fo16} flavors.
+\begin{itemize}[leftmargin=1.5em]
+\item $R_q=\mathbb{Z}_q[X]/(X^n+1)$, $n=256$ a power of two, $q$ prime.
+  The KEM uses $q=3329$; the v5 signature uses $q=8380417$.
+\item $N=k\cdot n$ is the total coefficient count for module rank $k$.
+\item $S(\eta,w)$ is the fixed-weight secret distribution: at most $w$
+  nonzero coefficients per polynomial, with values from the exact
+  modulo law over $[-\eta,\eta]$.
+\item $\mathrm{CBD}(\eta)$ is the centered binomial distribution with
+  fixed-shape sampling.
+\item $\|x\|_\infty$ is the centered infinity norm in
+  $[-(q-1)/2,(q-1)/2]$; $\mathrm{wt}(x)$ is the Hamming weight.
+\item $\mathrm{pack}_d$ is the little-endian bit packing of
+  $d$-bit fields; $\mathrm{unpack}_d$ is its inverse on the canonical
+  domain.
+\item $H$ is BLAKE3-32 and $\mathrm{XOF}$ is BLAKE3-XOF. The stream
+  function $\mathrm{PRF}(in)$ is ChaCha20 with key
+  $H(\texttt{"RMDQ-prf"}\|in)$ and zero nonce.
+\item All integers in wire formats are unsigned little-endian unless
+  stated. `u16le` and `u32le` denote fixed-width encodings.
+\item A `reject` return from a verifier means the input is not accepted;
+  a `-1` return from an API function means invalid parameters or format.
 \end{itemize}
-Each pins seeds, $A/b/s/e/u/v$ flats, $K$, $K_{\mathrm{reject}}$,
-and (compressed) $c_u/c_v$.
 
-\section{Signatures v5 (shipped) and v3/v4 records}
-\label{sec:sig}
+All byte strings are concatenations. The notation $x\|y$ is not
+ambiguous because every component has a fixed length or an explicit
+length prefix.
 
-v5 runs over $q = 8{,}380{,}417$ (the ML-DSA modulus; $n=256$),
-$\gamma_1 = 2^{17}$, $\gamma_2 = (q-1)/88 = 95{,}232$,
-$\alpha = 2\gamma_2 = 190{,}464$, $\eta = \eta_e = 2$, challenge weight
-$\tau = 39/49/60$ for $k=2/3/4$. Rounding: $\mathrm{lo}(w)
-\in (-\gamma_2,\gamma_2]$, $\mathrm{hi}(w) = (w-\mathrm{lo}(w))/\alpha
-\in [0,44]$ (45 values, recovered mod 45 with signed hints). One mask,
-one response, no MQ machinery.
+%=====================================================================
+\section{Algebraic background and distributions}
+\label{sec:algebra}
+%=====================================================================
 
-\begin{quote}
-\textbf{v3/v4 records.} v3 bounded no response value and was
-single-transcript forgeable with public data only
-(\texttt{docs/audit/P0-signature-forgery.md}). v4 bounded and
-re-checked every response --- then leaked $s$ from \emph{one} signature:
-the shared mask gave $z_{\mathrm{mq}}-z_{\mathrm{lat}} =
-(c_s-c)s$ exactly and the transmitted polar opening
-$h = B(s,z_{\mathrm{mq}})$ was linear in $s$
-(\texttt{attack/extract\_sig4.py};
-\texttt{docs/audit/P0.2-signature-key-recovery.md}). v5 therefore
-deletes the MQ leg and the `$h$' field outright.
-\end{quote}
+\subsection{The ring}
 
-\begin{enumerate}
-\item \textbf{KeyGen}$(seed_A,seed_S)$: expand $A$ (3-byte chunks
-  masked to 23 bits, values $\ge q$ rejected, counter refills); sample
-  $s$ (sparse, weight $k\cdot w$, values in $[-2,2]$); sample $e$
-  (per-polynomial uniform $[-2,2]$ via $S(\eta_e,n)$); $b=As+e$;
-  $pkhash = \mathrm{BLAKE3}(\texttt{0x00sig5-pk} \| seed_A \|
-  \mathrm{pack}_{23}(b))$;
-  $\mathrm{pk} = seed_A \| \mathrm{pack}_{23}(b)$,
-  $\mathrm{sk} = \mathrm{pack}_{23}(s) \| \mathrm{pack}_{23}(e) \|
-  \mathrm{pk}$. No planted system, no $seed_P$.
-\item \textbf{Sign}$(sk,msg[,rnd])$: $\mu =
-  \mathrm{BLAKE3}(\texttt{0x02sig5-mu}\|pkhash\|msg)$; seed
-  $=\mu$ (deterministic) or $\mathrm{BLAKE3}(\texttt{0x02sig5-rnd}\|
-  \mu\|rnd)$ (hedged). For $\kappa = 0,1,\ldots$: mask
-  $y \gets [-\gamma_1+1,\gamma_1]^n$ per polynomial from
-  $\mathrm{PRF}(\texttt{0x02sig5-mask}\|seed\|\texttt{0x02sig5-kappa}\|
-  \mathrm{le32}(\kappa))$ (3-byte words, low 18 bits, centered by
-  $\gamma_1-1$); $w=Ay$; $w_1=\mathrm{hi}(w)$;
-  $\tilde c = H(\texttt{0x02sig5-c}\|\mu\|\mathrm{pack}_6(w_1),32)$;
-  $c \gets \mathrm{SampleInBall}(\tilde c,\tau)$;
-  $z = y + c\cdot s$. \textbf{Accept iff}
-  $\|z\|_\infty \le \gamma_1-\beta$ ($\beta = \tau\eta = 78/98/120$);
-  else $\kappa \gets \kappa+1$. Then $ce = c\cdot e$, and hints are the
-  signed steps
-  $d = (\mathrm{hi}(w_i)-\mathrm{hi}(w_i-ce_i)) \bmod 45 \in \{0,\pm1\}$
-  in increasing global position (larger $d$ is impossible; asserted).
-  Output the frozen wire.
-\item \textbf{Verify}$(pk,msg,\sigma)$: parse and enforce
-  canonicality ($\tilde c$ 32\,B, 18-bit $z$ fields,
-  hint positions strictly increasing, in range, signs $\pm1$);
-  \textbf{first} reject if $\|z\|_\infty > \gamma_1-\beta$ (the P0
-  fix); recompute $c \gets \mathrm{SampleInBall}(\tilde c,\tau)$;
-  $w' = Az-c\cdot b$;
-  $w_1' = \mathrm{use\_hints}(w')$ ($\mathrm{hi}(w')$ with $+1$/$-1$
-  steps mod 45 at hinted positions); accept iff $\tilde c =
-  H(\texttt{0x02sig5-c}\|\mu\|\mathrm{pack}_6(w_1'),32)$.
+$R_q$ is the ring of polynomials modulo $X^n+1$ with coefficients in
+$\mathbb{Z}_q$. Multiplication is negacyclic. For the KEM, the matrix
+$A\in R_q^{k\times k}$ is expanded from a 16-byte seed by BLAKE3-XOF;
+coefficients are consecutive 16-bit little-endian words reduced modulo
+$q$. For v5, $A$ is expanded with 3-byte chunks masked to 23 bits and
+rejected if they are $\ge q$.
+
+\subsection{Secret distribution}
+
+The production sparse sampler consumes a stream of $3n$ bytes per
+polynomial. The first $n$ bytes give candidate values
+\[
+v_i=(b_i\bmod(2\eta+1))-\eta,
+\]
+and the next $2n$ bytes give 16-bit keys $k_i$. The sampler keeps the
+$w$ positions with the smallest keys under the total order
+$(\text{key},\text{position})$, then zeroes the rest. The schedule is
+fixed: no rejection loop and no secret-dependent branches. For $\eta=2$
+the value counts are $(52,51,51,51,51)$ on $\{-2,-1,0,1,2\}$, so the
+mean is $-2/256$ and the second moment is $514/256$; the estimator uses
+this exact law.
+
+\subsection{Error distribution}
+
+$\mathrm{CBD}(\eta)$ samples each coefficient as
+\[
+d=\sum_{j=0}^{\eta-1} b_{2i\eta+j}
+  -\sum_{j=0}^{\eta-1} b_{(2i+1)\eta+j},
+\]
+reading consecutive bits from the stream. For $\eta=2$ the result is in
+$\{-2,\ldots,2\}$; negative values are represented modulo $q$. The
+sparse-error flavor uses the same fixed-weight sampler with weight $n$
+per polynomial.
+
+\subsection{Encoding}
+
+For the KEM, a 32-byte message $m$ is encoded bitwise:
+$0\mapsto0$ and $1\mapsto q/2$ in each coefficient. Decoding chooses
+the nearer of $0$ and $q/2$, which is correct when the per-coefficient
+noise is below $q/4=832$. The toy parameters use a repeated-bit encoding;
+production uses the full 256 coefficients for 32 bytes.
+
+%=====================================================================
+\section{Assumptions and parameter sets}
+\label{sec:assumptions}
+%=====================================================================
+
+\begin{definition}[Search fixed-weight module-LWE]
+Given $A\leftarrow U(R_q^{k\times k})$,
+$s\leftarrow S(\eta,w)^k$, $e\leftarrow\mathrm{CBD}(\eta_e)$ (or sparse
+error), and $b=As+e$, find $s'$ with $\mathrm{wt}(s')\le kw$,
+$\|s'\|_\infty\le\eta$, and $\|As'-b\|_\infty$ small.
+\end{definition}
+
+\begin{definition}[Decision fixed-weight module-LWE]
+Distinguish $(A,As+e)$ from $(A,u)$ for uniform $u\in R_q^k$.
+\end{definition}
+
+The KEM uses the decision form in its IND-CPA step and the search form
+only as the intuitive target. The v5 signature uses the search form in
+its extraction argument. Neither is claimed to have a tight reduction
+from standard module-LWE at the shipped fixed-weight distribution; the
+estimator models it, and the proof-gap table records this.
+
+\subsection*{KEM sets}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Set & $k$ & $w$ & $W$ & wire & pk & ct & sk & $\delta$ \\
+\midrule
+RMD-Q-512  & 2 & 128 & 256 & (10,4) & 800  & 768  & 1632 & $2^{-184.9}$ \\
+RMD-Q-768  & 3 & 160 & 480 & (12,3) & 1184 & 1248 & 2400 & $2^{-192.7}$ \\
+RMD-Q-1024 & 4 & 160 & 640 & (12,4) & 1568 & 1664 & 3168 & $2^{-205.3}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All KEM sets use $n=256$, $q=3329$, $\eta=2$, $\eta_e=2$. The KEM has no
+quadratic system: the \texttt{seed\_P} slot is a 16-byte public
+domain-separation field in the wire, not a planted $P$.
+
+\subsection*{v5 signature sets}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Set & $k$ & $w$ & $\tau$ & $\beta$ & sig ($nh=0$) & pk & sk \\
+\midrule
+SIG5-512  & 2 & 128 & 39 & 78  & 1186 & 1552 & 4624 \\
+SIG5-768  & 3 & 160 & 49 & 98  & 1762 & 2320 & 6928 \\
+SIG5-1024 & 4 & 160 & 60 & 120 & 2338 & 3088 & 9232 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All v5 sets use $n=256$, $q=8380417$, $\eta=2$, $\gamma_1=2^{17}$,
+$\gamma_2=95232$, $\alpha=190464$, and $M_{\mathrm{high}}=45$.
+
+\subsection*{HYB1 sets}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Level & v5 $k$ & MAYO & pk & sk & sig ($nh=0$) & sig max \\
+\midrule
+512  & 2 & MAYO\_1 & 3009 & 4649 & 1653 & 2741 \\
+768  & 3 & MAYO\_3 & 5307 & 6961 & 2446 & 4078 \\
+1024 & 4 & MAYO\_5 & 8643 & 9273 & 3305 & 5481 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{Symmetric primitives and domain separation}
+\label{sec:domains}
+%=====================================================================
+
+\subsection{BLAKE3 and ChaCha20}
+
+All hashes and XOFs are BLAKE3. All deterministic streams are ChaCha20
+keystreams under a BLAKE3-derived key:
+\[
+\mathrm{PRF}(in)=\mathrm{ChaCha20}_{H(\texttt{"RMDQ-prf"}\|in)}(0).
+\]
+The stream is byte-exact against the C implementation. The project
+retired SHAKE behind unchanged formats and regenerated every KAT.
+
+\subsection{Domain tags}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Use & Input prefix & Output / length \\
+\midrule
+KEM matrix & \texttt{0x00kem-a} & 512 B per polynomial \\
+KEM coins & \texttt{0x01kem-coins} & 32 B \\
+KEM shared & \texttt{0x01kem-shared} & 32 B \\
+KEM reject & \texttt{reject} & 32 B \\
+KEM $\sigma$ & \texttt{implicit-reject} & 32 B \\
+Key sampling & seed + nonce + index (18 B) & 3n B stream \\
+Encaps sampling & coins + nonce + index (34 B) & per $\eta$ \\
+Sig5 matrix & \texttt{0x00sig5-a} & $3n+16$ B \\
+Sig5 pk hash & \texttt{0x00sig5-pk} & 32 B \\
+Sig5 $\mu$ & \texttt{0x02sig5-mu} & 32 B \\
+Sig5 mask & \texttt{0x02sig5-mask} & $3kn+16$ B \\
+Sig5 kappa & \texttt{0x02sig5-kappa} & 4 B counter \\
+Sig5 challenge & \texttt{0x02sig5-c} & 32 B \\
+Sig5 challenge poly & \texttt{0x02sig5-cpoly} & 64 B blocks \\
+Sig5 hedge & \texttt{0x02sig5-rnd} & 32 B \\
+HYB1 lattice & \texttt{RMDQ-HYB1-LAT-v1} & 16 B \\
+HYB1 MQ & \texttt{RMDQ-HYB1-MQ-v1} & 15 B \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The KEM's public-key hash is
+\[
+pk\_hash=H(\mathrm{lowbyte}(b)\|\texttt{seed\_A}\|\texttt{seed\_P})
+\]
+without an additional tag; the exact byte layout is frozen in
+\texttt{c/rmdq\_api.c} and the Python reference. It is consistent and
+KAT-pinned. It is not a claim of canonical full-$pk$ binding.
+
+%=====================================================================
+\section{The KEM}
+\label{sec:kem}
+%=====================================================================
+
+\subsection{Key generation}
+
+Inputs: \texttt{seed\_A}[16], \texttt{seed\_P}[16], \texttt{seed\_S}[16],
+$k\in\{2,3,4\}$, $\mathrm{cbd}\in\{0,1\}$, $w$, $\eta_e$.
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Expand $A$ from \texttt{seed\_A}.
+\item For $i=0,\ldots,k-1$, sample $s_i\leftarrow S(\eta,w)$ from
+  $\mathrm{PRF}(\texttt{seed\_S}\|0\|i)$.
+\item For $i=0,\ldots,k-1$, sample $e_i$ from
+  $\mathrm{PRF}(\texttt{seed\_S}\|100\|i)$; if $\mathrm{cbd}=1$ use
+  $\mathrm{CBD}(\eta_e)$ and $lr=(2n\eta_e+7)/8$, otherwise use the
+  sparse sampler with weight $n$.
+\item Compute $b=As+e$ in $R_q$.
+\item Set
+  \[
+  pk=\texttt{seed\_A}\|\texttt{seed\_P}\|\mathrm{pack}_{12}(b),
+  \]
+  \[
+  sk=\mathrm{pack}_{12}(s)\|pk\_hash[32]\|\sigma[32]\|pk.
+  \]
+  Here $\sigma=H(\texttt{"implicit-reject"}\|\texttt{seed\_S})$ and
+  $pk\_hash$ is the domain-separated low-byte hash above.
 \end{enumerate}
 
-Rejection cost: exact acceptance $0.739/0.565/0.393$ (expected
-$1.35/1.77/2.54$ attempts; no hint-window rejects at these parameters);
-measured hint rate $\approx$0.1 entries/signature. Signing is
-variable-time by design (ML-DSA-style rejection loop); verification is
-fixed-shape (constant-time swallow). The retargeted forgery is rejected
-(\texttt{"z range"}) and gates CI (\texttt{attack/forge\_sig5.py},
-\texttt{tests/test\_forge\_rejected5.py}).
+The API guard rejects $k\notin\{2,3,4\}$, $\mathrm{cbd}\notin\{0,1\}$,
+$w\notin[1,256]$, or $\eta_e\notin[1,12]$ with $-1$ before any sampling.
 
-Wire (frozen serializer, consumed by \texttt{c/sig5.c}):
-$\tilde c\;(32\,\mathrm{B}) \;\| \; \mathrm{pack}_{18}(z) \;\| \;
-nh_{\mathrm{le16}} \;\|\;
-\mathrm{pos}_{\mathrm{le16}}\;\mathrm{each} \;\| \; \mathrm{sign\ bits}$
-(LSB-packed, $\lceil nh/8\rceil$\,B), with $\mathrm{pack}_{18}$ the
-centered $2^{18}$-word packing (4 coefficients $\to$ 9\,B LE) and
-$\mathrm{pack}_6$ the 6-bit $w_1$ packing used only inside hashes.
-Measured base sizes 1186/1762/2338\,B (nh${=}0$; $+3$\,B at nh${=}1$).
-KATs: \texttt{kat\_sig5\_\{512,768,1024\}} pin every field (per-attempt
-$\kappa$, $w$, $w_1$, hints, wire hex), including hint-bearing and
-$\kappa>0$ vectors; C self-checks hint recovery. Joint-claim status:
-retracted (\textbf{K15e}) and moot in v5 (no MQ leg; P0.2); see
-\texttt{docs/14-proof-sketches.md}~\S B.
+\subsection{Encapsulation}
 
-\section{Sampling (exact algorithms)}
+Inputs: $pk$, message $m[32]$, mode $\mathrm{comp}\in\{0,1\}$.
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Parse $pk$; reject any $b_i\ge q$.
+\item Compute $pk\_hash$; derive
+  $\mathrm{coins}=H(\texttt{0x01kem-coins}\|m\|pk\_hash)[32]$.
+\item Sample $r\leftarrow\mathrm{CBD}(\eta)$ and
+  $e_1,e_2\leftarrow$ the key's error flavor from the coin stream
+  ($r$ uses nonce 0, $e_1$ uses nonce 1, and $e_2$ uses the two-byte
+  \texttt{"e2"} domain).
+\item Compute $u=A^{T}r+e_1$ and
+  $v=b^{T}r+e_2+\mathrm{encode}(m)$.
+\item Compress:
+  \begin{itemize}
+  \item $\mathrm{comp}=1$: per-set $(d_u,d_v)$ compression, pack the
+    compressed coefficients.
+  \item $\mathrm{comp}=0$: 12-bit pack of $u$ and $v$.
+  \end{itemize}
+\item Derive
+  $K=H(\texttt{0x01kem-shared}\|m\|\mathrm{wire})[32]$.
+\end{enumerate}
+
+\subsection{Decapsulation}
+
+Inputs: $sk$, ciphertext wire, mode.
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Parse $sk$; recover $s$, $pk\_hash$, $\sigma$, and the embedded
+  $pk$.
+\item Parse/decompress the wire to $u,v$.
+\item Compute $m'=\mathrm{decode}(v-s^{T}u)$.
+\item Recompute the coins from $m'$ and $pk\_hash$; re-encrypt; compare
+  the full wire in constant time.
+\item On match, derive the real key from $m'$ and the wire. On mismatch,
+  derive the implicit-reject key from $\sigma$ and the wire. Both keys
+  are always derived; a mask selects the output.
+\end{enumerate}
+
+\subsection{Wire formats and compression}
+
+For $\mathrm{comp}=1$, the wire is
+\[
+\mathrm{pack}_{d_u}(u)\|\mathrm{pack}_{d_v}(v)
+\]
+with $(d_u,d_v)=(10,4)$ at $k=2$, $(12,3)$ at $k=3$, and $(12,4)$ at
+$k=4$. The compressed wire lengths are 768/1248/1664 B. For
+$\mathrm{comp}=0$, the wire is the 12-bit packing of $u\|v$, lengths
+1152/1536/1920 B.
+
+Compression is integer-only:
+\[
+\mathrm{Compress}_d(x)=\left\lfloor\frac{2^d x+q/2}{q}\right\rfloor
+\bmod 2^d,
+\]
+\[
+\mathrm{Decompress}_d(c)=\left\lfloor\frac{cq+2^{d-1}}{2^d}\right\rfloor
+\bmod q.
+\]
+The frozen wires were selected by exact failure analysis; the full grid
+is in \path{docs/audit/evidence/k4-failure-sweep.log}.
+
+\subsection{Correctness}
+
+The decryption noise is
+\[
+e^{T}r-s^{T}e_1+e_2.
+\]
+Correctness holds when its centered infinity norm is below $q/4=832$.
+The exact failure probabilities are $2^{-184.9}/2^{-192.7}/2^{-205.3}$.
+The implementation also checks the full re-encrypted wire, so a decode
+error becomes an implicit rejection rather than a wrong key.
+
+\subsection{API byte layouts}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Object & Layout \\
+\midrule
+$pk$ & seed\_A[16] $\|$ seed\_P[16] $\|$ pack$_{12}(b)$ \\
+$sk$ & pack$_{12}(s)$ $\|$ pk\_hash[32] $\|$ $\sigma$[32] $\|$ $pk$ \\
+$ct$ & frozen wire (compressed or raw) \\
+$K$ & 32 B shared key \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Lengths: $pklen=32+kN\cdot12/8$; $sklen=kN\cdot12/8+64+pklen$;
+$ctlen\in\{768,1248,1664\}$ compressed and $\{1152,1536,1920\}$ raw.
+
+%=====================================================================
+\section{The v5 signature}
+\label{sec:sig}
+%=====================================================================
+
+\subsection{Key generation}
+
+Inputs: $k\in\{2,3,4\}$, $w$, $\eta_e=2$, \texttt{seed\_A}[16],
+\texttt{seed\_S}[16].
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Expand $A$ from \texttt{seed\_A} using the sig5 matrix discipline.
+\item Sample $s_i\leftarrow S(\eta,w)$ for $i=0,\ldots,k-1$; retry the
+  nonce until at least two coefficients across $s$ are nonzero.
+\item Sample $e_i$ with the sparse sampler of weight $n$ and values in
+  $[-2,2]$.
+\item Compute $b=As+e$.
+\item Set
+  \[
+  pk=\texttt{seed\_A}\| \mathrm{pack}_{23}(b),
+  \]
+  \[
+  sk=\mathrm{pack}_{23}(s)\|\mathrm{pack}_{23}(e)\|pk.
+  \]
+\end{enumerate}
+
+There is no \texttt{seed\_P}, no $P$, and no MQ field. The API guard
+rejects $k\notin\{2,3,4\}$, $w\notin[1,256]$, or $\eta_e\notin[1,2]$.
+
+\subsection{HighBits, LowBits, and hints}
+
+Define
+\[
+\mathrm{LowBits}(r)=((r+\gamma_2)\bmod\alpha)-\gamma_2,
+\]
+\[
+\mathrm{HighBits}(r)=\frac{r-\mathrm{LowBits}(r)}{\alpha},
+\]
+with $\alpha=2\gamma_2=190464$ and $\gamma_2=95232$. The high part takes
+values in $\{0,\ldots,44\}$.
+
+For a commitment $w$ and $ce$, the hint rule is
+\[
+d=(\mathrm{HighBits}(w)-\mathrm{HighBits}(w-ce))\bmod45.
+\]
+If $d=1$, emit $(i,+1)$; if $d=44$, emit $(i,-1)$; if $d=0$, emit
+nothing; any other $d$ is an internal error. Hint positions are strictly
+increasing and are packed as u16le; signs are one bit each, LSB-first.
+The final byte's unused high bits are canonical zero.
+
+\subsection{Signing}
+
+Inputs: $sk$, message $msg$, optional 32-byte randomness $rnd$.
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Compute
+  $\mu=H(\texttt{0x02sig5-mu}\|pk\_hash\|msg)$.
+\item If $rnd$ is present, replace the mask seed by
+  $H(\texttt{0x02sig5-rnd}\|\mu\|rnd)$; otherwise use $\mu$.
+\item For $\kappa=0,1,\ldots$:
+  \begin{enumerate}
+  \item Build the mask stream from
+    $\texttt{0x02sig5-mask}\|\text{seed}\|\texttt{0x02sig5-kappa}\|\mathrm{le32}(\kappa)$.
+  \item Sample $y_i$ from 3-byte words masked to 18 bits, centered by
+    $\gamma_1-1$: $y_i=(u-(\gamma_1-1))\bmod q$.
+  \item Compute $w=Ay$.
+  \item Compute $w_1=\mathrm{HighBits}(w)$ and
+    $\tilde c=H(\texttt{0x02sig5-c}\|\mu\|\mathrm{pack}_{6}(w_1))$.
+  \item Sample the $\tau$-sparse challenge $c$ from
+    $\texttt{0x02sig5-cpoly}\|\tilde c$ (Section~\ref{sec:sampling}).
+  \item Compute $z=y+cs$ and $ce=c\,e$.
+  \item If $\|z\|_\infty>\gamma_1-\beta$, retry.
+  \item Compute hints from $w$ and $ce$; serialize
+    \[
+    \tilde c\|\mathrm{pack}_{18}(z)\|u16le(nh)\|nh\cdot u16le(pos)\|\lceil nh/8\rceil.
+    \]
+    \item Return the wire.
+  \end{enumerate}
+\end{enumerate}
+
+The maximum number of attempts is 10,000; the expected number is
+1.35/1.77/2.54 at $k=2/3/4$.
+
+\subsection{Verification}
+
+Inputs: $pk$, message, wire.
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Parse $pk$; reject any $b_i\ge q$.
+\item Parse the exact-length wire. Reject if $nh>kN$, if the positions
+  are not strictly increasing, if any position is $\ge kN$, or if the
+  final sign byte has nonzero unused high bits.
+\item Decode $z$ from 18-bit fields; compute the centered values
+  $zc_i$; reject if $\max_i|zc_i|>\gamma_1-\beta$.
+\item Recompute $A$, $\mu$, and $pk\_hash$.
+\item Derive $c$ from $\tilde c$; compute $w=Az$ and $w'=w-cb$.
+\item Compute $w_1'=\mathrm{HighBits}(w')$ and apply the hints.
+\item Compute
+  $\tilde c'=H(\texttt{0x02sig5-c}\|\mu\|\mathrm{pack}_{6}(w_1'))$.
+\item Accept iff $\tilde c'=\tilde c$ and the exact wire law holds.
+\end{enumerate}
+
+The verifier never reads the secret. The wire fields are
+$\tilde c$ (32 B), $z$ ($k\cdot576$ B), $nh$ (2 B), positions
+($2nh$ B), and sign bits ($\lceil nh/8\rceil$ B).
+
+\subsection{Why the response bound is first}
+
+The P0 forgery exploited the absence of a response bound in v3. v5
+computes the centered $z$ values and rejects out-of-range responses
+\emph{before} any matrix multiplication or challenge comparison. The
+range check is necessary and, together with the challenge hash, is the
+root-cause fix. The P0.2 key recovery is structurally absent because
+there is only one response and no transmitted linear MQ opening.
+
+\subsection{Canonicality and K20}
+
+The hint section has a variable length. The canonical rules are:
+exact total length, strictly increasing positions, positions below
+$kN$, one sign bit per position, and zero unused high bits in the final
+byte. K20 added the final rule after finding that a padding-bit flip
+produced a second accepted wire. The fix is in both C and Python; a CBMC
+harness and KAT tamper tests gate it.
+
+%=====================================================================
+\section{Sampling algorithms}
 \label{sec:sampling}
+%=====================================================================
 
-\subsection{Sparse secrets (fixed-schedule selection)}
+\subsection{Fixed-weight sparse sampler}
 
-Values: $v_i = rb[i]\bmod(2\eta+1)-\eta$ for $i<n$. Keys: $k_p =
-rb[n{+}2p]\,|\,(rb[n{+}2p{+}1]\ll 8)$, $p<n$, over a stream $rb$ of
-length $3n$. Order positions by $(k_p,p)$; $\mathrm{rank}_p =
-\#\{q:(k_q,q)<(k_p,p)\}$; keep $v_p$ iff $\mathrm{rank}_p<w$ (else
-$0$). Rank counting is branch-free with a fixed access pattern
-(unsigned-borrow sum; no rejection loop; fixed $3n$-byte consumption).
-With i.i.d.\ keys the induced order is exchangeable, so the kept set is a
-uniform $w$-subset. Deterministic and C/Python byte-identical (all KATs
-regenerated on the switch). The earlier Fisher-Yates subsetter ($2n$/64-byte
-stream, rejection loop, variable-time) remains only for historical KATs
-and offense probes.
+Given a $3n$-byte stream $rb$, parameters $n,q,\eta,w$:
+\begin{enumerate}[leftmargin=1.5em]
+\item For $i=0,\ldots,n-1$, set $v_i=(rb_i\bmod(2\eta+1))-\eta$ and
+  $k_i=rb_{n+2i}+256\cdot rb_{n+2i+1}$.
+\item Pad keys for non-power-of-two $n$ with a sentinel that sorts after
+  all real keys.
+\item Rank each position by $(k_i,i)$; keep rank $<w$.
+\item Output $v_i$ for kept positions and zero otherwise, reduced modulo
+  $q$.
+\end{enumerate}
+The implementation uses a branch-free rank count, not a sort, so the
+schedule and memory access pattern are fixed.
 
 \subsection{CBD}
 
-Kyber-style: coefficient $i$ from $2\eta$ bits,
-$d=\sum_{j<\eta}b_{2i\eta+j}-\sum_{j<\eta}b_{(2i+1)\eta+j}$ over the
-bit stream, output mod $q$. Fixed loops, bit ops only. Randomness
-$\lceil n\eta\cdot2/8\rceil$ bytes per polynomial.
+For each coefficient, read $2\eta$ consecutive bits, sum the first
+$\eta$ and subtract the last $\eta$. The result is in $[-\eta,\eta]$ and
+is represented modulo $q$.
 
-\subsection{Challenge sampler}
-\label{sec:challenge}
+\subsection{v5 challenge sampler}
 
-$c\gets\mathrm{SampleInBall}(\tilde c,\tau)$: block
-$b$ is $\mathrm{PRF}(\text{0x02sig4-cpoly}\|\tilde c\|
-\mathrm{le32}(b),64)$; distinct positions plus signs from
-consecutive byte pairs $(p=\mathrm{byte}\bmod n$,
-$s=+1$ iff next byte even else $q-1)$, skipping used positions; when a
-block is exhausted the counter advances
-($b\gets b+1$) and drawing continues. Terminates with probability 1 on
-real hashes (unbounded loop
-on adversarial streams; CBMC proves memory safety + shape over all
-streams). Verified 900-vector C/Python byte-exact (v3 draw discipline
-kept for the v3 regression corpus).
+Given $\tilde c$ and $\tau$:
+\begin{enumerate}[leftmargin=1.5em]
+\item Initialize $c=0$ and an empty seen set.
+\item For block $=0,1,\ldots$, compute
+  $\mathrm{PRF}(\texttt{0x02sig5-cpoly}\|\tilde c\|\mathrm{le32}(block))$
+  for 64 bytes.
+\item For each pair $(b_{2j},b_{2j+1})$ with $2j+1<64$, let
+  $p=b_{2j}\bmod n$ and sign $=+1$ if $b_{2j+1}$ is even, else $-1$.
+  If $p$ is unseen, set $c_p=\mathrm{sign}$ and mark it seen.
+\item Stop when $\tau$ positions are set.
+\end{enumerate}
+The challenge is sparse with exactly $\tau$ nonzero coefficients.
 
-\subsection{Planting stream}
-\label{sec:streams}
+\subsection{v5 mask stream}
 
-Counter-mode PRF: block $c$ is $\mathrm{PRF}(
-\text{planted-mqs}\|seed_{16}\|\mathrm{le32}(c),64)$, consumed
-sequentially with leftovers preserved. $\mathrm{randrange}(n)$:
-$k=\mathrm{bit\_length}(n)$, take $\lceil k/8\rceil$ bytes masked to $k$
-bits, reject (consume onward, no rewind) while $\ge n$.
-$\mathrm{choice}(seq)=seq[\mathrm{randrange}(\mathrm{len}(seq))]$.
-The draw sequence per equation: $m{-}1$ support pairs, two support
-choices, slot, then per round $m{-}1$ free coefficients (plus pad draws on
-the pure-random path), mirroring Definition~2's structure exactly.
+The mask stream length is $3kn+16$ bytes. Each coefficient uses three
+bytes, masked to 18 bits, centered by $\gamma_1-1$:
+\[
+y_i=(u_i-(\gamma_1-1))\bmod q.
+\]
 
-\section{NTT (valid $(256,3329)$ only)}
+%=====================================================================
+\section{The HYB1 composite}
+\label{sec:hyb}
+%=====================================================================
 
-7-layer decimation-in-time, verified schedule (forward pairs equal direct
-CRT reduction; full multiply equals schoolbook). Pinned constants
-(\texttt{ref/ntt\_tables.json}, third-checked in PARI/GP): root $17$;
-forward table \texttt{FWT} (128 entries, starts $1,1729,2580,3289\ldots$);
-pointwise correction \texttt{ZP} (starts $17,3312,2761,568\ldots$);
-inverse table \texttt{ZINVW} (all 127 verified against $\mathrm{pow}^{-1}$);
-$\mathrm{NINV128}=3303$. Barrett $\mu=20158$, shift 26, valid on
-$[0,(q-1)^2]$, exhaustively proven over all 11M products; branchless form
-(objdump-verified zero jumps). Constant-time twins plus AVX2 twins
-(byte-identical; two SIMD bugs caught by equivalence checks pre-merge).
-All other $(n,q)$ fall back to schoolbook automatically.
+\subsection{Envelope}
 
-\section{Public API byte layouts}
+\[
+sig=0x01\|u16le(len_5)\|v_5\|mayo\_sig,
+\]
+\[
+pk=0x01\|v_5\_pk\|mayo\_cpk,\qquad
+sk=0x01\|v_5\_sk\|mayo\_csk.
+\]
+The version is $0x01$. The labels are
+\texttt{RMDQ-HYB1-LAT-v1} (16 B) and \texttt{RMDQ-HYB1-MQ-v1} (15 B).
+The maximum message length is 4080 bytes.
+
+\subsection{Signing}
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Reject $msglen>4080$ or $sk[0]\ne0x01$.
+\item Sign \texttt{LAT}$\|msg$ with v5 and \texttt{MQ}$\|msg$ with MAYO.
+\item Set $len_5$ to the v5 wire length; emit the envelope.
+\end{enumerate}
+
+\subsection{Verification}
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Reject $msglen>4080$.
+\item Reject $siglen<3+mayo\_sig\_bytes$.
+\item Reject $pk[0]\ne0x01$.
+\item Reject $sig[0]\ne0x01$.
+\item Parse $len_5$; require
+  $siglen=3+len_5+mayo\_sig\_bytes$.
+\item Verify the v5 leg over \texttt{LAT}$\|msg$.
+\item Verify the MAYO leg over \texttt{MQ}$\|msg$.
+\item Accept iff both accept.
+\end{enumerate}
+
+\subsection{Security rule}
+
+The composite is intended to be EUF-CMA if at least one leg is EUF-CMA,
+under the standard independent-key composition. MAYO is a round-3
+candidate; no formal composite proof or NIST category is claimed.
+
+%=====================================================================
+\section{Arithmetic and packing}
+\label{sec:arith}
+%=====================================================================
+
+\subsection{KEM arithmetic}
+
+The KEM uses the NTT over $R_q$ with $q=3329$ and $n=256$. The NTT is
+defined by the primitive 256-th root of unity and the negacyclic twist.
+The implementation uses Montgomery/Barrett reduction, a scalar C90 path,
+and an AVX2 path. The AVX2 path is byte-identical on every KAT and on a
+64-round NTT dump. The matrix-vector and pointwise operations are
+fused where possible; the exact schedule is in \texttt{c/ntt.c},
+\texttt{c/ntt\_avx2.c}, and the WP contracts.
+
+\subsection{v5 arithmetic}
+
+v5 uses a 32-bit NTT over $q=8380417$. The ring multiplication is
+negacyclic; the implementation uses \texttt{ntt32.c} and the same
+schoolbook fallback for non-production sizes. The NTT and the packing
+are independent of the KEM's $q=3329$ tables.
+
+\subsection{Packing}
+
+\begin{itemize}[leftmargin=1.5em]
+\item \texttt{pack12}: 12-bit little-endian fields, used for KEM
+  secrets, public $b$, and raw wires.
+\item \texttt{pack23}: 23-bit-equivalent 3-byte fields, used for v5
+  public $b$ and secrets (the top bit is part of the byte range and the
+  verifier rejects values $\ge q$).
+\item \texttt{pack18}: 18-bit centered fields, 4 coefficients into 9
+  bytes, used for v5 $z$.
+\item \texttt{pack6}: 6-bit fields, 4 coefficients into 3 bytes, used
+  for $w_1$ in the challenge hash.
+\end{itemize}
+
+The decoders enforce exact lengths and canonical ranges. The v5 wire
+decoder additionally enforces hint order and padding.
+
+%=====================================================================
+\section{Public API and validation}
 \label{sec:api}
+%=====================================================================
 
-(\texttt{c/rmdq\_api.h}; strict C90; coins-explicit randomness.)
+\subsection{KEM API}
+
+\begin{verbatim}
+int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
+                    const unsigned char seedA[16],
+                    const unsigned char seedP[16],
+                    const unsigned char seedS[16],
+                    unsigned char *pk, unsigned char *sk);
+
+int rmdq_kem_encaps(int k, int cbd, int w, int eta_e, int comp,
+                    const unsigned char *pk,
+                    const unsigned char m[32],
+                    unsigned char *ct, unsigned char K[32]);
+
+int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
+                    const unsigned char *sk,
+                    const unsigned char *ct,
+                    unsigned char K[32]);
+\end{verbatim}
+
+Return values: 0 for success on keygen/encaps; 1 for a valid
+decapsulation, 0 for implicit rejection, $-1$ for invalid parameters.
+The guard is $k\in\{2,3,4\}$, $cbd\in\{0,1\}$, $1\le w\le256$,
+$1\le\eta_e\le12$.
+
+\subsection{v5 API}
+
+\begin{verbatim}
+int rmdq_sig5_keygen(int k, int w, int eta_e,
+                     const unsigned char *seedA,
+                     const unsigned char *seedS,
+                     unsigned char *pk, unsigned char *sk);
+
+int rmdq_sig5_sign(int k, const unsigned char *sk,
+                   const unsigned char *msg, int msglen,
+                   const unsigned char *rnd_or_null,
+                   unsigned char *sig, int *siglen_out);
+
+int rmdq_sig5_verify(int k, const unsigned char *pk,
+                     const unsigned char *msg, int msglen,
+                     const unsigned char *sig, int siglen);
+\end{verbatim}
+
+\texttt{rnd\_or\_null = NULL} gives the deterministic K16 derivation; a
+32-byte value gives the hedged variant. Signing is variable-time by
+design; verification is shaped for constant time.
+
+\subsection{HYB1 API}
+
+\begin{verbatim}
+int rmdq_hyb1_keygen(int level, const unsigned char *seedA,
+                     const unsigned char *seedS,
+                     unsigned char *pk, unsigned char *sk);
+int rmdq_hyb1_sign(int level, const unsigned char *sk,
+                   const unsigned char *msg, int msglen,
+                   const unsigned char *rnd_or_null,
+                   unsigned char *sig, int *siglen_out);
+int rmdq_hyb1_verify(int level, const unsigned char *pk,
+                     const unsigned char *msg, int msglen,
+                     const unsigned char *sig, int siglen);
+\end{verbatim}
+
+Levels: 0/1/2 = (k=2, MAYO\_1), (k=3, MAYO\_3), (k=4, MAYO\_5).
+The envelope lengths are in Section~\ref{sec:hyb}.
+
+%=====================================================================
+\section{KAT inventory}
+\label{sec:kats}
+%=====================================================================
+
+Every vector is deterministic and regenerated by \texttt{run\_all.sh};
+stale vectors fail loudly.
+
+\begin{sloppypar}
+\begin{itemize}[leftmargin=1.5em]
+\item KEM raw: \path{kat_kem256}, \path{kat_kem256_cbd},
+  \path{kat_kem768}, \path{kat_kem768_cbd}, \path{kat_kem1024},
+  \path{kat_kem1024_cbd}; compressed: \path{kat_kem256_comp},
+  \path{kat_kem768_comp}, \path{kat_kem1024_comp} and their CBD variants.
+\item v5: \path{kat_sig5_512}, \path{kat_sig5_768},
+  \path{kat_sig5_1024}, with hint vectors and a $\kappa>0$ rejection
+  case.
+\item HYB1: \path{kat_hyb1_512}, \path{kat_hyb1_768},
+  \path{kat_hyb1_1024}.
+\item Toy/calibration: \path{kat_toy16}, \path{kat_fo16},
+  \path{kat_fo16_cbd}, \path{kat_toy32_noisy}, \path{kat_sigv1_16}.
+\item Codecs: \path{kat_pack}, \path{kat_cbd},
+  \path{kat_compress}.
+\end{itemize}
+\end{sloppypar}
+
+The KEM vectors include seeds, the flat $s/e/b$, $K$, the implicit-reject
+key, and the wire. The v5 vectors include the seed, key flats, $b$,
+$w/w_1$, hints, $\tilde c$, $z$, $\mu$, and the wire. HYB1 vectors
+include the full envelope split and the MAYO signature.
+
+%=====================================================================
+\section{Measured tables}
+\label{sec:measured}
+%=====================================================================
+
+\subsection*{KEM failure and model estimates}
 
 \begin{center}
-{\small
-\begin{tabular}{ll}
+\small
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Object & Layout (bytes) \\
+Set & $\delta$ & dual-BKZ classical & dual-BKZ quantum & corrected classical \\
 \midrule
-KEM $pk$ & $seed_A$[16] $\|$ $seed_P$[16] $\|$ pack12($b$) \\
-KEM $sk$ & pack12($s$) $\|$ $pkhash$[32] $\|$ $\sigma$[32] $\|$ $pk$ \\
-KEM $ct$ & frozen wire (Section~\ref{sec:wire}) \\
-KEM lengths & $pklen{=}32{+}kN{\cdot}12/8$; $sklen{=}kN{\cdot}12/8{+}64{+}pklen$; \\
-& $ctlen \in \{768{,}1248{,}1664\}$ comp; $\{1152{,}1536{,}1920\}$ raw \\
-Sig $pk$ & $seed_A$[16] $\|$ $seed_P$[16] $\|$ pack$_{23}(b)$ $\|$ $P$ triples (7\,B each) \\
-Sig $sk$ & pack$_{23}(s)$ $\|$ pack$_{23}(e)$ $\|$ $pk$ \\
-Sig $sig$ & $\tilde c$[32] $\|$ $h$ ($t{\times}3$, LE) $\|$ pack$_{18}(z_{\mathrm{lat}})$ $\|$ pack$_{18}(z_{\mathrm{mq}})$ $\|$ \\
-& $nh_{\mathrm{le16}}$ $\|$ pos$_{\mathrm{le16}}$ each $\|$ sign bits (LSB-packed) \\
-Hint entry & pos-le16 + 1 sign bit (packed); canonical increasing, no duplicates \\
-Sig wire (C, measured) & 2362 / 3520 / 4678\,B base ($+\approx$3\,B/hint; $c$, $c_s$ derived, not transmitted) \\
+512  & $2^{-184.9}$ & $2^{115}$ & $2^{104}$ & $2^{118}$ \\
+768  & $2^{-192.7}$ & $2^{207}$ & $2^{188}$ & $2^{187}$ \\
+1024 & $2^{-205.3}$ & $2^{304}$ & $2^{276}$ & $2^{262}$ \\
 \bottomrule
 \end{tabular}
-}
 \end{center}
 
-\section{KAT inventory}
+The corrected column subtracts the measured same-model deviation against
+published Core-SVP references. These are model estimates with stated
+tolerances, not a security proof.
 
-Every vector deterministic (fixed seeds), regenerated by
-\texttt{run\_all.sh} stage one; stale vectors fail loudly. Production KEM:
-\texttt{kat\_kem256\{,\_cbd\}}, \texttt{kat\_kem768\{,\_cbd\}},
-\texttt{kat\_kem1024\{,\_cbd\}} (raw),
-\texttt{kat\_kem\{256,768,1024\}\_comp\{,\_cbd\}} (frozen wires) --- seeds,
-flats, $K$, $K_{\mathrm{reject}}$, wire values.
-Signatures: \texttt{kat\_sig4\_\{512,768,1024\}} --- seeds, key flats,
-$P$ triples/offsets/lengths, $w/w_1$/hints/$\mathit{py}$ expected values,
-per-attempt $\kappa$, both openings, $h$, $\mu$, wire hex (incl.\
-hint-bearing and $\kappa>0$ vectors). The v3
-\texttt{kat\_sigprod\_\{512,768,1024\}} vectors are retained as the P0
-regression corpus.
-Toy/calibration: \texttt{kat\_toy16},
-\texttt{kat\_fo16\{,\_cbd\}}, \texttt{kat\_toy32\_noisy},
-\texttt{kat\_sigv1\_16}. Codecs: \texttt{kat\_pack/cbd/compress}.
+\subsection*{v5 rejection sampling}
 
-\section{Measured tables}
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Set & $\log_2 R_2$ bound & acceptance & expected attempts & hints/sig \\
+\midrule
+512  & 0.0028 & 0.739 & 1.35 & $\approx0.1$ \\
+768  & 0.0042 & 0.565 & 1.77 & $\approx0.1$ \\
+1024 & 0.0056 & 0.393 & 2.54 & $\approx0.1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-Failure rates per KEM (exact): $2^{-184.9}$ / $2^{-192.7}$ / $2^{-205.3}$.
-Lattice-leg model estimates at frozen weights (models, not claims):
-$2^{115}$ / $2^{207}$ / $2^{304}$ classical ($2^{104}$ / $2^{188}$ /
-$2^{276}$ quantum), validated within 3 bits on ML-KEM-512 with
-regression pins. Speeds: poly multiply 4.3\,$\mu$s
-(11.7$\times$), mat-vec $k=2$ 13.0\,$\mu$s, full-trial CBD 0.10\,ms,
-sig4 verify 37.3\,$\mu$s content-flat (honest vs late-fail $\le$0.1\%),
-sig4 sign 45--103\,$\mu$s variable-time (host C, $k=2$; by design).
-Sizes: Section~\ref{sec:params} table.
+\subsection*{Performance}
 
-\section{Claims, non-claims, gaps}
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Set & keygen & sign & verify & build \\
+\midrule
+v5-512  & 0.029 & 0.044 & 0.032 & AVX2 \\
+v5-768  & 0.059 & 0.162 & 0.062 & AVX2 \\
+v5-1024 & 0.104 & 0.280 & 0.114 & AVX2 \\
+HYB1-512 & 0.062 & 0.127 & 0.064 & AVX2 MAYO \\
+HYB1-768 & 0.146 & 0.341 & 0.132 & AVX2 MAYO \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-Claimed: KAT-level correctness (C/Python byte-exactness on every vector),
-FO mechanics incl.\ implicit rejection, v4 hint exactness and response
-bounds (both enforced by verification), toy
-breakability as predicted, measured hygiene, relative model estimates.
-NOT claimed: NIST categories, reductions/proofs (sketches with gap tables
-in \texttt{docs/14-proof-sketches.md}; the joint signature claim is
-retracted --- P1 dissolved, K15e: the MQ leg carries no soundness),
-assumption certification,
-side-channel resistance beyond timing shape, deployment readiness.
-Full gap table: \texttt{spec/07-evidence.md}; audit record:
-\texttt{docs/audit/REPORT.md}.
+The KEM timings are in the white paper and
+\texttt{docs/20-project-comparison.md}; they are same-box, pinned, and
+cross-primitive with OpenSSL.
+
+%=====================================================================
+\section{Claims, non-claims, and gaps}
+\label{sec:claims}
+%=====================================================================
+
+\subsection*{Claimed}
+
+\begin{itemize}[leftmargin=1.5em]
+\item KAT-level correctness: C and Python agree byte-for-byte on every
+  vector.
+\item KEM FO mechanics, implicit rejection, compressed wires, and exact
+  failure distributions.
+\item v5 response bound, hint exactness, range-check-first verification,
+  and canonical wire parsing, including K20 padding rejection.
+\item HYB1 both-legs verification, exact envelope length, and version
+  checks.
+\item Measured sizes, timings, and model estimates with stated scope.
+\item Toy breakability as predicted by the attack calibration.
+\end{itemize}
+
+\subsection*{Not claimed}
+
+\begin{itemize}[leftmargin=1.5em]
+\item A NIST category or standardization.
+\item A formal IND-CCA2 or EUF-CMA proof.
+\item A joint lattice+MQ hardness multiplier.
+\item Side-channel resistance beyond the measured software gates.
+\item Hardware power/EM/fault resistance.
+\item Deployment readiness.
+\end{itemize}
+
+\subsection*{Proof gaps}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Gap & Statement & Status \\
+\midrule
+G-A1 & KEM ciphertext spreadness & Open (analysis only) \\
+G-A2 & Sparse-secret decisional MLWE with exact distributions & Open (modeled, not reduced) \\
+G-A3 & Planted-MQ indistinguishability & Historical; KEM has no MQ \\
+G-A4 & ROM programming composability & Routine, reviewable \\
+G-B1$'$ & Hint-assisted commitment determinism & Closed (CBMC, 5 harnesses) \\
+G-B2$'$ & R\'enyi constants for v5 rejection sampling & Closed (exact integers) \\
+G-B3$'$ & Planted-P key indistinguishability & Vacuous in v5 \\
+G-B4 & Tightness / QROM lifting & Out of scope \\
+G-B5 & Invertibility of $c-c'$ & Closed (measured, $256/q$ term) \\
+G-B6$'$ & Cross-protocol seam & Not claimed; v5 uses independent $s$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{Version history}
+\label{sec:history}
+%=====================================================================
+
+\begin{itemize}[leftmargin=1.5em]
+\item v0.1: initial lattice+MQ idea, toy parameters, SHAKE suite.
+\item v0.2--v0.3: NIST-target sets, C/Python KATs, compressed wires,
+  BLAKE3 + ChaCha20, AVX2, constant-time KEM.
+\item v3 signature: broken by P0 (no response bound); kept as a
+  regression corpus.
+\item v4 signature: bounded responses, but P0.2 recovered the key from
+  one signature; kept as a regression corpus.
+\item v5: lattice-only ML-DSA shape; P0.2 redesign; K16 proof-sketch
+  re-derivation; KATs at $k=2/3/4$.
+\item HYB1 (K18): v5 + MAYO round-3 composite; KATs, timings, spec/08.
+\item K19: project comparison and same-box ML-DSA/SLH-DSA measurements.
+\item K20 (2026-12-07): hint-padding canonicality, HYB1 version checks,
+  KEM parameter guard, v3 truncated-input bounds check; all fixed and
+  regression-gated.
+\end{itemize}
+
+%=====================================================================
+\section{Reproduction commands}
+\label{sec:repro}
+%=====================================================================
+
+\begin{verbatim}
+bash run_all.sh
+make -C c test test768 test1024 test-api
+make -C c test-sig5 test-hyb1
+make -C c cbmc-sig5
+make -C c sanitize strict ct-test api-ct-smoke m4-check
+python3 ref/estimate_security.py
+python3 ref/failure_exact.py
+python3 tests/test_forge_rejected5.py
+\end{verbatim}
+
+The full evidence index is in the white paper appendix and in
+\texttt{docs/audit/REPORT.md}; the K20 red-team write-up is
+\texttt{docs/audit/K20-red-team.md}.
+
+\begin{thebibliography}{99}
+\bibitem{fips203} NIST, \emph{FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard}, 2024.
+\bibitem{fips204} NIST, \emph{FIPS 204: Module-Lattice-Based Digital Signature Standard}, 2024.
+\bibitem{fips205} NIST, \emph{FIPS 205: Stateless Hash-Based Digital Signature Standard}, 2024.
+\bibitem{fips206} NIST, \emph{FIPS 206: Falcon} (standardization record).
+\bibitem{hhk} D. Hofheinz, K. H\"ovelmanns, and E. Kiltz, ``A Modular Analysis of the Fujisaki--Okamoto Transformation,'' TCC 2017.
+\bibitem{mayo} MAYO Team, \emph{MAYO: Practical Post-Quantum Signatures from Oil-and-Vinegar Maps}, NIST additional-signatures round 3.
+\bibitem{blake3} J. O'Connor, J.-P. Aumasson, S. Neves, and Z. Wilcox-O'Hearn, ``BLAKE3: One Function, Fast Everywhere.''
+\bibitem{chacha} D. J. Bernstein, ``ChaCha, a Variant of Salsa20,'' 2008.
+\end{thebibliography}
 
 \end{document}

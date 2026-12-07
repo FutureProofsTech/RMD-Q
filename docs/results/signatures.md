@@ -3,8 +3,8 @@
 > v1/v2/v3/v4 below are the toy/broken-record lineage. The shipped
 > production track is **v5** (`ref/rmdq_sig5.py`, `c/sig5.c`,
 > `docs/17-sig-v4-design.md` §13), with the **HYB1** composite as the
-> v0.5.0 product path. No security level is claimed until
-> plan M6; the joint claim is retracted (K15e: P1 dissolved — MQ leg
+> v0.5.0 product path. No security category is claimed; the joint claim
+> is retracted (K15e: P1 dissolved — MQ leg
 > carried no soundness; `docs/14-proof-sketches.md` §B, re-derived for
 > v5 with every signature-side gap row closed in K16.5). The v3 track
 > was forged (`docs/audit/P0-signature-forgery.md`); the v4 track

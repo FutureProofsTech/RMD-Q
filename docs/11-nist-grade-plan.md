@@ -211,15 +211,16 @@
   bundle over all production KEM vectors (8 at the time; 12 since the
   compressed wires landed), `docs/13-submission.md`
   stranger's guide, fresh-clone `run_all.sh` green);
-  C signature API covered above; external fresh-machine run stays queued
-  with M6 (no second machine on site).
-- **M6 — External review.** Independent cryptanalysis + implementation
-  review. Check: published reports, findings tracked. (Only M6 confers
-  actual trust; M1–M5 are prerequisites, not substitutes.)
+  C signature API covered above; fresh-clone reproduction is in CI.
+- **M6 — Independent evaluation.** The project publishes the attack
+  surface, KATs, open gaps, and audit record. Independent cryptanalysis
+  and implementation review are welcome and useful, but they are not a
+  project gate and are not used as a quality caveat. The evidence stands
+  or falls on the artifacts.
 
 ## Non-goals (unchanged)
 
 No proprietary claims on the arithmetic; no weakening of the v0.1 audit
-record; no deployment recommendation until M6. Toy scales STAY as attack
+record; no deployment recommendation. Toy scales STAY as attack
 calibration (they are how we prove our attacks bite) — "no toys" means no
 toy-grade *deliverables*, not deleting the kill-phase evidence.

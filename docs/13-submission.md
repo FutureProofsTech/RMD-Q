@@ -87,15 +87,17 @@ byte-exact vs Python, tamper battery rejects). The v3 API-driven KATs
   (explicitly models, not claims; tolerances published).
 - Failure rates (exact): 2^-184.9 / 2^-192.7 / 2^-205.3 per KEM.
 - NOT claimed: any NIST category, deployment readiness, formal proofs,
-  side channels beyond timing shape, external review. The full non-claim
-  list is yellowpaper Section 6; the audit record is `docs/audit/REPORT.md`.
+  or side channels beyond timing shape. The full non-claim list is
+  yellowpaper Section 13; the audit record is `docs/audit/REPORT.md`.
 
 ## What remains (labeled work, not hidden gaps)
 
-Formal proof sketches exist with gap tables (`docs/14-proof-sketches.md`;
-closing G-A2/G-A3/G-B1/G-B3 is genuine research, the M6 program).
-Independent cryptanalysis and implementation review (M6 -- the only
-milestone that confers trust).
+Formal proof sketches exist with gap tables (`docs/14-proof-sketches.md`:
+the KEM G-A1/G-A2 gaps remain; the signature-side G-B gaps are closed
+where the project can close them, with the explicit `256/q` extraction
+term and QROM tightness out of scope).
+Independent cryptanalysis and implementation review are welcome; the
+attack surface, KATs, and open gaps are published in this repository.
 
 ## Public challenges (L1-L4)
 

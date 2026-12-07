@@ -9,8 +9,9 @@ own documentation as of the date above.
 
 ## 0. The category question
 
-RMD-Q is a new hardness assumption with a KEM, a signature, and a C
-implementation. OpenSSL, BoringSSL, AWS-LC, wolfSSL, and Botan are
+RMD-Q is a research design built on fixed-weight-secret module-LWE, with
+a KEM, a lattice signature, and a C implementation. OpenSSL, BoringSSL,
+AWS-LC, wolfSSL, and Botan are
 general-purpose crypto/TLS libraries; liboqs is an algorithm zoo;
 PQClean was a reference-implementation collection (now archived);
 OpenSSH is a protocol implementation. Comparing RMD-Q directly with
@@ -29,15 +30,16 @@ not mistaken for a quality verdict.
 A standard is a snapshot of what enough people have agreed to deploy and
 interoperate with. It is not the definition of a good idea. ML-KEM,
 ML-DSA, SLH-DSA, and Falcon were all non-standard proposals first; MAYO
-is non-standard today. RMD-Q is deliberately a new assumption, so judging
-it primarily by “is it standardized?” misses the point. The right
-questions for a new thing are: does it work, is it fast and small, and
-does the evidence hold up? Standards and deployment are what happen
-*after* those questions are answered.
+is non-standard today. RMD-Q is deliberately a non-standard,
+fixed-weight-secret lattice design, so judging it primarily by “is it
+standardized?” misses the point. The right questions for a new design
+are: does it work, is it fast and small, and does the evidence hold up?
+Standards and deployment are what happen *after* those questions are
+answered.
 
 The adoption table below therefore records stage, not quality: RMD-Q is
-early, which is the expected position for a new assumption. The
-comparison keeps that separate from the measured scheme results.
+early, which is the expected position for a new design. The comparison
+keeps that separate from the measured scheme results.
 
 ## At a glance
 
@@ -69,7 +71,7 @@ comparison keeps that separate from the measured scheme results.
 | **PQ Code Package** | maintained standard implementations | `mlkem-native`, `mldsa-native`, `slhdsa-c` | Fast C90, CI, used by liboqs/AWS-LC | permissive | The performance peer for ML-KEM/ML-DSA, not OpenSSL's generic build |
 | **PQClean** | clean reference implementations | Kyber, Dilithium, Falcon, SPHINCS+, HQC, McEliece (pre-standard names) | **Retired and archived July 2026**; wrappers are migrating | CC0 | Cautionary maintenance story; RMD-Q vendors MAYO directly instead |
 | **OpenSSH 10.0** | SSH | `mlkem768x25519-sha256` default since 10.0; PQ KEX only, no PQ signatures | Ubiquitous on Unix-like systems | BSD | Deployment proof for hybrid KEM; RMD-Q has no SSH/TLS integration |
-| **RMD-Q** | new assumption + KEM + signatures | RMD-Q KEM; v5 signatures; HYB1 (v5 + MAYO) | New design; five CI jobs; KATs, CBMC, fuzzing, CT gates; FIPS/CAVP not pursued | GPLv3 | The project being positioned |
+| **RMD-Q** | fixed-weight MLWE + KEM + signatures | RMD-Q KEM; v5 signatures; HYB1 (v5 + MAYO) | New design; five CI jobs; KATs, CBMC, fuzzing, CT gates; FIPS/CAVP not pursued | GPLv3 | The project being positioned |
 
 The adoption ladder is therefore:
 
@@ -78,11 +80,11 @@ The adoption ladder is therefore:
 2. **Selected, pending:** Falcon (FIPS 206), HQC (KEM backup).
 3. **Competition candidates:** MAYO (NIST signature on-ramp, round 3),
    CROSS, SNOVA, UOV, ...
-4. **New designs:** RMD-Q and other new assumptions.
+4. **New designs:** RMD-Q and other non-standard constructions.
 5. **Archived:** PQClean.
 
 RMD-Q is on rung 4. That is not a criticism of the measurements; it is
-the expected starting point for a new assumption. The measured results
+the expected starting point for a new design. The measured results
 are independent of the rung.
 
 ## 2. KEM: RMD-Q vs ML-KEM
@@ -125,9 +127,9 @@ as-shipped (`-O2`, generic x86-64). The RMD-Q portable column is
 
 | Scheme (set) | pk | sk | sig | keygen | sign | verify | Family / status |
 |---|---:|---:|---:|---:|---:|---:|---|
-| **RMD-Q v5-512** | 1552 | 4624 | **1186** | 0.029 ms | 0.044 ms | 0.032 ms | module-LWE search; new assumption |
-| **RMD-Q v5-768** | 2320 | 6928 | **1762** | 0.059 ms | 0.162 ms | 0.062 ms | new assumption |
-| **RMD-Q v5-1024** | 3088 | 9232 | **2338** | 0.104 ms | 0.280 ms | 0.114 ms | new assumption |
+| **RMD-Q v5-512** | 1552 | 4624 | **1186** | 0.029 ms | 0.044 ms | 0.032 ms | lattice-only; non-standard parameter set |
+| **RMD-Q v5-768** | 2320 | 6928 | **1762** | 0.059 ms | 0.162 ms | 0.062 ms | non-standard parameter set |
+| **RMD-Q v5-1024** | 3088 | 9232 | **2338** | 0.104 ms | 0.280 ms | 0.114 ms | non-standard parameter set |
 | **HYB1-512** | 3009 | 4649 | **1653** | 0.062 ms | 0.127 ms | 0.064 ms | v5 + MAYO_1 composite |
 | **HYB1-768** | 5307 | 6961 | **2446** | 0.146 ms | 0.341 ms | 0.132 ms | v5 + MAYO_3 composite |
 | ML-DSA-44 | 1312 | 2560 | 2420 | 0.065 ms | 0.350 ms | 0.069 ms | FIPS 204 |
@@ -213,9 +215,10 @@ statement that the design is worse.
    an independent family. It is the default when diversification is worth
    +467 B of signature and ~2.9× sign time; v5-only remains the fast,
    small baseline.
-4. **One assumption, one codebase.** Among the schemes here, only RMD-Q
-   derives both a KEM and a signature from one assumption. That is an
-   architectural differentiator, not an adoption advantage.
+4. **One lattice family, one codebase.** Among the schemes here, only
+   RMD-Q derives both a KEM and a lattice signature from the same
+   fixed-weight module-LWE family. That is an architectural
+   differentiator, not an adoption advantage.
 5. **Embedded discipline.** 7.5 KiB linked core, C90, 32-bit CI,
    Cortex-M4 static evidence; comparable in spirit to wolfSSL's embedded
    focus, without the commercial support or certified algorithms.
@@ -250,7 +253,7 @@ statement that the design is worse.
 ### What "secure" means here
 
 "Fast and small" is measured. "Secure" is not a benchmark. RMD-Q's
-security rests on a new assumption with in-repo proof sketches and
+security rests on a non-standard fixed-weight MLWE variant with in-repo proof sketches and
 explicit gap tables; HYB1 is more **diverse** (two families) but not more
 **proven** (MAYO is round 3, and there is no formal composite proof).
 For a deployment that must interoperate with today's standards,

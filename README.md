@@ -1,486 +1,725 @@
 # RMD-Q
 
+### Post-quantum key encapsulation, lattice signatures, and a two-family hybrid — specified, implemented, measured, and reproducible.
+
 [![CI](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml/badge.svg)](https://github.com/FutureProofsTech/RMD-Q/actions/workflows/run-all.yml)
 [![Release](https://img.shields.io/badge/release-v0.4.0-blue.svg)](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.4.0)
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
+[![Paper](https://img.shields.io/badge/paper-white%20%7C%20yellow-6f42c1.svg)](paper/)
+[![Tests](https://img.shields.io/badge/run__all-ALL__OK-2ea44f.svg)](run_all.sh)
 
-**Restricted Module Decoding with Quadratic Constraint** — a new
-post-quantum hardness assumption pairing a noisy module-lattice relation
-with a multivariate-quadratic constraint over one sparse secret, and the
-constant-time key-encapsulation mechanism built on it.
+> **Research-grade cryptography, published in full.** RMD-Q is a compact
+> post-quantum toolkit built around **fixed-weight-secret module-LWE** over
+> the ML-KEM ring `(n, q) = (256, 3329)`. It ships a constant-time KEM, a
+> lattice-only v5 signature, and the HYB1 composite (v5 + MAYO), with
+> byte-exact C/Python references, frozen KATs, formal-analysis harnesses,
+> same-box benchmarks, and an explicit list of what is and is not claimed.
 
-*Byte-for-byte at the standard bar, measured beyond it: public keys
-identical to ML-KEM, Category-I ciphertext an exact tie, failure margins
-orders of magnitude deeper, and end-to-end speed ahead of every
-OpenSSL 3.5.9 ML-KEM operation measured.*
-
-**Current release: [v0.4.0](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.4.0)**
-(2026-10-18) · v5 signatures (P0.2 redesign) merged on `main`, v0.5.0
-pending · [CHANGELOG](CHANGELOG.md) ·
-[releases](https://github.com/FutureProofsTech/RMD-Q/releases)
+**Status:** KEM frozen; v5 signatures on `main`; HYB1 is the v0.5.0 product
+path; current tagged release is [v0.4.0](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.4.0).
+The K20 hardening pass (2026-12-07) is included in the current tree.
 
 ---
 
-## Highlights
+## Contents
 
-- **Sizes at parity, margins beyond.** Public keys match ML-KEM
-  byte-for-byte (800 / 1184 / 1568 B); the Category-I ciphertext is an
-  exact 768 B tie. Decrypt-failure rates are **2^-184.9 / 2^-192.7 /
-  2^-205.3** per KEM — far below the 2^-138 standard bar and the project's
-  own 2^-160 internal target.
-- **Modeled security at or above the reference.** The dual-BKZ lattice-leg
-  model at frozen weights gives **2^115 / 2^207 / 2^304** classical,
-  validated within 3 bits against ML-KEM-512 and regression-pinned at all
-  three sets. Hybrid guessing, BKW, XL, and quantum-walk sensitivity
-  columns are all published.
-- **Ahead of the standard implementation in every measured cell.** Same
-  box, pinned, pooled over interleaved runs: **9 of 9** operation/size
-  cells ahead of OpenSSL 3.5.9 ML-KEM as shipped (**0.45×–0.66×**).
-  KEM keygen/encaps/decaps: **10.2 / 8.0 / 10.5 µs** at k=2.
-- **One shared codebase.** The entire primitives stack — ring arithmetic,
-  NTT, symmetric layer — serves the KEM, is **constant-time by default**,
-  ships a byte-identical **AVX2** backend, and fits a **7.3 KiB / 24.1 KiB**
-  clean Cortex-M4 deployment (streaming frames ≤ 64 B).
-- **Signatures, redesigned after our own P0 and P0.2.** The v3 structure
-  accepted public-data forgeries; the v4 repair's dual opening then
-  leaked the key from **one** signature (shared-mask difference plus
-  polar-opening linearity) — found by this project's own verification and
-  published as `docs/audit/P0.2-signature-key-recovery.md`. The shipped
-  **v5** deletes the fused MQ leg outright: lattice-only ML-DSA shape,
-  verifier range-checks first, KAT-pinned byte-exact, CBMC-canonical,
-  **1186 / 1762 / 2338 B** (≈0.5× ML-DSA), forgery rejected in CI. The
-  earlier joint claim is retracted: the fused MQ leg carried no soundness
-  (K15e). An *independent* MAYO leg returns only in the HYB1 composite
-  below — separate keys, separate randomness, never fused with the
-  lattice secret.
-- **Hybrid signature HYB1 (v0.5.0 pending).** v5 composed with vendored
-  MAYO round-3 (independent MQ family, Apache-2.0, upstream KATs green):
-  each leg signs a domain-separated label and verification requires both.
-  Level 512: **3009 B pk, 4649 B sk, 1653 B sig**, and **0.13 ms sign /
-  0.06 ms verify** with the AVX2 MAYO build (portable fallback
-  1.8 / 0.9 ms). Wire-frozen (`tests/kat_hyb1_*.json`), 14-case tamper
-  battery, independent Python cross-check; security holds if either leg
-  stands.
-- **Independently cross-checked.** C and Python implementations agree
-  byte-for-byte on every known-answer test: matrix expansion, sampling,
-  ciphertexts, shared secrets, implicit-reject keys.
-- **Verification-first.** CBMC proofs, Frama-C, GCC analyzer, clang-tidy,
-  cppcheck, semgrep, ASan/UBSan, valgrind, libFuzzer, atheris, determinism
-  pins, and a one-command full reproduction (`bash run_all.sh` → `ALL_OK`,
-  fresh-clone verified, CI-green on every push).
+- [What this repository is](#what-this-repository-is)
+- [At a glance](#at-a-glance)
+- [Scope, naming, and the honest short version](#scope-naming-and-the-honest-short-version)
+- [Architecture](#architecture)
+- [Quick start](#quick-start)
+- [The KEM](#the-kem)
+- [The v5 signature](#the-v5-signature)
+- [The HYB1 hybrid](#the-hyb1-hybrid)
+- [Parameters and sizes](#parameters-and-sizes)
+- [Performance](#performance)
+- [Security posture and assurance](#security-posture-and-assurance)
+- [Comparison with the standards](#comparison-with-the-standards)
+- [Public API](#public-api)
+- [Repository layout](#repository-layout)
+- [Documentation map](#documentation-map)
+- [Reproducing the evidence](#reproducing-the-evidence)
+- [Limitations and open problems](#limitations-and-open-problems)
+- [Citation, license, and disclosure](#citation-license-and-disclosure)
 
 ---
 
-## Overview
+## What this repository is
 
-RMD-Q couples two hard problems over a single sparse secret:
-a noisy module-linear relation `b = As + e` over
-`R_q = Z_q[X]/(X^n+1)` with `(n, q) = (256, 3329)`, and a homogeneous
-multivariate-quadratic system `P(s) = 0`. A lattice-only attacker
-recovers candidates that the quadratic system rejects; an MQ-only
-attacker recovers roots that violate the noisy lattice equations. Breaking
-an instance requires both solvers, combined — that jointness is the
-assumption.
+RMD-Q is a complete, self-contained research stack:
 
-From it, the project builds a Fujisaki-Okamoto KEM (the ML-KEM template:
-implicit rejection, compressed wires, sparse and CBD flavors) with C and
-Python implementations that cross-check byte-for-byte, a blind public API,
-frozen Category-I/III/V parameter sets, and a complete measurement
-program: exact failure distributions by convolution, dual-BKZ and hybrid
-cost models, a calibrated kill-phase cryptanalysis campaign, and
-head-to-head tables against every NIST post-quantum standard.
+| Component | What ships | Assumption | Status |
+|---|---|---|---|
+| **RMD-Q-KEM** | C90 + Python FO-KEM, raw and compressed wires, implicit rejection, constant-time KEM API | Fixed-weight-secret module-LWE over `R_q` | Frozen; KATs, CT, CBMC, fuzzing, benchmarks |
+| **RMD-Q-SIG v5** | Lattice-only ML-DSA-shaped signature, `q = 8380417`, canonical wire, C + Python | Search fixed-weight module-LWE + ROM + collision resistance | On `main`; KATs and proof-sketch gap table |
+| **HYB1** | `v5 || MAYO` composite envelope, both-leg verification, domain labels | EUF-CMA if either leg stands | Product path for v0.5.0; KATs + timings |
+| **v3 / v4 records** | Broken/voided signature designs kept as regression corpora | — | Documented P0 / P0.2 findings |
+| **Research record** | Original lattice + quadratic-constraint idea, kill-phase, jointness accounting | — | Retracted where the evidence requires it |
 
+The repository is deliberately **evidence-first**:
+
+- every public artifact is pinned by known-answer tests;
+- the C implementation and the independent Python reference agree byte-for-byte;
+- security numbers are labelled **model estimates** or **measured**;
+- the audit report includes the project’s own breaks, not only its successes;
+- `bash run_all.sh` is the single reproduction command and ends in `ALL_OK`.
+
+---
+
+## At a glance
+
+- **KEM sizes at the standard bar.** Public keys are **800 / 1184 / 1568 B**,
+  exactly ML-KEM-512/768/1024. Ciphertexts are **768 / 1248 / 1664 B**
+  (the 512 set is an exact ML-KEM-512 tie; 768/1024 pay 160/96 B for the
+  measured failure rule). Secret keys are **1632 / 2400 / 3168 B**.
+- **Failure margins.** Exact per-KEM decrypt-failure probabilities
+  **2^-184.9 / 2^-192.7 / 2^-205.3**, computed by convolution over the
+  shipped distributions and cross-checked in C.
+- **Measured speed.** On the same pinned host, the AVX2 KEM is ahead of
+  OpenSSL 3.5.9 ML-KEM in **9 of 9** operation/size cells
+  (**0.45×–0.66×** the OpenSSL time). At 512:
+  **10.2 / 8.0 / 10.5 µs** keygen/encaps/decaps.
+- **Small signatures.** v5 signatures are **1186 / 1762 / 2338 B**
+  (`nh = 0`; +3 B at `nh = 1`) — **0.49× / 0.53× / 0.51×** ML-DSA-44/65/87.
+  Same-box AVX2 v5-512: **0.029 / 0.044 / 0.032 ms** keygen/sign/verify.
+- **Two-family hybrid.** HYB1-512 is **1653 B** signature, **3009 B** pk,
+  **4649 B** sk, with **0.062 / 0.127 / 0.064 ms** keygen/sign/verify on
+  the AVX2 MAYO build. Verification requires **both** v5 and MAYO.
+- **One compact core.** The KEM core links at **7.3 KiB** on Cortex-M4
+  (`-Os`, gc-sections), with a streaming path whose frames are ≤ 64 B.
+  The same C90/Python discipline and symmetric layer serve the KEM and
+  the v5 implementation; the two use separate NTT backends for their
+  different primes.
+- **Verification is part of the product.** CBMC all-inputs proofs,
+  Frama-C WP/EVA, GCC analyzer, clang-tidy, cppcheck, semgrep, ASan/UBSan,
+  valgrind, libFuzzer, atheris, timing gates, five CI jobs, and a
+  one-command `run_all.sh`.
+- **Honest correction.** The original “joint lattice + quadratic”
+  hardness multiplier is **not claimed** for the shipped system. The KEM
+  contains no quadratic system (`t = 0`), and v5 deletes the MQ leg after
+  the P0/P0.2 findings. HYB1 adds an **independent** MAYO leg, never a
+  fused secret. See [Scope, naming, and the honest short version](#scope-naming-and-the-honest-short-version).
+
+---
+
+## Scope, naming, and the honest short version
+
+RMD-Q began as **Restricted Module Decoding with Quadratic Constraint**:
+one sparse secret satisfying both a noisy module-lattice relation
+`b = A·s + e` and a public quadratic system `P(s) = 0`. That idea is part
+of the research record. The evidence changed the shipped system:
+
+1. **The KEM has no quadratic system.** The production KEM parameter
+   sets use no `P`; `seed_P` remains a 16-byte public domain-separation
+   slot in the wire format. The KEM is **fixed-weight-secret module-LWE**
+   with a sparse-value secret and CBD (or sparse) error. This is stated
+   in `spec/06-security.md` (N8) and quantified in
+   [`docs/15-joint-hardness.md`](docs/15-joint-hardness.md).
+2. **v3 was existentially forgeable.** Verification had no response-norm
+   bound, so public-data forgeries were accepted. The finding is recorded
+   in [`docs/audit/P0-signature-forgery.md`](docs/audit/P0-signature-forgery.md).
+3. **v4 repaired the bound but leaked the key.** Its dual opening let one
+   signature recover `s` through the shared-mask difference and the
+   linear polar opening. The working recovery script and write-up are
+   [`attack/extract_sig4.py`](attack/extract_sig4.py) and
+   [`docs/audit/P0.2-signature-key-recovery.md`](docs/audit/P0.2-signature-key-recovery.md).
+4. **v5 is the shipped signature.** It deletes the MQ leg entirely:
+   `pk = seed_A || pack23(b)`, wire `(c̃, z, hints)`, no `P`, no
+   `seed_P`, no `z_mq`, no `c_scalar`, no `h`. It is
+   ML-DSA-shaped and lattice-only.
+5. **HYB1 is the two-family option.** It composes v5 with vendored MAYO
+   round-3 using independent keys, independent randomness, and
+   domain-separated labels. It is a hybrid, not a revival of the fused
+   MQ design.
+
+The name **RMD-Q** is retained for continuity. The shipped security claim
+is the lattice claim, not a lattice×MQ multiplier. The repository states
+this plainly because the measurements and the accounting do not support
+the stronger story.
+
+> **What is claimed:** byte-exact correctness against frozen KATs;
+> measured sizes, speed, failure probabilities, and model estimates;
+> constant-time KEM internals; canonical wire encodings; the stated
+> HYB1 composition rule; reproducible tool evidence.
+>
+> **What is not claimed:** a NIST category, standardization, deployment
+> readiness, a formal IND-CCA2 or EUF-CMA proof, a joint-hardness
+> multiplier, or side-channel resistance beyond the measured software
+> gates.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Lattice["Fixed-weight-secret module-LWE over R_q = Z_q[X]/(X^256+1)"]
+        S["secret s<br/>wt ≤ w per poly, values in [-2,2]"]
+        E["error e<br/>CBD(2) or sparse"]
+        B["b = A·s + e"]
+        S --> B
+        E --> B
+    end
+
+    B --> KEM["RMD-Q-KEM<br/>FO + implicit rejection<br/>raw / compressed wire"]
+    S --> SIG["RMD-Q-SIG v5<br/>ML-DSA-shaped Fiat-Shamir<br/>q = 8380417"]
+    SIG --> HYB["HYB1 composite<br/>v5 + MAYO<br/>both must verify"]
+    MQ["MAYO round-3<br/>independent MQ key"] --> HYB
+
+    KEM --> API["C90 API + Python reference<br/>byte-exact KATs"]
+    SIG --> API
+    HYB --> API
 ```
-                    +-----------------+   +-----------------+
-                    |   b = As + e    |   |    P(s) = 0     |
-                    |   lattice leg   |   |     MQ leg      |
-                    +--------+--------+   +--------+--------+
-                             \                 /
-                              \               /
-                               v             v
-                        +-- one sparse secret s --+
-                        |                         |
-                   FO-KEM (exchange)     Fiat-Shamir (research)
-                        |                         |
-                        +-- one CT codebase -----+
-```
 
----
-
-## Signatures: v5 on main (release v0.5.0 pending)
-
-The latest tagged release is
-[v0.4.0](https://github.com/FutureProofsTech/RMD-Q/releases/tag/v0.4.0)
-(2026-10-18, the v4 redesign). **v4 was then voided by this project's own
-P0.2 finding** (one-signature key recovery from the dual opening,
-published with a working recovery script), and **v5 — the MQ leg
-deleted — is merged on `main`**, byte-exact and fully gated; the v0.5.0
-release follows after green CI. The KEM is untouched throughout — every
-v0.3.2 number on this page still stands.
-
-- **v5 signature** (lattice-only ML-DSA shape, `q = 8380417`,
-  `γ₁ = 2^17`, one mask per attempt, hints for the `HighBits` rounding):
-  verifier **range-checks `z` first** — the P0 root-cause fix — and the
-  challenge binds the recomputed high-bits commitment. Wire:
-  **1186 / 1762 / 2338 B** (nh = 0; +3 B at nh = 1) ≈ **0.49× / 0.53× /
-  0.51×** ML-DSA-44/65/87; `pk` 1552 / 2320 / 3088 B, `sk` 4624 / 6928 /
-  9232 B. No `py`, `h`, `z_mq`, `c_scalar`, `seed_P`, or `P` exists
-  anywhere in the artifacts (schema-asserted in `tests/test_sig5.py`).
-- **The forgeries are dead and gating**: the v3-shape attack retargeted
-  to v5 (`attack/forge_sig5.py`) is rejected on the response bounds, and
-  `tests/test_forge_rejected5.py` runs (and must reject) in `run_all.sh`
-  and CI; the v4 key-recovery script
-  ([`attack/extract_sig4.py`](attack/extract_sig4.py)) stays as the P0.2
-  evidence record.
-- **Machine-checked + measured**: CBMC 6.8 proofs of the v5 serializer
-  canonicality (any accepted wire reserializes byte-identically) and
-  range-check foundations (`c/cbmc_sig5.c`, 5 harnesses, 0 failed,
-  gating in CI; the added harness rejects nonzero hint padding); exact
-  rejection-sampling Rényi constants — log₂ R2 ≤
-  0.0028 / 0.0042 / 0.0056 bits, acceptance 0.739 / 0.565 / 0.393
-  (`ref/renyi_v5.py`); challenge-difference non-invertibility measured at
-  2.55–3.27e-5 ≈ 256/q, carried as an explicit additive extraction term
-  (`docs/audit/evidence/k16-gb5-invertibility.log`).
-- **Byte-exact at every set** (k=2/3/4): keygen seeds, `s`/`e`/`b`, and
-  the sign wire match the independent Python reference KATs
-  (`tests/kat_sig5_*.json`), including hint vectors and a κ>0
-  rejection-loop case; ASan/UBSan, valgrind, clang, `-m32`, and strict
-  `-Wconversion` all green.
-- **Proof status, stated plainly**: the joint signature claim is
-  retracted (K15e); in v5 the MQ leg is deleted, every signature-side
-  proof gap is closed (K16.5: G-B1′/G-B2′/G-B5,
-  [`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B), and the
-  explicit ~256/q extractability term is stated rather than hidden. No
-  category is claimed for the signature, as for the KEM.
-- **KEM unchanged**: five gating CI jobs, CT-by-default internals, AVX2
-  byte-identical backend, `run_all.sh` → `ALL_OK`. Full history in
-  [CHANGELOG.md](CHANGELOG.md).
-
----
-
-## Head-to-head vs the NIST standards
-
-RMD-Q numbers are measured in this repository; standard numbers are
-published FIPS values. Comparisons are like-for-like wherever the design
-permits it: RMD-Q deliberately reuses the ML-KEM ring, noise levels,
-challenge tiers, and wire shapes so the only novelty under test is the
-joint assumption. Model-derived numbers are labeled as such.
-
-For the wider library/project landscape — OpenSSL, BoringSSL, AWS-LC,
-wolfSSL, Botan, liboqs, PQClean, OpenSSH — including same-box OpenSSL
-3.5.9 ML-DSA measurements, see
-[`docs/20-project-comparison.md`](docs/20-project-comparison.md).
-
-### KEM vs ML-KEM (FIPS 203)
-
-| | ML-KEM-512 | RMD-Q-512 | ML-KEM-768 | RMD-Q-768 | ML-KEM-1024 | RMD-Q-1024 |
-|---|---|---|---|---|---|---|
-| Public key | 800 B | **800 B** | 1184 B | **1184 B** | 1568 B | **1568 B** |
-| Ciphertext (compressed) | 768 B | **768 B** | 1088 B | 1248 B | 1568 B | 1664 B |
-| Secret key | 1632 B | **1632 B** | 2400 B | **2400 B** | 3168 B | **3168 B** |
-| Lattice leg (classical, in-model) | 2^115 | **2^115** | 2^203 | **2^207** | 2^298 | **2^304** |
-| Failure rate (per KEM) | < 2^-138 | **2^-184.9** | < 2^-138 | **2^-192.7** | < 2^-138 | **2^-205.3** |
-
-Notes:
-
-- **Secret keys match ML-KEM at every level by the same design**: the API
-  form embeds the full public key, as ML-KEM's does
-  (`(k·N·12)/8 + 64 + |pk|`). A seed-only re-derivation variant would reach
-  ≈250/430/670 B, but is **not implemented**.
-- **The wire rule is measured, not chosen**: the smallest wires whose exact
-  per-set failure clears 2^-160 with margin (`failure_exact.py`, full
-  `(d_u,d_v)` sweep). Category I ties ML-KEM-512 exactly; III/V trail by
-  160/96 B — structural at the frozen weights and recorded openly in the
-  plan scoreboard.
-- **Lattice-leg numbers are dual-BKZ model outputs, not claims**; per-N
-  deviations against published references and corrected absolutes are in
-  [`docs/results/security-estimates.md`](docs/results/security-estimates.md).
-  The same model run on ML-KEM parameters is the row's reference; hybrid
-  guessing is optimal at `g=0`; BKW and XL are evaluated and dominated.
-- **Raw (`comp=0`) ciphertexts** are 1152/1536/1920 B (12-bit packed, kept
-  for analysis completeness); ML-KEM publishes only its compressed form.
-
-### Measured speed vs OpenSSL ML-KEM (FIPS 203, as shipped)
-
-Same box, `taskset -c 2` pinned medians, 3000 reps, pooled over five
-interleaved runs; evidence
-[`docs/audit/evidence/k15-e2e-repin.log`](docs/audit/evidence/k15-e2e-repin.log)
-(K15 re-pin; harness committed at `docs/audit/parity_repin.c`):
-
-- **Ahead in 9 of 9 operation/size cells (0.45×–0.66× of OpenSSL)** —
-  keygen, encaps, and decaps at all three sizes.
-- Precise scope: RMD-Q uses BLAKE3 + ChaCha20 while OpenSSL ML-KEM uses
-  Keccak — a cross-primitive reference; OpenSSL's ML-KEM internals were
-  not audited.
-
-### Signatures vs ML-DSA (FIPS 204), Falcon (FIPS 206), SLH-DSA (FIPS 205)
-
-| Security class | ML-DSA | RMD-Q v5 (C, KAT-pinned) | Falcon | SLH-DSA (small-sig. sets) |
-|---|---|---|---|---|
-| 128-bit class | ML-DSA-44: 2420 B | **1186 B** | Falcon-512: ≈666 B | SLH-DSA-128s: 7856 B |
-| 192-bit class | ML-DSA-65: 3309 B | **1762 B** | — (no 192-bit set) | SLH-DSA-192s: 16224 B |
-| 256-bit class | ML-DSA-87: 4627 B | **2338 B** | Falcon-1024: ≈1280 B | SLH-DSA-256s: 29792 B |
-
-NIST category numbers differ by scheme (ML-DSA-44/65/87 are 2/3/5;
-Falcon-512/1024 are 1/5; the SLH-DSA sets are 1/3/5). RMD-Q v5 claims no
-category; the rows group by classical security class.
-
-- RMD-Q v5 signatures are **≈half ML-DSA** — **0.49× / 0.53× / 0.51×**
-  (nh = 0; +3 B at nh = 1, ≈0.1 hints per signature expected) — and
-  **6.6× / 9.2× / 12.7× smaller than SLH-DSA-128s / 192s / 256s**.
-  Falcon remains structurally out of reach (recorded as final, with the
-  analysis).
-- **Redesigned twice after our own findings.** v3 was existentially
-  forgeable from public data (no response bounds; only one `py` byte
-  bound into the challenge). The v4 repair bounded and re-checked
-  everything — then P0.2 showed its dual opening leaked the key from one
-  signature, so v5 removes the second leg entirely (no MQ machinery in
-  any artifact). The retargeted forgery is **rejected and gating**:
-  [`tests/test_forge_rejected5.py`](tests/test_forge_rejected5.py) +
-  [`attack/forge_sig5.py`](attack/forge_sig5.py) run in `run_all.sh`.
-- **Honest caveat.** The joint signature claim is retracted (K15e):
-  v5 deletes the MQ leg (P0.2 showed v4's version leaked the key), so
-  security reduces to fixed-weight-secret module-LWE (search) in the ROM
-  plus collision resistance of the challenge hash, with the ~256/q
-  extractability term stated explicitly
-  ([`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B); no
-  category is claimed.
-- Key formats: `pk = seed_A ‖ pack23(b)` (1552 / 2320 / 3088 B);
-  `sk = pack23(s) ‖ pack23(e) ‖ pk` (4624 / 6928 / 9232 B). No planted
-  system, no `seed_P`.
-- In the standards, signatures and KEMs are separate stacks (ML-KEM vs
-  ML-DSA / Falcon / SLH-DSA). RMD-Q derives **both primitives from one
-  assumption and one codebase** — the architectural claim the signature
-  track exists to demonstrate.
-
-### Assurance and standards status
-
-| Dimension | RMD-Q (v5 on main) | The NIST standards |
-|---|---|---|
-| Specification | repo spec + paper / whitepaper / yellowpaper | FIPS 203 / 204 / 205 / 206 |
-| Formal assurance | proof sketches with explicit gap tables (signature-side gaps closed in K16.5; G-A1 open KEM-side); CBMC on the KEM core + the v5 serializer canonicality/bounds foundations | formal analyses + long study (varies by standard) |
-| Implementations | one codebase (C + independent Python), CT by default; v5 signatures KAT-pinned at k=2/3/4; M4 footprint + AVX2 + 32-bit portable CI | large certified-implementation ecosystem (ACVP/CMVP) |
-| Stage | new proposal; no category claimed | standardized; deployable |
-
-Stage is not a quality score: the standards are ahead because they are
-standardized and deployed, not because being new is a defect. The
-assurance rows are the confidence signal.
-
-A five-bit in-model lead is not a security proof by itself. The claim
-rests on the published assumption, the KATs, the CBMC/fuzzing/CT gates,
-and the explicit gap tables — all in this repository.
-
----
-
-## Performance
-
-Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
-`./c/bench` (2026-10-18 run), AVX2 end-to-end from the KEM API pinned
-(`taskset -c 2`) via [`docs/audit/bench_parity.c`](docs/audit/bench_parity.c).
-
-| Operation | Measurement |
-|---|---|
-| NTT multiply (n=256, portable C90) | 4.2 µs (~12× over 49.6–50.0 µs schoolbook) |
-| Matrix-vector (k=2, n=256, portable C90) | 15.1 µs cold / 9.4 µs Ahat-hot; 13.2–13.8 µs NTT |
-| KEM keygen/encap/decap (AVX2 API, pinned) | k=2 10.2/8.0/10.5 µs, k=3 17.1/13.1/16.4 µs, k=4 25.0/18.9/22.8 µs (K15c re-pin) |
-| AVX2 NTT forward / inverse (n=256) | 0.13 µs / 0.12 µs (16-bit Montgomery throughout) |
-| CT twins (portable) | n=256: 1.12× (NTT), ≤1.16× (poly-mul); sign-jump-free |
-| SIG4-record verify / sign (k=2, host, pinned) | verify 37.3 µs content-flat (honest vs late-fail ≤0.09%); sign 45–103 µs, variable-time by design (rejection loop) — v4 record; v5 timing/footprint re-measurement pending |
-| Cortex-M4 (`arm-none-eabi -Os`) | 7.3 KiB linked core text / 24.1 KiB workspace; streaming path ≤ 64 B frames; SIG4-record module: 7.1 KiB text + ~196 KB static scratch, verifier stack 1.3 KiB (v5 re-measurement pending) |
-| AVX2 backend | byte-identical to the portable path (KATs + 64-round NTT dump); `timing-smoke` 0 sign-jumps |
-
----
-
-## Verification: every tool, every verdict
-
-| Tool | Verdict |
-|------|---------|
-| `run_all.sh` (KAT regen + all builds + all suites) | `ALL_OK`, fresh-clone green, CI-green |
-| CBMC | 3,626 all-inputs core checks + 3,531 challenge-sampler checks + 4×1,740 v4-record serializer/bounds checks + v5 serializer canonicality/bounds (5 harnesses, 5,362 checks), 0 failed |
-| GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
-| `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
-| ASan + UBSan / valgrind | clean, exit-code checked |
-| libFuzzer 262k + atheris 177M / hypothesis | zero crashes / green |
-| Timing smoke (0 sign-jumps) + Welch t=−1.65 | no leakage signal |
-| API CT probe (keygen/encaps/decaps, paired) | \|t\| ≤ 7.2 at N=20,000/class post-fix; CI runs N=100,000; gate trips at \|t\| > 50; caught a real decaps validity-timing leak (K12.1, fixed) |
-| flawfinder / bandit / pip-audit / trufflehog | 0 high; test-only remainder accepted in record |
-| Kill-phase attacks | toys fall (172-try brute force → 114 GB OOM wall); prod unbroken |
-| Unavailable (recorded, not hidden) | AFL++, Sage, Magma, qemu M-profile, power/EM/fault HW, network baselines |
-
-Full record with severities and evidence: [`docs/audit/REPORT.md`](docs/audit/REPORT.md).
+The KEM and v5 signature **share the lattice family and implementation
+discipline**, not a secret key. HYB1 uses a v5 key and a MAYO key; the two
+legs sign different labels and are never fused.
 
 ---
 
 ## Quick start
 
-Requirements: `gcc`, `python3` (3.12+), `make`.
-Optional: `arm-none-eabi-gcc` (M4 check), `valgrind`, `clang`
-(tidy/sanitizers), `msolve`/`fpylll`/`SINGULAR` (attack calibration),
-`pdflatex` (papers).
+Requirements: `gcc` or `clang`, `make`, `python3` (3.12+). Optional:
+`arm-none-eabi-gcc` (Cortex-M4 check), `valgrind`, `cbmc`, `frama-c`,
+`pdflatex` (papers), `cmake` (vendored MAYO build).
 
 ```bash
-# Full verification: regen all KATs + every C build/test + all Python suites
-bash run_all.sh            # ends ALL_OK or names the failure
+git clone https://github.com/FutureProofsTech/RMD-Q.git
+cd RMD-Q
 
-# Container alternative (pinned base image; same command inside)
+# Full verification: regenerate KATs, build every target, run every suite.
+bash run_all.sh                 # ends in ALL_OK or names the failure
+
+# Containerized verification (pinned base image):
 docker build -t rmdq-verify . && docker run --rm rmdq-verify
 
-# Just the C test matrix
-make -C c test test768 test1024 test-api
+# Core C test matrix:
+make -C c test test768 test1024 test-api test-sig5 test-hyb1
 
-# Constant-time, hardened, strict, analyzer, timing, M4, sanitizers
-make -C c ct-test hardened strict analyze timing-smoke api-ct-smoke m4-check sanitize
+# Assurance gates:
+make -C c strict analyze sanitize ct-test timing-smoke api-ct-smoke m4-check
+make -C c cbmc-sig5 formal-core        # formal targets (where installed)
 
-# Benchmarks
-./c/bench                  # NTT speedups, mat-vec timings
-./c/trial_kem 20000 cbd    # full-trial failure batch (~0.10 ms/trial)
+# Benchmarks:
+./c/bench
+./c/trial_kem 20000 cbd
+
+# Papers (LaTeX):
+cd paper && pdflatex whitepaper && pdflatex whitepaper
+cd paper && pdflatex yellowpaper && pdflatex yellowpaper
 ```
+
+`run_all.sh` regenerates all KATs deterministically; stale vectors fail
+loudly. The same command runs in CI on GCC, clang, ASan/UBSan, 32-bit
+portable mode, and the paper build.
+
+---
+
+## The KEM
+
+### Assumption and construction
+
+Parameters: `R_q = Z_q[X]/(X^256+1)`, `q = 3329`, module rank
+`k ∈ {2,3,4}`. The secret is sampled from `S(η, w)^k`: at most `w`
+nonzero coefficients per polynomial, values from the exact modulo law
+over `[-η, η]` (`η = 2`). The error is `CBD(η_e)` (`η_e = 2`) or the
+sparse-error flavor. The public relation is
+
+```
+b = A·s + e  (mod q).
+```
+
+The KEM is a Fujisaki–Okamoto transform with implicit rejection, shaped
+like ML-KEM:
+
+- **KeyGen:** expand `A` from `seed_A`; sample `s` from `seed_S`; sample
+  `e`; compute `b`; output `pk = seed_A || seed_P || pack12(b)` and a
+  secret key embedding `s`, `pk_hash`, the rejection seed `σ`, and the
+  full `pk`.
+- **Encaps:** derive coins from `m || pk_hash`; sample `r, e1, e2`;
+  compute `u = Aᵀr + e1`, `v = bᵀr + e2 + encode(m)`; compress to the
+  frozen wire; derive `K` from `m` and the wire bytes.
+- **Decaps:** recover `m' = decode(v − sᵀu)`; re-encrypt with the derived
+  coins; compare the full wire in constant time; on mismatch derive the
+  implicit-reject key from `σ` and the wire.
+
+The KDF binds the **transmitted wire**, so raw (`comp=0`) and compressed
+(`comp=1`) modes have distinct domains. `seed_P` is a public
+domain-separation slot; no quadratic system is generated in the KEM.
+
+### Parameters
+
+| Set | `k` | `w`/poly | `W` | wire `(d_u,d_v)` | pk | ct | sk | failure |
+|---|---:|---:|---:|---|---:|---:|---:|---:|
+| **RMD-Q-512** | 2 | 128 | 256 | (10,4) | 800 B | **768 B** | 1632 B | **2^-184.9** |
+| **RMD-Q-768** | 3 | 160 | 480 | (12,3) | 1184 B | 1248 B | 2400 B | **2^-192.7** |
+| **RMD-Q-1024** | 4 | 160 | 640 | (12,4) | 1568 B | 1664 B | 3168 B | **2^-205.3** |
+
+Raw (`comp=0`) ciphertexts are 1152/1536/1920 B (12-bit packed, kept for
+analysis). The wire rule is measured: the smallest wire whose exact
+per-set failure clears `2^-160` with margin. The full `(d_u,d_v)` sweep
+is in [`docs/audit/evidence/k4-failure-sweep.log`](docs/audit/evidence/k4-failure-sweep.log).
+
+### Security status
+
+The KEM is **fixed-weight-secret MLWE**; no NIST category is claimed.
+The dual-BKZ model gives **2^115 / 2^207 / 2^304** classical at the frozen
+weights. The model is validated on ML-KEM-512 within 3 bits; at 768/1024
+the same model is optimistic against published Core-SVP, and corrected
+absolutes are reported in
+[`docs/results/security-estimates.md`](docs/results/security-estimates.md).
+Hybrid guessing is optimal at `g = 0`; BKW and XL are evaluated and
+dominated. These are **model estimates**, not a security reduction.
+
+The FO proof sketch, with explicit gaps (G-A1 ciphertext spreadness;
+G-A2 sparse-secret decisional MLWE; FO/QROM instantiation), is in
+[`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §A. No
+IND-CCA2 proof is claimed.
+
+---
+
+## The v5 signature
+
+### Design
+
+v5 is lattice-only and ML-DSA-shaped, with `n = 256`, `q = 8380417`,
+`η = 2`, and `k ∈ {2,3,4}`:
+
+```
+pk = seed_A(16) || pack23(b)
+sk = pack23(s) || pack23(e) || pk
+wire = c̃(32) || z(18 bits/coeff) || u16le(nh) || nh·u16le(pos) || ceil(nh/8)
+```
+
+- `s` is sparse-short (`w = 128/160/160` per polynomial, values in
+  `[-2,2]`); `e` is sparse with the same value law; `b = A·s + e`.
+- Signing samples one mask `y ← U([-γ₁+1, γ₁])^{kn}` per attempt
+  (`γ₁ = 2^17`), computes `w = A·y`, `w1 = HighBits(w)`
+  (`γ₂ = 95232`, values `{0..44}`), challenges
+  `c̃ = H(dom_c || μ || pack_w1(w1))`, and `z = y + c·s`.
+- The response is accepted iff `||z||∞ ≤ γ₁ − β` with `β = τ·η`
+  (`78/98/120` for `τ = 39/49/60`). Hints encode the `HighBits` rounding
+  between `w` and `w − c·e`.
+- Verification **range-checks `z` first**, recomputes `c` from `c̃`,
+  recovers `w1′` from `A·z − c·b` via the hints, and compares
+  `H(dom_c || μ || pack_w1(w1′))` to `c̃`.
+- The wire is canonical: hint positions strictly increase, sign bits are
+  packed LSB-first, and the unused high bits of the final sign byte
+  **must be zero**. K20 added that check; a padding-bit flip previously
+  produced a second accepted encoding (sUF/uniqueness issue, not an
+  existential forgery).
+
+### Parameters
+
+| Set | `k` | `τ` | `β` | sig (`nh=0`) | pk | sk | Rényi `log₂ R2` | acceptance |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **SIG5-512** | 2 | 39 | 78 | **1186 B** | 1552 B | 4624 B | ≤ 0.0028 bits | 0.739 |
+| **SIG5-768** | 3 | 49 | 98 | **1762 B** | 2320 B | 6928 B | ≤ 0.0042 bits | 0.565 |
+| **SIG5-1024** | 4 | 60 | 120 | **2338 B** | 3088 B | 9232 B | ≤ 0.0056 bits | 0.393 |
+
+Expected attempts: 1.35 / 1.77 / 2.54. Signature sizes grow by 3 B at
+`nh = 1`; the expected hint rate is about 0.1 entries per signature.
+
+### Security status and history
+
+v5 is **not** claimed to have a NIST category or a complete formal
+EUF-CMA proof. The proof sketch in
+[`docs/14-proof-sketches.md`](docs/14-proof-sketches.md) §B closes the
+signature-side gaps that can be closed by this project:
+
+- **G-B1′** hint-assisted commitment determinism — CBMC serializer
+  canonicality and bounds (5 harnesses, 5,362 checks; K20 padding
+  harness);
+- **G-B2′** exact rejection-sampling Rényi constants;
+- **G-B5** invertibility of `c − c′` — measured `2.55–3.27e-5 ≈ 256/q`,
+  carried as an explicit additive extraction term;
+- **G-B3′** vacuous (no planted `P` exists);
+- **G-B4** QROM tightness explicitly out of scope.
+
+The remaining ingredients are the standard reduction inputs (search
+fixed-weight module-LWE, ROM forking, collision resistance of the
+challenge hash) plus the stated `256/q` term. The earlier joint claim is
+retracted; v5’s security is the lattice claim.
+
+The history is part of the evidence:
+
+- **v3 (P0):** no response-norm bound; public-data forgeries accepted.
+- **v4 (P0.2):** bounded responses, but one signature leaked `s` through
+  the shared-mask difference and the linear polar opening.
+- **v5:** deletes the MQ leg; one bounded response; range-check-first
+  verification; canonical wire.
+
+The retargeted v3-shape forgery (`attack/forge_sig5.py`) is rejected by
+the response bound and is gated by
+[`tests/test_forge_rejected5.py`](tests/test_forge_rejected5.py).
+
+---
+
+## The HYB1 hybrid
+
+HYB1 composes the v5 lattice signature with the vendored **MAYO round-3**
+multivariate signature. The two legs use independent keys and independent
+randomness; verification requires **both** to accept. The envelope is:
+
+```
+sig = 0x01 || u16le(len5) || v5_wire || mayo_sig
+pk  = 0x01 || v5_pk || mayo_cpk
+sk  = 0x01 || v5_sk || mayo_csk
+```
+
+The v5 leg signs `"RMDQ-HYB1-LAT-v1" || msg`; the MAYO leg signs
+`"RMDQ-HYB1-MQ-v1" || msg`. The exact-length law, version bytes, and
+label separation are normative in [`spec/08-hybrid-signature.md`](spec/08-hybrid-signature.md).
+`MAXMSG = 4080` bytes. The verification order includes `pk[0] == 0x01`
+and `sk[0] == 0x01`; K20 added those checks, and the tamper battery now
+covers 14 verification rejects plus the sk-version signing case.
+
+| Level | v5 `k` | MAYO set | pk | sk | sig (`nh=0`) | sig max | AVX2 keygen/sign/verify |
+|---:|---:|---|---:|---:|---:|---:|---:|
+| 0 / 512 | 2 | MAYO_1 | 3009 B | 4649 B | **1653 B** | 2741 B | **0.062 / 0.127 / 0.064 ms** |
+| 1 / 768 | 3 | MAYO_3 | 5307 B | 6961 B | **2446 B** | 4078 B | 0.146 / 0.341 / 0.132 ms |
+| 2 / 1024 | 4 | MAYO_5 | 8643 B | 9273 B | **3305 B** | 5481 B | compatibility/experimental |
+
+Product guidance: **HYB1-512 is the default** when two-family
+diversification is worth the larger key and the second signature; v5-only
+remains the compact fast path; HYB1-1024 is compatibility/experimental.
+The composite has the standard “EUF-CMA if either leg is EUF-CMA”
+argument; MAYO is a round-3 candidate, and the project does not claim a
+formal composite proof.
+
+---
+
+## Performance
+
+Development host: x86-64, AVX2, `gcc -O3`; pinned medians, 3,000 reps,
+interleaved runs unless stated. Portable numbers are without AVX2.
+
+### KEM vs OpenSSL 3.5.9 ML-KEM
+
+| Set | Operation | RMD-Q (AVX2) | OpenSSL ML-KEM | Ratio |
+|---|---|---:|---:|---:|
+| 512 | keygen / encaps / decaps | **10.20 / 7.95 / 10.50 µs** | 21.86 / 14.99 / 23.15 µs | 0.47 / 0.53 / 0.45 |
+| 768 | keygen / encaps / decaps | **17.11 / 13.14 / 16.40 µs** | 33.66 / 20.94 / 32.84 µs | 0.51 / 0.63 / 0.50 |
+| 1024 | keygen / encaps / decaps | **25.00 / 18.89 / 22.75 µs** | 51.76 / 28.54 / 43.75 µs | 0.48 / 0.66 / 0.52 |
+
+All nine cells are ahead of OpenSSL on this host. **Scope:** RMD-Q uses
+BLAKE3 + ChaCha20; OpenSSL ML-KEM uses Keccak. This is an as-shipped,
+cross-primitive comparison, not a like-for-like implementation contest.
+
+### Signatures and HYB1
+
+| Scheme | pk | sk | sig | keygen | sign | verify |
+|---|---:|---:|---:|---:|---:|---:|
+| **RMD-Q v5-512** | 1552 | 4624 | **1186** | 0.029 ms | 0.044 ms | 0.032 ms |
+| **RMD-Q v5-768** | 2320 | 6928 | **1762** | 0.059 ms | 0.162 ms | 0.062 ms |
+| **RMD-Q v5-1024** | 3088 | 9232 | **2338** | 0.104 ms | 0.280 ms | 0.114 ms |
+| **HYB1-512** | 3009 | 4649 | **1653** | 0.062 ms | 0.127 ms | 0.064 ms |
+| **HYB1-768** | 5307 | 6961 | **2446** | 0.146 ms | 0.341 ms | 0.132 ms |
+| ML-DSA-44 | 1312 | 2560 | 2420 | 0.065 ms | 0.350 ms | 0.069 ms |
+| ML-DSA-65 | 1952 | 4032 | 3309 | 0.118 ms | 0.559 ms | 0.107 ms |
+| ML-DSA-87 | 2592 | 4896 | 4627 | 0.162 ms | 0.662 ms | 0.169 ms |
+| SLH-DSA-SHA2-128s | 32 | 64 | 7856 | 26.3 ms | 202 ms | 0.194 ms |
+| MAYO-1 | 1456 | 24 | **464** | 0.034 ms | 0.082 ms | 0.037 ms |
+
+ML-DSA/SLH-DSA numbers are OpenSSL 3.5.9 as shipped (`-O2`, generic
+x86-64); RMD-Q and MAYO use the project’s AVX2 builds. Optimized
+`mldsa-native` implementations will narrow the ML-DSA comparison. The
+portable v5-512 build is **0.049 / 0.063 / 0.037 ms**; portable HYB1-512
+is **1.08 / 1.77 / 0.93 ms**.
+
+### Arithmetic and embedded
+
+| Item | Measurement |
+|---|---|
+| NTT polynomial multiply, portable C90, n=256 | 4.2 µs (~12× schoolbook) |
+| AVX2 forward / inverse NTT | 0.13 / 0.12 µs |
+| Matrix-vector, k=2, portable | 15.1 µs cold / 9.4 µs Ahat-hot |
+| Cortex-M4 linked core (`-Os`, gc-sections) | **7.3 KiB** text; 24.1 KiB shared NTT workspace |
+| Cortex-M4 streaming frames | ≤ 64 B (`poly_mul_stream` 28 B, `mat_vec_stream` 56 B) |
+| Cortex-M4 cycle projection | ~1.36M cycles KEM k=2 (static model, not hardware) |
+
+The 24 KB NTT workspace is an honest embedded limitation; the streaming
+path is the small-memory story. M4 evidence is static (size, stack,
+Thumb-2 disassembly), not bare-metal execution.
+
+---
+
+## Security posture and assurance
+
+### Claims and non-claims
+
+| Question | Answer |
+|---|---|
+| Is there a NIST category claim? | **No.** Parameter sets target 128/192/256-bit classical classes; no category is asserted. |
+| Is the KEM IND-CCA2 proven? | **No.** FO construction with implicit rejection; proof sketch with G-A1/G-A2 gaps. |
+| Is v5 EUF-CMA proven? | **No.** ML-DSA-shaped proof sketch; signature-side gaps closed where possible, explicit `256/q` extraction term. |
+| Is HYB1 proven? | **No formal composite proof.** Standard “EUF-CMA if either leg” composition; MAYO is round-3. |
+| Is the original joint hardness claimed? | **No.** The KEM has no MQ system; v5 deletes the MQ leg; HYB1 adds an independent MAYO leg. |
+| Is the implementation constant-time? | **KEM: by construction and audited.** Signature signing is variable-time by design; verification is shaped constant-time. |
+| Is it deployment-ready? | **No.** Research artifact; API, integration, certification, and hardware side-channel work are outside scope. |
+
+### Verification matrix
+
+| Gate | Result |
+|---|---|
+| `bash run_all.sh` | **`ALL_OK`** (KAT regen, C builds, CT, no-legacy, strict, analyzer, Python fast/slow suites) |
+| KATs | KEM raw + compressed + sparse + CBD at k=2/3/4; v5 at k=2/3/4 including hint and κ>0 vectors; HYB1 at levels 0/1/2 |
+| C/Python equivalence | Byte-exact matrix expansion, sampling, ciphertexts, shared secrets, reject keys, signature wires |
+| CBMC | **3,626** all-inputs core + **3,531** challenge-sampler + **4×1,740** v4 record + **5,362** v5 serializer/canonicality checks, 0 failed |
+| Frama-C WP | **2,459** goals across core, codecs, butterfly, NTT, basemul, chain; 0 failed |
+| Frama-C EVA | 90% statement coverage; 48 alarm instances triaged; zero alarms from BLAKE3/ChaCha20 |
+| GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
+| `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
+| ASan + UBSan / valgrind | clean, exit-code checked |
+| libFuzzer / atheris / hypothesis | 262k libFuzzer runs, 177M atheris executions, zero crashes |
+| Timing smoke + Welch | 0 sign-jumps; API CT probe `|t| ≤ 7.2` at N=20,000/class; CI N=100,000, gate `|t| > 50` |
+| CI | five gating jobs: full gate, clang, sanitize+valgrind, papers, portable 32-bit |
+
+### Red-team record
+
+The project publishes its own breaks. The K20 pass (2026-12-07) found and
+fixed four issues:
+
+| Finding | Impact | Fix |
+|---|---|---|
+| v5 hint-padding malleability | Alternate accepted wire encodings; breaks sUF/uniqueness, not EUF-CMA | Reject nonzero unused sign-byte bits; C/Python/CBMC regressions |
+| HYB1 version bytes ignored | `pk[0]`/`sk[0]` were not enforced | Explicit version checks; 14-case tamper battery + signing check |
+| KEM API stack overflow | `cbd=1, eta_e=13` (or negative) overflowed `rb[3N]`; `w=0` made a zero secret | Parameter guard in keygen/encaps/decaps |
+| v3 truncated-signature over-read | Two-byte `nc` read past `siglen` | Bounds check |
+
+Full write-up and reproducer transcripts:
+[`docs/audit/K20-red-team.md`](docs/audit/K20-red-team.md). The older
+P0/P0.2 findings are in
+[`docs/audit/REPORT.md`](docs/audit/REPORT.md).
+
+---
+
+## Comparison with the standards
+
+RMD-Q is a new design; the NIST standards are standardized and deployed.
+Those are different axes. The scheme metrics below are measured or
+published; the adoption stage is recorded separately, not used as a
+quality score.
+
+### KEM
+
+| | ML-KEM-512 | RMD-Q-512 | ML-KEM-768 | RMD-Q-768 | ML-KEM-1024 | RMD-Q-1024 |
+|---|---:|---:|---:|---:|---:|---:|
+| pk | 800 | **800** | 1184 | **1184** | 1568 | **1568** |
+| ct | 768 | **768** | 1088 | 1248 | 1568 | 1664 |
+| sk | 1632 | **1632** | 2400 | **2400** | 3168 | **3168** |
+| failure | < 2^-138 | **2^-184.9** | < 2^-138 | **2^-192.7** | < 2^-138 | **2^-205.3** |
+
+### Signatures
+
+| Class | ML-DSA | RMD-Q v5 | Falcon | SLH-DSA |
+|---|---:|---:|---:|---:|
+| 128-bit | ML-DSA-44: 2420 B | **1186 B** (0.49×) | Falcon-512: ≈666 B | SLH-DSA-128s: 7856 B |
+| 192-bit | ML-DSA-65: 3309 B | **1762 B** (0.53×) | — | SLH-DSA-192s: 16224 B |
+| 256-bit | ML-DSA-87: 4627 B | **2338 B** (0.51×) | Falcon-1024: ≈1280 B | SLH-DSA-256s: 29792 B |
+
+v5 is ≈half ML-DSA and 6.6×/9.2×/12.7× smaller than the SLH-DSA sets.
+Falcon remains smaller; v5 does not claim to beat it. The full landscape
+(OpenSSL, BoringSSL, AWS-LC, wolfSSL, Botan, liboqs, PQClean, OpenSSH;
+adoption stage, licenses, integration) is in
+[`docs/20-project-comparison.md`](docs/20-project-comparison.md).
+
+**Adoption stage:** new design, one C + one Python implementation, no
+TLS/SSH/PKI integration, no FIPS/CAVP validation, GPLv3. Those are
+integration/standardization work items, not measurements of the
+construction.
 
 ---
 
 ## Public API
 
-The submission interface (`c/rmdq_api.h`, strict C90, coins-explicit
-randomness — deterministic, therefore testable). Proven blind against
-every KEM vector by `c/kat_verify.c` (12/12 across the three sets). The
-standalone large-q signature track ships `c/sig5.h`/`c/sig5.c`; its
-harness (`c/sig5_kat.c`) reproduces the Python KATs byte-for-byte at
-k=2/3/4, including hint vectors and a κ>0 rejection-loop case (v4
-records: `c/sig4.h`, `c/rmdq_api.h` sig section is the legacy toy-q
-API track — switch decision open).
+The KEM API is strict C90 and coins-explicit: the caller supplies seeds
+and (for encapsulation) a fresh 32-byte message. Deterministic inputs
+make the KATs meaningful; production deployments must use fresh
+randomness.
 
 ```c
 #include "rmdq_api.h"
 
-/* --- KEM: k = 2/3/4, cbd = 0/1, comp = 0 raw / 1 frozen (10,4) at k=2 --- */
+/* KEM: k = 2/3/4, cbd = 0/1, comp = 0 raw / 1 frozen compressed wire.
+ * Guard: cbd in {0,1}, 1 <= w <= 256, 1 <= eta_e <= 12. */
 int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
                     const unsigned char seedA[16],
                     const unsigned char seedP[16],
                     const unsigned char seedS[16],
                     unsigned char *pk, unsigned char *sk);
+
 int rmdq_kem_encaps(int k, int cbd, int w, int eta_e, int comp,
                     const unsigned char *pk,
                     const unsigned char m[32],
                     unsigned char *ct, unsigned char K[32]);
+
 int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
                     const unsigned char *sk,
                     const unsigned char *ct,
                     unsigned char K[32]);   /* 1 valid / 0 implicit-reject */
+```
 
-/* --- SIG v5 (lattice-only): k = 2/3/4, hint-tier params per set --- */
+```c
+#include "sig5.h"
+
+/* v5 signature: k = 2/3/4. rnd_or_null = NULL -> deterministic from mu;
+ * a 32-byte rnd gives the hedged variant. */
 int rmdq_sig5_keygen(int k, int w, int eta_e,
                      const unsigned char *seedA,
                      const unsigned char *seedS,
                      unsigned char *pk, unsigned char *sk);
+
 int rmdq_sig5_sign(int k, const unsigned char *sk,
                    const unsigned char *msg, int msglen,
-                   const unsigned char *rnd_or_null,   /* NULL = hedged */
+                   const unsigned char *rnd_or_null,
                    unsigned char *sig, int *siglen_out);
+
 int rmdq_sig5_verify(int k, const unsigned char *pk,
                      const unsigned char *msg, int msglen,
                      const unsigned char *sig, int siglen);
 ```
 
-Key formats: `pk = seeds || pack12(b)`; `sk` embeds secrets, hashes, and
-the full `pk` (kept verbatim, so decaps re-expands nothing). Feed fresh
-random `m` per encapsulation in production. Full layouts:
-[yellowpaper](paper/yellowpaper.pdf) §API.
+Key formats:
 
----
+- KEM `pk = seed_A(16) || seed_P(16) || pack12(b)`;
+  `sk = pack12(s) || pk_hash(32) || sigma(32) || pk`.
+- v5 `pk = seed_A(16) || pack23(b)`;
+  `sk = pack23(s) || pack23(e) || pk`.
+- HYB1 envelope and lengths: [`spec/08-hybrid-signature.md`](spec/08-hybrid-signature.md);
+  C API: `c/rmdq_api.h`, `c/sig5.h`, `c/hybrid.h`.
 
-## Parameter sets
-
-| Set | NIST target | k | W (total weight) | t/m | Wire | Failure |
-|-----|-------------|---|------------------|-----|------|---------|
-| RMD-Q-512 | Category I | 2 | 256 | 8/12 | (10,4) | 2^-184.9 |
-| RMD-Q-768 | Category III | 3 | 480 | 10/12 | (12,3) | 2^-192.7 |
-| RMD-Q-1024 | Category V | 4 | 640 | 12/16 | (12,4) | 2^-205.3 |
-| TOY-16 / TOY-32 | — (attack calibration, kept permanently) | 1 | 4/6 | 2/4, 3/6 | raw | — |
-
-All share `(n,q) = (256,3329)`, `η = η_e = 2`. The K4 full-grid sweep
-(`docs/audit/evidence/k4-failure-sweep.log`) tightened III/V to
-`(12,3)`/`(12,4)` (lossless `u`, compressed `v` — no weight change needed),
-so the ML-KEM ciphertext gap is 160 B at III and 96 B at V, recorded
-openly.
+The legacy v3 signature entry points remain in `rmdq_api.h` as a
+documented-broken regression track; the shipped signature path is v5 and
+HYB1. Full layouts and byte-level algorithms:
+[yellow paper](paper/yellowpaper.pdf) and [`spec/`](spec/).
 
 ---
 
 ## Repository layout
 
 | Path | Contents |
-|------|----------|
-| `c/` | C implementation: core (`rmdq.c`), BLAKE3 + ChaCha20, NTT scalar (`ntt.c`) + AVX2 (`ntt_avx2.c`), public API, KAT harnesses, attack/measurement tools, Makefile-as-verification |
-| `ref/` | Independent Python reference, deterministic KAT generators, attack + analysis scripts |
-| `tests/` | Known-answer vectors (`kat_*.json`) + test suites |
-| `spec/` | v0.1 spec + v0.2 NIST-target sets (frozen, K4.1) |
-| `docs/` | Design notes `00`–`17` (17: signature design — v4 record + v5 §13; 16: roadmap — Tracks 1/2/4 done, K16 v5 shipped), per-topic [`results/`](docs/results/), full [`audit/REPORT.md`](docs/audit/REPORT.md) |
-| `challenges/` | Public break-me instances L1–L4 (lattice + MQ tracks) with hashes and [`verify.py`](challenges/verify.py) |
-| `paper/` | Conference [paper](paper/paper.pdf) · [whitepaper](paper/whitepaper.pdf) · [yellowpaper](paper/yellowpaper.pdf) |
-| `.github/` | CI: five gating jobs ([full gate](run_all.sh), clang, sanitize+valgrind, papers, portable-32bit) on every push/PR; issue templates |
-| `Dockerfile` | One-command containerized verification (pinned base image) |
-| `run_all.sh` | One-command full verification (ends `ALL_OK`) |
-| `CONTRIBUTING.md` · `SECURITY.md` · `CHANGELOG.md` · `CITATION.cff` | Evidence rules · disclosure policy · release history · citation metadata |
+|---|---|
+| `c/` | C90 implementation: KEM core, NTT (scalar + AVX2), BLAKE3 + ChaCha20, signature v5, HYB1, API, KAT harnesses, measurement/attack tools, Makefile gates |
+| `ref/` | Independent Python reference, deterministic KAT generators, estimators, attack scripts |
+| `tests/` | Frozen KAT vectors (`kat_*.json`) and Python/C test suites |
+| `spec/` | Frozen specification: notation, parameters, KEM, signature, security, evidence, hybrid |
+| `docs/` | Design notes `00`–`20`, per-topic results, audit report, K20 write-up |
+| `paper/` | White paper, yellow paper, conference record; LaTeX sources + PDFs |
+| `challenges/` | Public break-me instances L1–L4 with hashes and verifier |
+| `attack/` | P0/P0.2 evidence scripts and retargeted forgery attempts |
+| `.github/` | Five gating CI jobs and issue templates |
+| `run_all.sh` | One-command full verification |
+| `Dockerfile` | Containerized verification |
+| `CONTRIBUTING.md` · `SECURITY.md` · `CHANGELOG.md` · `CITATION.cff` | Contribution rules, disclosure, release history, citation |
 
 ---
 
 ## Documentation map
 
 | Reader | Start here |
-|--------|-----------|
-| Vision + full engineering detail | [whitepaper](paper/whitepaper.pdf) |
-| Exact formats, algorithms, tables | [yellowpaper](paper/yellowpaper.pdf) |
-| Conference narrative + metrics + proofs | [paper](paper/paper.pdf) |
-| Release history | [`CHANGELOG.md`](CHANGELOG.md) |
-| Results by topic (9 files) | [`docs/results/`](docs/results/) |
-| NIST-grade plan with milestone checks | [`docs/11-nist-grade-plan.md`](docs/11-nist-grade-plan.md) |
-| Stranger's guide (build → API → bundle) | [`docs/13-submission.md`](docs/13-submission.md) |
-| Full spec (8 files, incl. frozen v0.2 sets) | [`spec/`](spec/) |
+|---|---|
+| **This README** | Project overview, quick start, API, measured summary |
+| **Academic white paper** | [paper/whitepaper.pdf](paper/whitepaper.pdf) — design, constructions, security posture, implementation, evaluation |
+| **Formal yellow paper** | [paper/yellowpaper.pdf](paper/yellowpaper.pdf) — byte-level formats, algorithms, domains, parameter tables, API |
+| **Specification** | [`spec/`](spec/) — 8 frozen documents, including `spec/08` for HYB1 |
+| **Evidence by topic** | [`docs/results/`](docs/results/) — KEM, signatures, failures, cryptanalysis, security estimates, NTT, embedded, constant-time, formal core |
+| **Audit and red-team** | [`docs/audit/REPORT.md`](docs/audit/REPORT.md) · [`docs/audit/K20-red-team.md`](docs/audit/K20-red-team.md) |
+| **Submission guide** | [`docs/13-submission.md`](docs/13-submission.md) — build → API → KAT bundle |
+| **Open problems** | [`docs/06-open-items.md`](docs/06-open-items.md) |
+| **Comparison / landscape** | [`docs/20-project-comparison.md`](docs/20-project-comparison.md) |
+| **Release history** | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ---
 
-## Research status and assurance
+## Reproducing the evidence
 
-RMD-Q is a research artifact, published in full. The assumption is
-conjectured; proof sketches carry explicit gap tables; the complete
-findings record — including every audit verdict and the current status of
-the shared-assumption signature track — lives in
-[`docs/audit/REPORT.md`](docs/audit/REPORT.md), with the per-topic results
-in [`docs/results/`](docs/results/). Nothing here is certified; the
-evidence is published for direct evaluation.
+The full gate:
 
----
-
-## Contributing
-
-[`CONTRIBUTING.md`](CONTRIBUTING.md) — build/verification recipe and
-evidence rules. [`SECURITY.md`](SECURITY.md) — private disclosure.
-[`CHANGELOG.md`](CHANGELOG.md) — release history.
-
----
-
-## Attack this project
-
-The challenge instances ([`challenges/`](challenges/), L1–L4), reference
-code, attack scripts, estimator models, KAT vectors, audit harnesses, and
-open-problem list are all in this repository. If the assumption falls, we
-want to know first — the kill-phase log records breaks as prominently as
-wins, including our own design bugs.
-
----
-
-## Citation / License
-
-```bibtex
-@misc{rmdq2026,
-  author = {nul0 (Future Proofs Tech)},
-  title  = {RMD-Q: Restricted Module Decoding with Quadratic Constraint},
-  year   = {2026},
-  note   = {v0.4.0 research report}
-}
+```bash
+bash run_all.sh
 ```
 
-Citation metadata: [`CITATION.cff`](CITATION.cff) (DOI to follow with the
-Zenodo archive).
+It performs, in order:
 
-[GPLv3](LICENSE) — © 2026 nul0 (Future Proofs Tech). Free software:
-share and modify, with source and the same freedoms passed on.
+1. deterministic KAT regeneration;
+2. C build and test matrix at k=2/3/4, signature v5, HYB1, API;
+3. constant-time, no-legacy, strict, analyzer, timing, M4, sanitizer
+   targets;
+4. CBMC signature harnesses and MAYO upstream KATs;
+5. Python fast and slow suites, estimator pins, attack calibration.
+
+Individual evidence:
+
+```bash
+make -C c test-sig5
+make -C c test-hyb1
+make -C c test-api
+make -C c cbmc-sig5
+make -C c sanitize
+make -C c strict
+make -C c ct-test
+make -C c api-ct-smoke
+make -C c m4-check
+python3 ref/estimate_security.py
+python3 ref/failure_exact.py
+python3 tests/test_forge_rejected5.py
+```
+
+Logs from the reference runs live in
+[`docs/audit/evidence/`](docs/audit/evidence/), and the measured tables are
+in [`docs/results/`](docs/results/).
+
+---
+
+## Limitations and open problems
+
+RMD-Q is a research artifact. The following are stated so the evidence is
+read with the right scope:
+
+- **No NIST category, standardization, or certification.** The sets are
+  parameterized by classical security class; no category is claimed.
+- **No formal IND-CCA2/EUF-CMA proof.** The KEM proof sketch has open
+  gaps (G-A1 spreadness, G-A2 sparse-secret decisional MLWE); the v5
+  proof sketch has the standard reduction ingredients and an explicit
+  `256/q` extraction term; QROM tightness is out of scope.
+- **Model estimates have stated tolerances.** The dual-BKZ model is
+  validated on ML-KEM-512 within 3 bits and is optimistic at 768/1024;
+  corrected absolutes are reported. A model is not a proof.
+- **MAYO is round-3.** HYB1’s second leg is a competition candidate, and
+  the composite has no formal proof.
+- **Side channels.** KEM internals are constant-time by construction and
+  audited with `ct-test`, `declass-test`, timing smoke, and API probes.
+  v5 signing is variable-time by design (rejection loop); verification is
+  shaped constant-time. Hardware power/EM/fault analysis is not measured.
+- **Embedded evidence is static.** Cortex-M4 sizes and stack frames are
+  measured with the cross-compiler; bare-metal execution and cycle counts
+  are projections, not hardware measurements.
+- **API transition.** `c/rmdq_api.h` still exposes the historical v3
+  signature entry points as a regression track; the shipped signature
+  path is v5/HYB1. The KEM `seed_P` slot is a public domain-separation
+  vestige, not a quadratic system.
+- **License.** GPLv3; commercial or permissive integration requires a
+  separate discussion.
+
+The repository publishes its own P0/P0.2/P0.2-era history and the K20
+red-team findings. Attack attempts, counterexamples, and reproduction
+reports are welcome; see [`SECURITY.md`](SECURITY.md).
+
+---
+
+## Citation, license, and disclosure
+
+Citation metadata is in [`CITATION.cff`](CITATION.cff) (the v0.4.0
+release record; v0.5.0 metadata follows the tag). The project is released
+under the GNU General Public License v3.0; see [`LICENSE`](LICENSE).
+Security reports should use GitHub Security Advisories as described in
+[`SECURITY.md`](SECURITY.md). Contributions and evidence rules are in
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+---
+
+<p align="center">
+  <strong>RMD-Q</strong> · fixed-weight module-LWE · KEM · v5 lattice signature · HYB1 (v5 + MAYO)<br/>
+  <em>Small enough to measure. Explicit enough to attack. Reproducible enough to check.</em>
+</p>

@@ -41,11 +41,12 @@
 
 ## Rules for next steps
 
-1. Do not deploy. Do not claim Cat levels; the trust gate is M6 external
-   review, not this document.
+1. Do not deploy. Do not claim category levels; this document is an
+   attack/soundness record, not a deployment recommendation.
 2. MID-64 stays a tripwire: if it falls far below the estimator's
    prediction, revise the problem before any further use.
 3. Any tweak to `q,k,eta,w,t,m` requires re-running
    `test_toy.py + break_toy.py + attack_estimate.py` and the K4 failure
    sweep (`ref/failure_exact.py`).
-4. Production claims are gated on M6, not on milestone M1–M5 completion.
+4. This record makes no production security claim; the evidence and
+   open gaps are published for independent evaluation.
