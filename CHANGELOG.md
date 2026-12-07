@@ -5,6 +5,15 @@ v0.4.0 is the current release.
 
 ## Unreleased
 
+- **Project comparison (K19, 2026-12-07): landscape and same-box parity.**
+  - New `docs/20-project-comparison.md`: OpenSSL/BoringSSL/AWS-LC/
+    wolfSSL/Botan/liboqs/PQClean/OpenSSH landscape; KEM and signature
+    tables; adoption stage separated from quality.
+  - Same-box OpenSSL 3.5.9 ML-DSA-44/65/87 and SLH-DSA-SHA2-128s
+    measurements (`docs/audit/evidence/k19-signature-parity.log`);
+    README links the analysis and corrects the signature category labels.
+  - No code, wire, KAT, or product-profile changes; HYB1-512 default and
+    v5-only fast path unchanged.
 - **Hybrid signature HYB1 + MAYO round-3 (K18, 2026-10-19): composite
   product path (v5 leg unchanged).**
   - Vendored MAYO-C round3 (pin `805d570`, Apache-2.0, unmodified

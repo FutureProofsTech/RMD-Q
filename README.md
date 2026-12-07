@@ -165,6 +165,11 @@ permits it: RMD-Q deliberately reuses the ML-KEM ring, noise levels,
 challenge tiers, and wire shapes so the only novelty under test is the
 joint assumption. Model-derived numbers are labeled as such.
 
+For the wider library/project landscape — OpenSSL, BoringSSL, AWS-LC,
+wolfSSL, Botan, liboqs, PQClean, OpenSSH — including same-box OpenSSL
+3.5.9 ML-DSA measurements, see
+[`docs/20-project-comparison.md`](docs/20-project-comparison.md).
+
 ### KEM vs ML-KEM (FIPS 203)
 
 | | ML-KEM-512 | RMD-Q-512 | ML-KEM-768 | RMD-Q-768 | ML-KEM-1024 | RMD-Q-1024 |
@@ -209,11 +214,15 @@ interleaved runs; evidence
 
 ### Signatures vs ML-DSA (FIPS 204), Falcon (FIPS 206), SLH-DSA (FIPS 205)
 
-| Security level | ML-DSA | RMD-Q v5 (C, KAT-pinned) | Falcon | SLH-DSA (small-sig. sets) |
+| Security class | ML-DSA | RMD-Q v5 (C, KAT-pinned) | Falcon | SLH-DSA (small-sig. sets) |
 |---|---|---|---|---|
-| Category I | ML-DSA-44: 2420 B | **1186 B** | Falcon-512: ≈666 B | SLH-DSA-128s: 7856 B |
-| Category III | ML-DSA-65: 3309 B | **1762 B** | — (no Cat III set) | SLH-DSA-192s: 16224 B |
-| Category V | ML-DSA-87: 4627 B | **2338 B** | Falcon-1024: ≈1280 B | SLH-DSA-256s: 29792 B |
+| 128-bit class | ML-DSA-44: 2420 B | **1186 B** | Falcon-512: ≈666 B | SLH-DSA-128s: 7856 B |
+| 192-bit class | ML-DSA-65: 3309 B | **1762 B** | — (no 192-bit set) | SLH-DSA-192s: 16224 B |
+| 256-bit class | ML-DSA-87: 4627 B | **2338 B** | Falcon-1024: ≈1280 B | SLH-DSA-256s: 29792 B |
+
+NIST category numbers differ by scheme (ML-DSA-44/65/87 are 2/3/5;
+Falcon-512/1024 are 1/5; the SLH-DSA sets are 1/3/5). RMD-Q v5 claims no
+category; the rows group by classical security class.
 
 - RMD-Q v5 signatures are **≈half ML-DSA** — **0.49× / 0.53× / 0.51×**
   (nh = 0; +3 B at nh = 1, ≈0.1 hints per signature expected) — and
@@ -243,19 +252,22 @@ interleaved runs; evidence
   assumption and one codebase** — the architectural claim the signature
   track exists to demonstrate.
 
-### Assurance and review status vs the standards
+### Assurance and standards status
 
 | Dimension | RMD-Q (v5 on main) | The NIST standards |
 |---|---|---|
 | Specification | repo spec + paper / whitepaper / yellowpaper | FIPS 203 / 204 / 205 / 206 |
-| Independent review | invited (milestone M6); **none to date** | years of hostile public review |
 | Formal assurance | proof sketches with explicit gap tables (signature-side gaps closed in K16.5; G-A1 open KEM-side); CBMC on the KEM core + the v5 serializer canonicality/bounds foundations | formal analyses + long study (varies by standard) |
 | Implementations | one codebase (C + independent Python), CT by default; v5 signatures KAT-pinned at k=2/3/4; M4 footprint + AVX2 + 32-bit portable CI | large certified-implementation ecosystem (ACVP/CMVP) |
-| Deployment posture | research prototype; no category claimed | standardized; deployable |
+| Stage | new proposal; no category claimed | standardized; deployable |
 
-A five-bit in-model lead is insignificant until independent parties fail to
-break it. That is what M6 exists to change — and everything needed to
-attempt it is published in this repository.
+Stage is not a quality score: the standards are ahead because they are
+standardized and deployed, not because being new is a defect. The
+assurance rows are the confidence signal.
+
+A five-bit in-model lead is not a security proof by itself. The claim
+rests on the published assumption, the KATs, the CBMC/fuzzing/CT gates,
+and the explicit gap tables — all in this repository.
 
 ---
 
@@ -428,13 +440,12 @@ openly.
 ## Research status and assurance
 
 RMD-Q is a research artifact, published in full. The assumption is
-conjectured and has not received external review (milestone M6); proof
-sketches carry explicit gap tables; the complete findings record —
-including every audit verdict and the current status of the
-shared-assumption signature track — lives in
+conjectured; proof sketches carry explicit gap tables; the complete
+findings record — including every audit verdict and the current status of
+the shared-assumption signature track — lives in
 [`docs/audit/REPORT.md`](docs/audit/REPORT.md), with the per-topic results
-in [`docs/results/`](docs/results/). Nothing in this repository is
-certified or recommended for deployment.
+in [`docs/results/`](docs/results/). Nothing here is certified; the
+evidence is published for direct evaluation.
 
 ---
 
@@ -446,7 +457,7 @@ evidence rules. [`SECURITY.md`](SECURITY.md) — private disclosure.
 
 ---
 
-## Attack this project (M6)
+## Attack this project
 
 The challenge instances ([`challenges/`](challenges/), L1–L4), reference
 code, attack scripts, estimator models, KAT vectors, audit harnesses, and

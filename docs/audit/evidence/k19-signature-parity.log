@@ -1,0 +1,34 @@
+# K19 same-box signature parity: OpenSSL 3.5.9 ML-DSA/SLH-DSA vs RMD-Q v5
+# date: 2026-12-07T07:23:55Z
+# host: Linux 7.2.9-200.fc44.x86_64 x86_64
+# cpu: Intel(R) Core(TM) i5-14400F
+# gcc: gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+# openssl: OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)
+# build: OpenSSL is the distro build (-O2, -march=x86-64); RMD-Q portable is -O3 without AVX2; RMD-Q AVX2 is -O3 -mavx2 (k18 log).
+# method: openssl speed uses CPU time, 2 s per op; v5 harness uses clock() CPU time, 200 sign/2000 verify reps.
+
+== ML-DSA-44 ==
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                  ML-DSA-44 0.000065s 0.000350s 0.000069s   15385.5    2856.8   14443.5
+
+== ML-DSA-65 ==
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                  ML-DSA-65 0.000118s 0.000559s 0.000107s    8505.5    1787.5    9370.4
+
+== ML-DSA-87 ==
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                  ML-DSA-87 0.000162s 0.000662s 0.000169s    6159.8    1509.5    5909.5
+
+== SLH-DSA-SHA2-128s ==
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+          SLH-DSA-SHA2-128s 0.026316s 0.202000s 0.000194s      38.0       5.0    5158.0
+
+== RMD-Q v5, portable C (AVX2=0), ref MAYO build ==
+level 512 (k=2, MAYO_1)
+  v5 only: keygen    0.049 ms  sign    0.063 ms  verify   0.0371 ms
+level 768 (k=3, MAYO_3)
+  v5 only: keygen    0.108 ms  sign    0.292 ms  verify   0.1089 ms
+level 1024 (k=4, MAYO_5)
+  v5 only: keygen    0.202 ms  sign    0.501 ms  verify   0.2046 ms
+
+# RMD-Q v5 AVX2 numbers: docs/audit/evidence/k18-hyb1-timing.log (levels 512/768/1024).
