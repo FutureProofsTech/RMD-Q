@@ -8,7 +8,8 @@
 > `make -C c mayo-kat` (official NIST KATs, all four sets),
 > `make -C c mayo-avx2-kat` + `test-hyb1-avx2` (host AVX2 build passes
 > its KATs and reproduces the frozen ref wires byte-exactly),
-> `make -C c test-hyb1` (byte-exact KATs + 13-case tamper battery),
+> `make -C c test-hyb1` (byte-exact KATs + 14-case tamper battery +
+> sk-version signing check),
 > `tests/test_hyb1.py` (independent Python re-verification of the v5 leg
 > over the frozen label), gates wired into `run_all.sh` / CI.
 > **No new hardness assumption is claimed**: this is a sequential
@@ -99,7 +100,7 @@ proof discipline for KEMs. No bespoke theory; envelope rules only.
 |------|--------|
 | `make -C c mayo-kat` | vendored tree unmodified, official KATs pass (4 sets) |
 | `make -C c mayo-avx2-kat` | host AVX2 build of MAYO passes its official KATs (MAYO-1/3/5) |
-| `make -C c test-hyb1` | keygen/sign byte-exact vs frozen `tests/kat_hyb1_*.json`; re-sign determinism; divergent-DRBG divergence (both verify); KAT-wire verify; 13-case tamper battery rejects (version, len5, v5 head/tail/middle, mq head/salt/tail, truncate/extend, wrong level, msg, pk) |
+| `make -C c test-hyb1` | keygen/sign byte-exact vs frozen `tests/kat_hyb1_*.json`; re-sign determinism; divergent-DRBG divergence (both verify); KAT-wire verify; 14-case tamper battery rejects (pk version, sig version, len5, v5 head/tail/middle, mq head/salt/tail, truncate/extend, wrong level, msg, non-version pk); sk-version signing rejected |
 | `make -C c test-hyb1-avx2` | AVX2 fixed-variant build reproduces the same frozen wires byte-exactly at all three levels (same battery) |
 | `python3 tests/test_hyb1.py` | independent ref-implementation re-verification of the v5 leg over the LAT label (and rejection under MQ label / bare msg); pk/sk/wire framing laws; size table |
 | `make -C c strict` | `hybrid.c` clean under `-Wconversion -Wpedantic` (gnu90; documented deviation for `//` in vendored headers) |

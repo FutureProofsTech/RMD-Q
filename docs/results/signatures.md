@@ -19,7 +19,7 @@
 | Wire (level 0/1/2) | **1653 / 2446 / 3305 B** (nh=0; max 2741 / 4078 / 5481 B) |
 | pk / sk | 3009 / 5307 / 8643 B · 4649 / 6961 / 9273 B |
 | Envelope | `0x01 \|\| u16le(len5) \|\| v5_wire \|\| mayo_sig`; labeled legs (`RMDQ-HYB1-LAT-v1`, `RMDQ-HYB1-MQ-v1`); both-verify fail-closed; exact-length law (`spec/08`) |
-| KATs byte-exact (ref + AVX2 builds) | Pass, 3/3 levels (`tests/kat_hyb1_*.json`, `c/hyb1_kat.c`); re-sign determinism; divergent-DRBG divergence verifies; 13/13 tamper rejects |
+| KATs byte-exact (ref + AVX2 builds) | Pass, 3/3 levels (`tests/kat_hyb1_*.json`, `c/hyb1_kat.c`); re-sign determinism; divergent-DRBG divergence verifies; 14/14 tamper rejects + sk-version signing rejection |
 | MAYO upstream conformance | 4/4 official NIST KAT sets (`mayo-kat`); AVX2 build passes MAYO-1/3/5 (`mayo-avx2-kat`) |
 | Independent cross-check | Python ref re-verifies the v5 leg over the LAT label only; rejects MQ label / bare msg / msg+1 (`tests/test_hyb1.py`) |
 | Timing, level 512 (i5-14400F) | portable ref **1.77 ms sign / 0.93 ms verify**; AVX2 MAYO **0.127 ms / 0.064 ms** (`k18-hyb1-timing.log`) |
@@ -36,7 +36,7 @@
 | Wire fields | `(c̃, z, hints)` only — no `py`, `h`, `z_mq`, `c_scalar`, `seed_P`, `P` (schema asserts in `tests/test_sig5.py`) |
 | KATs byte-exact C⟷Python (main + hint vectors) | Pass (`c/sig5_kat.c`, `tests/kat_sig5_*.json`, `make -C c test-sig5`) |
 | P0-shape forgery | Rejected (`"z range"`); `tests/test_forge_rejected5.py` gates `run_all.sh`/CI |
-| CBMC serializer canonicality + bounds | 4 harnesses, 0 failed incl. `de5` canonicality (`c/cbmc_sig5.c`, `make -C c cbmc-sig5`) |
+| CBMC serializer canonicality + bounds | 5 harnesses, 0 failed incl. `de5` canonicality + hint-padding rejection (`c/cbmc_sig5.c`, `make -C c cbmc-sig5`) |
 | Rényi ZK constants (exact) | log₂ R2 ≤ 0.0028/0.0042/0.0056 bits; acceptance 0.739/0.565/0.393 (`ref/renyi_v5.py`) |
 | Challenge-difference invertibility | 2.55–3.27e-5 ≈ 256/q ≈ 2^-15.0; explicit additive extraction term (`k16-gb5-invertibility.log`) |
 | Proof status | §B re-derived for v5; P1 vacuous (leg deleted); G-B1'/G-B2'/G-B5 closed (K16.5) |

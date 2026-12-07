@@ -356,9 +356,20 @@ static int de5(const unsigned char *sig, int siglen, int k,
         prev = pos;
         hp[i] = pos;
     }
-    for (i = 0; i < nh; i++)
-        hs[i] = ((sig[off + (i >> 3)] >> (i & 7)) & 1) ? 1 : -1;
-    off += (nh + 7) / 8;
+    {
+        int nb = (nh + 7) / 8;
+        /* Canonical hint padding: the unused high bits of the final sign
+         * byte are part of the wire and MUST be zero.  Without this check
+         * flipping a padding bit yields a second accepted encoding (sUF /
+         * signature-uniqueness break, K20 red-team). */
+        if ((nh & 7) != 0 &&
+            (sig[off + nb - 1] &
+             (unsigned char)(0xFF << (nh & 7))) != 0)
+            return -1;
+        for (i = 0; i < nh; i++)
+            hs[i] = ((sig[off + (i >> 3)] >> (i & 7)) & 1) ? 1 : -1;
+        off += nb;
+    }
     *nh_out = nh;
     return 0;
 }
@@ -386,8 +397,8 @@ int rmdq_sig5_keygen(int k, int w, int eta_e,
     static unsigned long su[KMAX * N], eu[KMAX * N];
     static int s[KMAX * N], e[KMAX * N];
     int kN, i, nonce, nnz;
-    if (k < 1 || k > KMAX) return -1;
-    if (w <= 0 || eta_e < 1 || eta_e > ETAS) return -1;
+    if (k < 2 || k > KMAX) return -1;
+    if (w <= 0 || w > N || eta_e < 1 || eta_e > ETAS) return -1;
     kN = k * N;
     expand_a5(seedA, k, A);
     for (nonce = 0; nonce < 16; nonce++) {

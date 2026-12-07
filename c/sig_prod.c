@@ -306,6 +306,18 @@ int main(int argc, char **argv) {
         } else printf("tamper rejected ok\n");
     }
 
+    /* (5) truncated wire must reject before the missing nc field is read
+     * (K20 red-team heap-buffer-overflow in the old nc parse). */
+    {
+        static unsigned char trunc[K * 256 + 2];
+        memset(trunc, 0, sizeof trunc);
+        if (rmdq_sig_verify(K, t, m, pk, msg, nmsg, trunc,
+                            (int)sizeof trunc) != -1) {
+            printf("FAIL truncated sig not rejected\n");
+            fails++;
+        } else printf("truncated sig rejected ok\n");
+    }
+
     (void)pklen;
     (void)sklen;
     if (!fails) printf("C SIG-PROD CROSS-CHECK PASSED (K=%d)\n", K);

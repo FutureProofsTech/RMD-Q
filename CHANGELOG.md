@@ -5,6 +5,24 @@ v0.4.0 is the current release.
 
 ## Unreleased
 
+- **Red-team hardening (K20, 2026-12-07): canonical encodings + API bounds.**
+  - v5 hint padding: the unused high bits of the final hint-sign byte are
+    now rejected by `c/sig5.c:de5` and `ref/rmdq_sig5.py` (previously a
+    padding-bit flip yielded a second accepted wire: sUF/signature-
+    uniqueness break, not an existential forgery). The KAT hint vectors
+    and all valid wires are unchanged; a CBMC padding harness and C/Python
+    regressions were added.
+  - HYB1 version bytes: `rmdq_hyb1_verify` now requires `pk[0] == 0x01`;
+    `rmdq_hyb1_sign` requires `sk[0] == 0x01` (`spec/08` §6/§7 updated;
+    tamper battery 14 cases + signing check).
+  - KEM API guard (`rmdq_kem_{keygen,encaps,decaps}`): `k` 2/3/4,
+    `cbd` 0/1, `1 <= w <= N`, `1 <= eta_e <= 12`. This closes a public
+    stack-buffer-overflow for `cbd=1, eta_e=13` (or negative) and rejects
+    `w=0`, which previously produced an all-zero secret key.
+  - v3 `rmdq_sig_verify`: bounds-check the `nc` field before reading it
+    (truncated signatures previously read two bytes past `siglen`).
+  - Valid KATs, wire formats, sizes, and measured timings are unchanged.
+    Evidence and reproducer transcripts: `docs/audit/K20-red-team.md`.
 - **Project comparison (K19, 2026-12-07): landscape and same-box parity.**
   - New `docs/20-project-comparison.md`: OpenSSL/BoringSSL/AWS-LC/
     wolfSSL/Botan/liboqs/PQClean/OpenSSH landscape; KEM and signature
@@ -25,8 +43,9 @@ v0.4.0 is the current release.
     verified fail-closed, exact-length law. Levels 0/1/2 = k 2/3/4 ×
     MAYO_1/3/5. Wire **1653/2446/3305 B**, pk 3009/5307/8643 B, sk
     4649/6961/9273 B.
-  - Byte-exact KATs (`tests/kat_hyb1_*.json`), 13-case tamper battery,
-    independent Python v5-leg cross-check (`tests/test_hyb1.py`);
+  - Byte-exact KATs (`tests/kat_hyb1_*.json`), 13-case tamper battery
+    at K18.2 (14 after K20), independent Python v5-leg cross-check
+    (`tests/test_hyb1.py`);
     normative `spec/08`, design `docs/19`; `mayo-kat` + `test-hyb1`
     wired into `run_all.sh`.
   - AVX2 MAYO profile (fixed-variant; byte-identical KATs): hybrid 512

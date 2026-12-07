@@ -189,8 +189,9 @@ product decision: standard composite, not a new fused leg.
   tree and reproduces all four NIST KAT sets; wired into `run_all.sh`.
 - K18.2 (commit `54dcb86`): `c/hybrid.{h,c}` envelope (labels,
   `0x01 || u16le(len5) || v5_wire || mayo_sig`, both-verify
-  fail-closed), byte-exact KATs `tests/kat_hyb1_*.json`, 13-case
-  tamper battery, independent Python cross-check, `spec/08` frozen,
+  fail-closed), byte-exact KATs `tests/kat_hyb1_*.json`, 14-case
+  tamper battery (+ sk-version signing check), independent Python
+  cross-check, `spec/08` frozen,
   `docs/19` design record. Wire 1653/2446/3305 B; pk 3009/5307/8643 B;
   sk 4649/6961/9273 B.
 - K18.3: AVX2 MAYO speed profile (fixed-variant; `test-hyb1-avx2`

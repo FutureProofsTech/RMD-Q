@@ -43,7 +43,9 @@ int rmdq_kem_ctlen_mode(int k, int comp);
 int rmdq_kem_ctlen(int k); /* frozen default: comp=1 (all sets) */
 
 /* Keygen from explicit seeds. cbd=0: sparse s+e (w for s, n for e);
- * cbd=1: sparse s (w), CBD e (eta_e). t=0 lattice path. Returns 0 ok. */
+ * cbd=1: sparse s (w), CBD e (eta_e). t=0 lattice path. Returns 0 ok.
+ * Public guard (all three KEM entry points): k in {2,3,4}, cbd in {0,1},
+ * 1 <= w <= N, 1 <= eta_e <= 12; out-of-range returns -1. */
 int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
                     const unsigned char seedA[RMDQ_SEEDLEN],
                     const unsigned char seedP[RMDQ_SEEDLEN],
@@ -73,7 +75,8 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
  *       pack12(z_lat) || pack12(z_mq) || pack12(h) || cscalar[1]
  * NOTE: c positions < 256 fit one byte; hint positions < 1024 need two.
  * Signing is deterministic (mask from mu) with hedged variant via rnd[32]
- * (pass NULL for deterministic). D=10 fixed (matches Python D_HINT). */
+ * (pass NULL for deterministic). D=10 fixed (matches Python D_HINT).
+ * Keygen bounds: k in 1..4, t/m in 1..16, 1 <= w <= 256, 1 <= eta_e <= 12. */
 int rmdq_sig_pklen(int k, int t, int m);
 int rmdq_sig_sklen(int k, int t, int m);
 int rmdq_sig_siglen(int k, int t); /* maximum (hints worst case) */

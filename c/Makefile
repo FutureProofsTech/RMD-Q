@@ -199,9 +199,10 @@ cbmc-sig5: cbmc_sig5.c sig5.c sig5.h
 	@command -v cbmc >/dev/null 2>&1 || { echo "cbmc not found -- cbmc-sig5 SKIPPED"; exit 0; }; \
 	cbmc cbmc_sig5.c --function harness_pack_z18_roundtrip --unwind 300 && \
 	cbmc cbmc_sig5.c --function harness_ser_de_roundtrip --unwind 640 --no-unwinding-assertions && \
+	cbmc cbmc_sig5.c --function harness_padding_reject --unwind 640 --no-unwinding-assertions && \
 	cbmc cbmc_sig5.c --function harness_range_foundations --unwind 300 && \
 	cbmc cbmc_sig5.c --function harness_z18_domain && \
-	echo "cbmc-sig5: all four harnesses VERIFICATION SUCCESSFUL"
+	echo "cbmc-sig5: all five harnesses VERIFICATION SUCCESSFUL"
 kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify

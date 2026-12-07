@@ -65,6 +65,13 @@ def main():
         if hsig["hints"]:
             ok, why = sig5_verify(pk, hmsg, hsig, p)
             assert ok, "N=%d: hint-bearing roundtrip: %s" % (N, why)
+            nh = len(hsig["hints"])
+            if nh % 8:
+                badwire = bytearray(sig5_serialize(hsig, p))
+                badwire[-1] ^= 1 << (nh % 8)
+                ds, err = sig5_deserialize(bytes(badwire), p)
+                assert ds is None and err == "hints padding", \
+                    "N=%d: padding-bit malleability: %s" % (N, err)
             hs = [(hsig["hints"][0][0], -hsig["hints"][0][1])] + \
                 hsig["hints"][1:]
             ok, why = sig5_verify(pk, hmsg, dict(hsig, hints=hs), p)

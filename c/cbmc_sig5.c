@@ -5,7 +5,9 @@
  *   2. wire canonicality: a wire accepted by de5 parses to hint data
  *      that re-serializes to the identical bytes (unique encoding;
  *      the G-B1' public-data determinism step for the challenge hash);
- *   3. range-check foundations: cent5/rq inverse on [0, q), the
+ *   3. hint-padding rejection: a nonzero unused high bit in the final
+ *      sign byte is rejected (the K20 red-team malleability case);
+ *   4. range-check foundations: cent5/rq inverse on [0, q), the
  *      |cent| <= q/2 envelope, and norm_inf5 dominating every
  *      coordinate.
  *
@@ -93,6 +95,23 @@ void harness_ser_de_roundtrip(void) {
             __CPROVER_assert(wire[i] == wire2[i],
                              "accepted wire reserializes byte-identically");
     }
+}
+
+void harness_padding_reject(void) {
+    unsigned char ct[32], wire[SER5_MAX2], ct2[32];
+    unsigned long z[N], z2[N];
+    long zc[N];
+    int hp[N], hs[N], hp2[N], hs2[N];
+    int nh = 1, nh2, r, o, i;
+
+    for (i = 0; i < 32; i++) ct[i] = 0;
+    for (i = 0; i < N; i++) z[i] = 0;
+    hp[0] = 0;
+    hs[0] = 1;
+    o = ser5(wire, ct, z, 1, hp, hs, nh);
+    wire[o - 1] |= 0x80;
+    r = de5(wire, o, 1, ct2, z2, zc, hp2, hs2, &nh2);
+    __CPROVER_assert(r != 0, "nonzero hint padding rejected");
 }
 
 void harness_range_foundations(void) {

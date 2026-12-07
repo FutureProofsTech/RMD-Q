@@ -58,7 +58,7 @@ pending · [CHANGELOG](CHANGELOG.md) ·
   each leg signs a domain-separated label and verification requires both.
   Level 512: **3009 B pk, 4649 B sk, 1653 B sig**, and **0.13 ms sign /
   0.06 ms verify** with the AVX2 MAYO build (portable fallback
-  1.8 / 0.9 ms). Wire-frozen (`tests/kat_hyb1_*.json`), 13-case tamper
+  1.8 / 0.9 ms). Wire-frozen (`tests/kat_hyb1_*.json`), 14-case tamper
   battery, independent Python cross-check; security holds if either leg
   stands.
 - **Independently cross-checked.** C and Python implementations agree
@@ -134,8 +134,9 @@ v0.3.2 number on this page still stands.
   evidence record.
 - **Machine-checked + measured**: CBMC 6.8 proofs of the v5 serializer
   canonicality (any accepted wire reserializes byte-identically) and
-  range-check foundations (`c/cbmc_sig5.c`, 4 harnesses, 0 failed,
-  gating in CI); exact rejection-sampling Rényi constants — log₂ R2 ≤
+  range-check foundations (`c/cbmc_sig5.c`, 5 harnesses, 0 failed,
+  gating in CI; the added harness rejects nonzero hint padding); exact
+  rejection-sampling Rényi constants — log₂ R2 ≤
   0.0028 / 0.0042 / 0.0056 bits, acceptance 0.739 / 0.565 / 0.393
   (`ref/renyi_v5.py`); challenge-difference non-invertibility measured at
   2.55–3.27e-5 ≈ 256/q, carried as an explicit additive extraction term
@@ -295,7 +296,7 @@ Development host (x86-64, AVX2, `gcc -O3`); portable-path numbers from
 | Tool | Verdict |
 |------|---------|
 | `run_all.sh` (KAT regen + all builds + all suites) | `ALL_OK`, fresh-clone green, CI-green |
-| CBMC | 3,626 all-inputs core checks + 3,531 challenge-sampler checks + 4×1,740 v4-record serializer/bounds checks + v5 serializer canonicality/bounds (4 harnesses, 3,944 checks), 0 failed |
+| CBMC | 3,626 all-inputs core checks + 3,531 challenge-sampler checks + 4×1,740 v4-record serializer/bounds checks + v5 serializer canonicality/bounds (5 harnesses, 5,362 checks), 0 failed |
 | GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
 | `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
 | ASan + UBSan / valgrind | clean, exit-code checked |

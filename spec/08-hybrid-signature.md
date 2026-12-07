@@ -61,7 +61,9 @@ sig = 0x01 || u16le(len5) || v5_wire || mayo_sig
 ```
 - `v5_wire` = the K16 v5 signature wire over `LAT || msg`
   (`c̃(32) || z(k·576) || u16le(nh) || nh·u16le(pos) || ceil(nh/8)` bytes;
-  variable, 1186/1762/2338 at nh=0).
+  variable, 1186/1762/2338 at nh=0). The unused high bits of the final
+  hint-sign byte MUST be zero; the v5 verifier rejects nonzero padding
+  (canonical encoding, K20).
 - `len5` = byte length of `v5_wire`; MUST equal `siglen − 3 − mayo_sig_bytes(level)`.
 - `mayo_sig` = MAYO detached signature over `MQ || msg`, exactly
   `mayo_sig_bytes(level)` bytes.
@@ -78,13 +80,14 @@ that cannot affect the outcome of later ones.
 
 1. `msglen ≤ MAXMSG` (else reject).
 2. `siglen ≥ 3 + mayo_sig_bytes(level)` (bound before any indexing).
-3. `sig[0] == 0x01`.
-4. `len5 = sig[1] + 256·sig[2]`; `siglen == 3 + len5 + mayo_sig_bytes(level)`
+3. `pk[0] == 0x01` (the pk version byte is part of the encoding).
+4. `sig[0] == 0x01`.
+5. `len5 = sig[1] + 256·sig[2]`; `siglen == 3 + len5 + mayo_sig_bytes(level)`
    (exact-length law; no trailing data, no truncation).
-5. v5 leg: `rmdq_sig5_verify(k, pk5, LAT || msg, sig[3 : 3+len5])` accepts.
-6. MAYO leg: `mayo_verify(MAYO_set, MQ || msg, sig[3+len5 : ], mayopk)` accepts
+6. v5 leg: `rmdq_sig5_verify(k, pk5, LAT || msg, sig[3 : 3+len5])` accepts.
+7. MAYO leg: `mayo_verify(MAYO_set, MQ || msg, sig[3+len5 : ], mayopk)` accepts
    (`MAYO_OK`).
-7. Accept.
+8. Accept.
 
 Both legs MUST be evaluated and both MUST accept on any conforming
 implementation path that returns accept; legs are independent (no shared
@@ -92,7 +95,7 @@ state, no cross-leg derived value — the P0.2 rules, `docs/19` §3).
 
 ## 7. Signing
 
-1. Reject `msglen > MAXMSG`.
+1. Reject `msglen > MAXMSG` or `sk[0] != 0x01`.
 2. `v5_wire = rmdq_sig5_sign(k, sk5, LAT || msg, rnd)` — `rnd = NULL`
    gives the deterministic K16 derivation; a 32-byte `rnd` randomizes.
 3. `mayo_sig = mayo_sign_signature(MAYO_set, MQ || msg, mayosk)` using the
@@ -109,15 +112,19 @@ Production consumers use the non-test library (system randomness); v5
 
 | # | mutation | rejected by |
 |--:|----------|-------------|
-| 1 | version byte flipped | §6.3 |
-| 2 | `len5` low byte flipped | §6.4 |
-| 3 | first / 4. last / 5. middle byte of `v5_wire` flipped | §6.5 |
-| 6 | first / 7. salt / 8. last byte of `mayo_sig` flipped | §6.6 |
-| 9 | `siglen − 1` (truncation) | §6.4 |
-| 10 | `siglen + 1` (extension) | §6.4 |
-| 11 | verify under a different level | §6.2/§6.4 length law |
-| 12 | message byte flipped | §6.5 (and §6.6) |
-| 13 | `pk` byte flipped | §6.5 (and §6.6) |
+| 1 | `pk[0]` version byte flipped | §6.3 |
+| 2 | signature version byte flipped | §6.4 |
+| 3 | `len5` low byte flipped | §6.5 |
+| 4 | first / 5. last / 6. middle byte of `v5_wire` flipped | §6.6 |
+| 7 | first / 8. salt / 9. last byte of `mayo_sig` flipped | §6.7 |
+| 10 | `siglen − 1` (truncation) | §6.5 |
+| 11 | `siglen + 1` (extension) | §6.5 |
+| 12 | verify under a different level | §6.2/§6.5 length law |
+| 13 | message byte flipped | §6.6 (and §6.7) |
+| 14 | non-version `pk` byte flipped | §6.6 (and §6.7) |
+
+Signing rejects `sk[0] != 0x01` (§7.1); the `test-hyb1` harness checks
+that case in addition to the 14 verification rejects.
 
 Cross-label rejection (v5 wire verified under `MQ || msg` or bare `msg`)
 is pinned by `tests/test_hyb1.py`.

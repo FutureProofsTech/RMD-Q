@@ -169,6 +169,18 @@ int main(int argc, char **argv) {
     printf("KAT: k=%d %s w=%d eta_e=%d%s\n", k, cbd ? "cbd" : "sparse", w, eta_e,
            du > 0 ? " compressed" : "");
 
+    /* (0) invalid parameters must be rejected, not crash.  eta_e=13 was a
+     * stack overflow before the K20 guard; w=0 made a zero secret. */
+    if (rmdq_kem_keygen(k, 1, w, 13, seedA, seedP, seedS, pk, sk) == 0) {
+        printf("FAIL keygen eta_e=13 accepted\n"); fails++;
+    }
+    if (rmdq_kem_keygen(k, 0, 0, eta_e, seedA, seedP, seedS, pk, sk) == 0) {
+        printf("FAIL keygen w=0 accepted\n"); fails++;
+    }
+    if (rmdq_kem_keygen(k, 2, w, eta_e, seedA, seedP, seedS, pk, sk) == 0) {
+        printf("FAIL keygen cbd=2 accepted\n"); fails++;
+    }
+
     /* (1) keygen through the API; pk must unpack to KAT b */
     if (rmdq_kem_keygen(k, cbd, w, eta_e, seedA, seedP, seedS, pk, sk) != 0) {
         printf("FAIL keygen\n");
@@ -199,6 +211,14 @@ int main(int argc, char **argv) {
         int ok = rmdq_kem_decaps(k, cbd, w, eta_e, comp, sk, ct, K2);
         if (!ok || memcmp(K2, Kexp, 32) != 0) { printf("FAIL decaps\n"); fails++; }
         else printf("decaps ok\n");
+    }
+
+    /* (3b) invalid parameters on the encaps/decaps entry points */
+    if (rmdq_kem_encaps(k, 1, w, 13, comp, pk, m, ct, K) == 0) {
+        printf("FAIL encaps eta_e=13 accepted\n"); fails++;
+    }
+    if (rmdq_kem_decaps(k, 1, w, 13, comp, sk, ct, K2) != -1) {
+        printf("FAIL decaps eta_e=13 not rejected\n"); fails++;
     }
 
     /* (4) blind tamper -> must reject */

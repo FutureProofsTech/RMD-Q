@@ -292,3 +292,37 @@ MQ leg entirely** -- lattice-only ML-DSA shape, no `py`/`h`/`z_mq`/
 `c_scalar`/`seed_P`/`P` in any artifact, wire 1186/1762/2338 B (nh=0),
 KAT-pinned in C+Python, CBMC-canonicalized, forgery rejected in CI.
 KEM track NOT affected.
+
+## Addendum: K20 red-team pass (2026-12-07)
+
+White-box review + targeted ASan/UBSan reproducers found four issues; all
+fixed in K20, valid KATs/wires unchanged. Full write-up and reproducer
+outputs: `docs/audit/K20-red-team.md`.
+
+1. **v5 hint-padding malleability (MEDIUM, sUF/uniqueness).** `de5` and
+   `ref/rmdq_sig5.py:sig5_deserialize` ignored unused high bits of the
+   final hint-sign byte. Flipping a padding bit yields a second accepted
+   encoding (verified on every KAT hint vector at k=2/3/4, and through
+   HYB1). Fixed by rejecting nonzero padding; CBMC `harness_padding_reject`
+   and C/Python regressions added. Not an existential forgery.
+2. **HYB1 pk/sk version bytes ignored (MEDIUM, canonical encoding).**
+   `rmdq_hyb1_verify` accepted `pk[0] != 0x01`; `rmdq_hyb1_sign` accepted
+   `sk[0] != 0x01`, contradicting `spec/08` §3/§4. Fixed with explicit
+   checks; tamper battery extended.
+3. **KEM public API stack overflow (HIGH, memory safety).** With `cbd=1`,
+   `eta_e=13` (or negative) makes `lr=(2*N*eta_e+7)/8` exceed the
+   `rb[3*N]` buffer; `rmdq_kem_keygen`, `encaps` and `decaps` all wrote
+   past it (ASan stack-buffer-overflow). `w=0` also returned a key with an
+   all-zero secret. Fixed with a parameter guard in all three entry points.
+4. **v3 `rmdq_sig_verify` truncated-signature over-read (HIGH, memory
+   safety).** A wire ending exactly after the hint section read the
+   two-byte `nc` field past `siglen` (ASan heap-buffer-overflow). Fixed
+   with a bounds check. The v3 track remains documented-broken; the
+   bounds fix is for the public API entry point.
+
+Committed regressions: `c/sig5_kat.c` (padding flip), `c/hyb1_kat.c`
+(pk/sk version), `c/kat_verify.c` (KEM invalid params), `c/sig_prod.c`
+(truncated v3 wire). The pre-fix ASan reproducers were temporary
+`/tmp/opencode/{sig5_malleability,hyb1_pkver,api_param_oob,sig3_trunc}.c`.
+No existential forgery or key recovery was found on v5 or HYB1 in this
+pass.

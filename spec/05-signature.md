@@ -48,7 +48,10 @@ signature (P0.2,
 `docs/audit/P0.2-signature-key-recovery.md`) and is kept as a record
 too. The shipped **v5** deletes the MQ leg (lattice-only ML-DSA shape,
 `docs/17` §13): wire **1186/1762/2338 B**, KAT-pinned byte-exact in
-C+Python, CBMC-canonical, forgery rejected in CI.
+C+Python, CBMC-canonical, forgery rejected in CI. Its wire is
+`c̃(32) || z(k·576) || u16le(nh) || nh·u16le(pos) || ceil(nh/8)`;
+the unused high bits of the final hint-sign byte MUST be zero, and the
+v5 verifier rejects nonzero padding (K20 canonicality fix).
 
 ## KAT references
 

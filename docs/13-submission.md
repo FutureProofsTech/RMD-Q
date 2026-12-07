@@ -43,6 +43,9 @@ reference is pure Python), arm-none-eabi-gcc (M4 check only). No network, no dow
   (PRF-stream planted MQ, byte-exact vs Python stream KATs)
 - `rmdq_sig_sign(k, t, m, sk, msg, msglen, rnd_or_NULL, sig, &siglen)`
 - `rmdq_sig_verify(k, t, m, pk, msg, msglen, sig, siglen)` → 1 / 0 / -1
+- KEM parameter bounds (enforced, out-of-range returns -1): `k` 2/3/4,
+  `cbd` 0/1, `1 <= w <= 256`, `1 <= eta_e <= 12`. v3 sig keygen bounds:
+  `1 <= w <= 256`, `1 <= eta_e <= 12`.
 - Key formats: `pk = seed_A || seed_P || pack12(b)`;
   `sk = pack12(s) || pk_hash || sigma || pk`;
   `ct` = frozen per-set wire (`(10,4)` 768B at k=2, `(12,3)` 1248B at

@@ -3,7 +3,8 @@
  * Checks: (1) keygen s/e/b byte-exact vs KAT, (2) sign wire byte-exact
  * vs sig_wire_hex (full compare + first-diff report), (3) verify accepts
  * KAT and generated wires, (4) tamper/truncate/extend/length-corruption
- * reject, (5) hint_vectors: re-sign and compare byte-exact.
+ * reject, (5) hint_vectors: re-sign and compare byte-exact, including
+ * rejection of a nonzero hint-padding bit (K20).
  * No MQ fields anywhere (P0.2: v5 has no seed_P/P/py/h/z_mq).
  * Usage: ./sig5_512 ../tests/kat_sig5_512.json */
 #include <stdio.h>
@@ -326,6 +327,15 @@ int main(int argc, char **argv) {
                         bad[off] ^= (unsigned char)(1 << ((nhv - 1) & 7));
                         if (rmdq_sig5_verify(K, pk, hmsg, n2, bad, wl) != 0) {
                             printf("FAIL hint-vector %d sign flip accepted\n",
+                                   nv);
+                            fails++;
+                        }
+                    }
+                    if ((nhv & 7) != 0) {
+                        memcpy(bad, hwire, (size_t)wl);
+                        bad[wl - 1] ^= (unsigned char)(1 << (nhv & 7));
+                        if (rmdq_sig5_verify(K, pk, hmsg, n2, bad, wl) != 0) {
+                            printf("FAIL hint-vector %d padding flip accepted\n",
                                    nv);
                             fails++;
                         }

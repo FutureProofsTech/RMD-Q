@@ -343,6 +343,11 @@ def sig5_deserialize(wire, params: Params):
         positions.append(int.from_bytes(wire[off:off + 2], "little"))
         off += 2
     sbytes = wire[off:off + (nh + 7) // 8]
+    # Canonical hint padding: unused high bits of the final sign byte
+    # MUST be zero.  Otherwise a padding-bit flip yields a second accepted
+    # encoding (K20 red-team sUF/signature-uniqueness finding).
+    if nh % 8 and (sbytes[-1] & (0xFF << (nh % 8))):
+        return None, "hints padding"
     hints = []
     prev = -1
     for i, pos in enumerate(positions):

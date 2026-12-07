@@ -299,7 +299,9 @@ corpora.
 - Hints from `HighBits(w) − HighBits(w − c·e)` (ML-DSA rule; signed
   steps, canonical increasing positions, sign bits; ≈0.1 entries/sig).
 - Wire: `c̃(32) ∥ z(18 b/coeff) ∥ nh(u16) ∥ positions(2·nh) ∥ signbits`;
-  verifier range-checks `z` **first**, recomputes `c` from `c̃`,
+  the unused high bits of the final sign byte are canonical zero (the
+  verifier rejects nonzero padding — K20 red-team sUF/uniqueness fix).
+  Verifier range-checks `z` **first**, recomputes `c` from `c̃`,
   recovers `w1′` from `A·z − c·b` via hints, rederives `c̃′` and
   compares. All domains versioned `sig5`; v4/v5 transcripts cannot
   collide.

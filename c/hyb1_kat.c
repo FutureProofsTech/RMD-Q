@@ -12,7 +12,8 @@
  *
  * Checks: keygen byte-exact, sign wire byte-exact, re-sign determinism,
  * fresh-DRBG-seed divergence (wire differs, still verifies), verify
- * accept (generated + KAT wire), 13-case tamper battery all reject,
+ * accept (generated + KAT wire), 14-case tamper battery all reject
+ * (including the pk version byte), sk-version signing rejection,
  * pk framing split, size report.
  * Usage: ./hyb1_512 ../tests/kat_hyb1_512.json         (check)
  *        ./hyb1_512 ../tests/kat_hyb1_512.json gen     (regenerate) */
@@ -205,6 +206,7 @@ int main(int argc, char **argv) {
     static unsigned char katpk[MAXPK], katsk[MAXSK];
     static unsigned char katwire[MAXWIRE], katv5[MAXWIRE], katmq[MAXWIRE];
     static unsigned char katpk5[MAXPK], katmayopk[MAXPK], badpk[MAXPK];
+    static unsigned char badsk[MAXSK];
     const mayo_params_t *mp = level_mq();
     (void)mp; /* fixed-variant builds: PARAM_* ignore the pointer */
     int lid = level_id();
@@ -446,7 +448,14 @@ int main(int argc, char **argv) {
         fails++;
     } else printf("verify ok (KAT wire)\n");
 
-    /* (6) tamper battery: 13 rejects */
+    /* (6) signing rejects a wrong sk version byte (sk[0] is not key data) */
+    memcpy(badsk, sk, (size_t)sklen);
+    badsk[0] ^= 1;
+    if (rmdq_hyb1_sign(lid, badsk, msg, nmsg, NULL, gen2, &gen2len) == 0) {
+        printf("FAIL sk version accepted\n"); fails++;
+    }
+
+    /* (7) tamper battery: 14 rejects */
     memcpy(bad, gen, (size_t)genlen);
     bad[0] ^= 1;
     if (rmdq_hyb1_verify(lid, pk, msg, nmsg, bad, genlen) != 0) {
@@ -509,15 +518,20 @@ int main(int argc, char **argv) {
             printf("FAIL message flip accepted\n"); fails++;
         }
     }
+    memcpy(badpk, pk, (size_t)pklen);
+    badpk[0] ^= 1;
+    if (rmdq_hyb1_verify(lid, badpk, msg, nmsg, gen, genlen) != 0) {
+        printf("FAIL pk version accepted\n"); fails++;
+    }
     memcpy(bad, gen, (size_t)genlen);
     memcpy(badpk, pk, (size_t)pklen);
     badpk[1] ^= 1;
     if (rmdq_hyb1_verify(lid, badpk, msg, nmsg, gen, genlen) != 0) {
         printf("FAIL pk corruption accepted\n"); fails++;
     }
-    if (!fails) printf("tamper battery ok (13 rejects)\n");
+    if (!fails) printf("tamper battery ok (14 rejects)\n");
 
-    /* (7) size report */
+    /* (8) size report */
     printf("sizes: pk=%dB sk=%dB sig=%dB sig-max=%dB (frame=3B)\n",
            pklen, sklen, genlen, maxwire);
     free(js);

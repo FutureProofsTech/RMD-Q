@@ -98,6 +98,7 @@ int rmdq_hyb1_sign(int level, const unsigned char *sk,
     int k = rmdq_hyb1_k(level), l5 = 0;
     size_t smlen = 0;
     if (k < 0 || !HYB1_MQ_OK(level) || !sk || !msg || !sig || !siglen_out) return -1;
+    if (sk[0] != RMDQ_HYB1_VERSION) return -1;
     if (msglen < 0 || msglen > RMDQ_SIG5_MAXMSG - LBLLAT) return -1;
     memcpy(lmsg, LBL_LAT, (size_t)LBLLAT);
     memcpy(lmsg + LBLLAT, msg, (size_t)msglen);
@@ -130,6 +131,7 @@ int rmdq_hyb1_verify(int level, const unsigned char *pk,
     if (msglen < 0 || msglen > RMDQ_SIG5_MAXMSG - LBLLAT) return 0;
     mqlen = (int)PARAM_sig_bytes(mp);
     if (siglen < 3 + mqlen) return 0;
+    if (pk[0] != RMDQ_HYB1_VERSION) return 0;
     if (sig[0] != RMDQ_HYB1_VERSION) return 0;
     l5 = (int)sig[1] | ((int)sig[2] << 8);
     if (siglen != 3 + l5 + mqlen) return 0;

@@ -41,6 +41,20 @@ int rmdq_kem_ctlen_mode(int k, int comp) {
 }
 int rmdq_kem_ctlen(int k) { return rmdq_kem_ctlen_mode(k, 1); }
 
+/* Public KEM parameter guard.  The frozen sets are k=2/3/4, w=128/160,
+ * eta_e=2; these ranges are the safe envelope.  In particular the CBD
+ * stream is 2*N*eta_e bits and must fit the 3*N-byte rb[] buffer, so
+ * eta_e <= 12.  Before this guard, eta_e=13 (or negative) reached
+ * rmdq_prf_stream with an oversized length and overflowed rb[] (K20
+ * red-team stack-buffer-overflow). */
+static int kem_params_ok(int k, int cbd, int w, int eta_e) {
+    if (k < 2 || k > KMAX) return 0;
+    if (cbd != 0 && cbd != 1) return 0;
+    if (w < 1 || w > N) return 0;
+    if (eta_e < 1 || eta_e > 12) return 0;
+    return 1;
+}
+
 static void expand_A(const unsigned char *seedA, int k, int *A) {
     /* K4.3: the k^2 matrix-entry squeezes are independent and same-length;
      * K5: BLAKE3-XOF replaces SHAKE128 (hash/XOF role). Same input
@@ -90,7 +104,7 @@ int rmdq_kem_keygen(int k, int cbd, int w, int eta_e,
     unsigned char rej[15 + 16];
     rmdq_params pp;
     int i, lr;
-    if (k < 1 || k > KMAX) return -1;
+    if (!kem_params_ok(k, cbd, w, eta_e)) return -1;
     pp.n = N; pp.q = Q; pp.k = k;
     expand_A(seedA, k, A);
     /* s: sparse, nonce = attempt = 0 (t=0: no MQ loop, matches KATs).
@@ -257,7 +271,7 @@ int rmdq_kem_encaps(int k, int cbd, int w, int eta_e, int comp,
     static unsigned char kin[2048];
     int i, nb, kdflen;
     rmdq_params pp;
-    if (k < 1 || k > KMAX) return -1;
+    if (!kem_params_ok(k, cbd, w, eta_e)) return -1;
     if (comp < 0 || comp > 1) return -1;
     pp.n = N; pp.q = Q; pp.k = k;
     expand_A(pk, k, A);
@@ -293,7 +307,7 @@ int rmdq_kem_decaps(int k, int cbd, int w, int eta_e, int comp,
     const unsigned char *pk;
     rmdq_params pp;
     int i, kk, nb, ok, nb2, kdflen, kdflen2;
-    if (k < 1 || k > KMAX) return -1;
+    if (!kem_params_ok(k, cbd, w, eta_e)) return -1;
     if (comp < 0 || comp > 1) return -1;
     pp.n = N; pp.q = Q; pp.k = k;
     pk = sk + (k * N * 12) / 8 + 64;
@@ -656,6 +670,7 @@ int rmdq_sig_keygen(int k, int t, int m, int w, int eta_e,
     int i, nonce, kN = k * N;
     if (k < 1 || k > KMAX || t < 1 || t > 16 || m < 1 || m > 16) return -1;
     if ((3 * t * m * 12) % 8) return -1; /* packed-triple alignment */
+    if (w <= 0 || w > N || eta_e < 1 || eta_e > 12) return -1;
     pp.n = N; pp.q = Q; pp.k = k;
     expand_A(seedA, k, A);
     /* s: first nonce with >= 2 nonzero coords (mirrors Python loop) */
@@ -967,6 +982,7 @@ int rmdq_sig_verify(int k, int t, int m, const unsigned char *pk,
             pos += 3;
         }
     }
+    if (pos + 2 > siglen) return -1;
     nc = sig[pos] | (sig[pos + 1] << 8);
     pos += 2;
     if (nc != tau) return -1;
