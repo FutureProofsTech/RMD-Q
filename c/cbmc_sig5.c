@@ -114,6 +114,28 @@ void harness_padding_reject(void) {
     __CPROVER_assert(r != 0, "nonzero hint padding rejected");
 }
 
+void harness_de5_exact_length(void) {
+    unsigned char sig[700], ct[32];
+    unsigned long z[N];
+    long zc[N];
+    int hp[N], hs[N];
+    int nh, r, siglen, i;
+
+    for (i = 0; i < 700; i++) sig[i] = 0;
+    sig[608] = 1; /* nh = 1 at offset 32 + 576 */
+    sig[609] = 0;
+    sig[610] = 0; /* hint position 0 */
+    sig[611] = 0;
+    sig[612] = 0; /* sign bit 0 (-1) */
+    __CPROVER_assume(siglen >= 0 && siglen <= 700);
+    r = de5(sig, siglen, 1, ct, z, zc, hp, hs, &nh);
+    if (r == 0) {
+        __CPROVER_assert(siglen == 613,
+                         "accepted wire has the canonical exact length");
+        __CPROVER_assert(nh == 1, "accepted hint count preserved");
+    }
+}
+
 void harness_range_foundations(void) {
     unsigned long v, vec[N];
     long c, m;

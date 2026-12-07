@@ -198,7 +198,7 @@ make -C c test test768 test1024 test-api test-sig5 test-hyb1
 
 # Assurance gates:
 make -C c strict analyze sanitize ct-test timing-smoke api-ct-smoke m4-check
-make -C c cbmc-sig5 formal-core        # formal targets (where installed)
+make -C c cbmc-sig5 cbmc-hyb1 formal-core   # formal targets (where installed)
 
 # Benchmarks:
 ./c/bench
@@ -328,7 +328,7 @@ EUF-CMA proof. The proof sketch in
 signature-side gaps that can be closed by this project:
 
 - **G-B1′** hint-assisted commitment determinism — CBMC serializer
-  canonicality and bounds (5 harnesses, 5,362 checks; K20 padding
+  canonicality and bounds (6 harnesses, 6,723 checks; K20 padding
   harness);
 - **G-B2′** exact rejection-sampling Rényi constants;
 - **G-B5** invertibility of `c − c′` — measured `2.55–3.27e-5 ≈ 256/q`,
@@ -465,14 +465,14 @@ Thumb-2 disassembly), not bare-metal execution.
 | `bash run_all.sh` | **`ALL_OK`** (KAT regen, C builds, CT, no-legacy, strict, analyzer, Python fast/slow suites) |
 | KATs | KEM raw + compressed + sparse + CBD at k=2/3/4; v5 at k=2/3/4 including hint and κ>0 vectors; HYB1 at levels 0/1/2 |
 | C/Python equivalence | Byte-exact matrix expansion, sampling, ciphertexts, shared secrets, reject keys, signature wires |
-| CBMC | **3,626** all-inputs core + **3,531** challenge-sampler + **4×1,740** v4 record + **5,362** v5 serializer/canonicality checks, 0 failed |
+| CBMC | **3,626** all-inputs core + **3,531** challenge-sampler + **4×1,740** v4 record + **6,723** v5 serializer/canonicality checks + **37** HYB1 envelope checks, 0 failed |
 | Frama-C WP | **2,459** goals across core, codecs, butterfly, NTT, basemul, chain; 0 failed |
 | Frama-C EVA | 90% statement coverage; 48 alarm instances triaged; zero alarms from BLAKE3/ChaCha20 |
 | GCC analyzer / clang-tidy / cppcheck / semgrep | silent / clean / zero errors / 0 findings |
 | `strict` (`-Wconversion -Wpedantic -Werror`) | clean incl. API + AVX2 |
 | ASan + UBSan / valgrind | clean, exit-code checked |
 | libFuzzer / atheris / hypothesis | 262k libFuzzer runs, 177M atheris executions, zero crashes |
-| Timing smoke + Welch | 0 sign-jumps; API CT probe `|t| ≤ 7.2` at N=20,000/class; CI N=100,000, gate `|t| > 50` |
+| Timing smoke + Welch | 0 sign-jumps; KEM API probe `|t| ≤ 7.2` at N=20,000/class; v5 late-fail probe gated at `|t| ≤ 50`; CI KEM probe N=100,000 |
 | CI | five gating jobs: full gate, clang, sanitize+valgrind, papers, portable 32-bit |
 
 ### Red-team record
@@ -627,6 +627,7 @@ HYB1. Full layouts and byte-level algorithms:
 | **Audit and red-team** | [`docs/audit/REPORT.md`](docs/audit/REPORT.md) · [`docs/audit/K20-red-team.md`](docs/audit/K20-red-team.md) |
 | **Submission guide** | [`docs/13-submission.md`](docs/13-submission.md) — build → API → KAT bundle |
 | **Open problems** | [`docs/06-open-items.md`](docs/06-open-items.md) |
+| **Security roadmap** | [`docs/security-roadmap.md`](docs/security-roadmap.md) — live proof obligations, model work, MAYO options, side-channel scope |
 | **Comparison / landscape** | [`docs/20-project-comparison.md`](docs/20-project-comparison.md) |
 | **Release history** | [`CHANGELOG.md`](CHANGELOG.md) |
 
@@ -702,9 +703,11 @@ read with the right scope:
 - **License.** GPLv3; commercial or permissive integration requires a
   separate discussion.
 
-The repository publishes its own P0/P0.2/P0.2-era history and the K20
-red-team findings. Attack attempts, counterexamples, and reproduction
-reports are welcome; see [`SECURITY.md`](SECURITY.md).
+The live proof obligations, model work, and side-channel backlog are in
+[`docs/security-roadmap.md`](docs/security-roadmap.md). The repository
+publishes its own P0/P0.2/P0.2-era history and the K20 red-team findings.
+Attack attempts, counterexamples, and reproduction reports are welcome;
+see [`SECURITY.md`](SECURITY.md).
 
 ---
 

@@ -491,7 +491,7 @@ challenge hash. The signature-side gap table in
 
 \begin{itemize}[leftmargin=1.5em]
 \item \textbf{G-B1$'$} hint-assisted commitment determinism: CBMC
-  serializer canonicality and bounds, 5 harnesses and 5,362 checks after
+  serializer canonicality and bounds, 6 harnesses and 6,723 checks after
   K20;
 \item \textbf{G-B2$'$} exact R\'enyi constants;
 \item \textbf{G-B5} invertibility of $c-c'$: measured
@@ -757,12 +757,14 @@ security.
 
 The project runs:
 \begin{itemize}[leftmargin=1.5em]
-\item CBMC all-inputs checks for the core, sampler, codec, and v5
-  serializer (3,626 + 3,531 + 4$\times$1,740 + 5,362 checks, 0 failed);
+\item CBMC all-inputs checks for the core, sampler, codec, v5
+  serializer, and HYB1 envelope (3,626 + 3,531 + 4$\times$1,740 + 6,723
+  + 37 checks, 0 failed);
 \item Frama-C WP contracts (2,459 goals) and an EVA safety campaign;
 \item GCC analyzer, clang-tidy, cppcheck, and semgrep;
 \item ASan/UBSan, valgrind, libFuzzer, atheris, and hypothesis;
-\item constant-time declassification, timing smoke, and API Welch tests;
+\item constant-time declassification, timing smoke, KEM API Welch probe,
+  and a v5 late-fail verification probe;
 \item five CI jobs: full gate, clang, sanitize+valgrind, papers, and
   32-bit portable.
 \end{itemize}

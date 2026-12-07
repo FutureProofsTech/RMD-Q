@@ -5,6 +5,21 @@ v0.4.0 is the current release.
 
 ## Unreleased
 
+- **Security-roadmap hardening (K20.2, 2026-12-07): proof obligations,
+  v5 timing probe, and envelope CBMC.**
+  - New `docs/security-roadmap.md`: reconciles the G-A1/G-A2 status,
+    fixes the earlier “spreadness closed” wording, and states the live
+    proof obligations, model work, MAYO options, and side-channel scope.
+  - `ref/spreadness.py` no longer claims a G-A1 closure; it reports the
+    256-bit coin domain, the empirical collision check, and the open
+    status explicitly.
+  - New `c/api_ct_sig5.c` paired timing probe: valid vs late-failing v5
+    verification is gated; the intentional early `z`-range reject is
+    printed but not gated. Wired into `api-ct-smoke`.
+  - New `c/cbmc_hyb1.c` (37 checks) proves the HYB1 envelope framing law;
+    `c/cbmc_sig5.c` adds a v5 exact-length harness (6 harnesses,
+    6,723 checks total). Both are wired into `run_all.sh`.
+  - No wire/KAT/size/timing changes; valid KATs unchanged.
 - **Documentation (K20.1, 2026-12-07): GitHub README + v0.5 papers.**
   - Rewrote `README.md` as a full GitHub landing page: scope and honest
     corrections, architecture, KEM/v5/HYB1 constructions, parameters,

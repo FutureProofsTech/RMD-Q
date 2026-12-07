@@ -1,0 +1,13 @@
+make: Entering directory '/home/workstation/Documents/try/c'
+./api_ct 20000
+api_ct: k=2 sparse w=128 eta_e=2 comp=1 N=20000/class
+keygen seeds   mean1=    33145 mean2=    33126 t=    0.35 paired=    1.05 win:     0.6     0.4    -0.2     1.9
+encaps msg     mean1=    41875 mean2=    41877 t=   -0.17 paired=   -0.23 win:    -0.3    -0.7     0.8     0.3
+decaps ct      mean1=    46392 mean2=    46414 t=   -1.38 paired=   -1.68 win:    -0.4    -0.2    -1.8    -1.4
+API-CT SMOKE OK (all |paired t| <= 50; tripwire, not a proof)
+./api_ct_sig5 20000
+api_ct_sig5: k=2 w=128 eta_e=2 siglen=1186 N=20000/class
+verify late    mean1=    80788 mean2=    80854 t=   -1.68 paired=   -2.52 win:    -2.2    -2.5    -2.9    -0.7
+verify early   mean1=    80759 mean2=     1433 t= 4142.48 paired= 4177.53 win:  3111.9  3446.8  1295.8  3089.9
+SIG5-CT SMOKE OK (late-fail |paired t| <= 50; tripwire, not a proof)
+make: Leaving directory '/home/workstation/Documents/try/c'

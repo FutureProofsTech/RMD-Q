@@ -122,12 +122,16 @@ truncated-wire regression.
 
 - `./run_all.sh` -> `ALL_OK` (full default/CT/no-legacy/strict/analyzer/
   Python suites; KATs regenerated unchanged).
-- `make -C c cbmc-sig5` -> 5 harnesses, **5,362 checks**, 0 failed,
-  including the new hint-padding rejection.
+- `make -C c cbmc-sig5` -> 6 harnesses, **6,723 checks**, 0 failed,
+  including the new hint-padding and exact-length harnesses;
+  `make -C c cbmc-hyb1` -> 37 checks, 0 failed.
 - `make -C c test-hyb1` -> all levels byte-exact, 14/14 tamper rejects,
   sk-version signing rejected.
 - `make -C c test-sig5` -> all levels byte-exact; hint vectors accepted;
   padding flips rejected.
+- `make -C c api-ct-smoke` -> KEM paired probes plus the v5 valid-vs-
+  late-fail verification probe; the intentional early `z`-range reject
+  is printed but not gated.
 - `make -C c test-api` / `test-sigprod` -> KEM and v3 KATs pass with the
   new invalid-parameter and truncation regressions.
 - Targeted ASan/UBSan reproducers from this pass are clean after the

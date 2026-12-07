@@ -75,8 +75,9 @@
    2^-268.6, (10,4) 2^-235.4 — all far under the 2^-138 bar; current
    sets + K4-tightened wires: spec/03). wt ALIGNED to 192 (0 failures
    re-measured). FO proof sketch written (docs/10): GAP-1 game hops
-   spelled out, GAP-2 spreadness CLOSED (gamma >= 255 analytic +
-   500/500 distinct measured). Sig tau=39 works end-to-end at n=256
+   spelled out, GAP-2 spreadness is an analysis draft (256-bit coin
+   domain + 500/500 distinct measured; full ciphertext bound still open,
+   `docs/security-roadmap.md` G-A1). Sig tau=39 works end-to-end at n=256
    (measured slack 64, 2x margin). Dual-advantage formula validated
    end-to-end via fpylll (within ~1 bit, conservative). 100k
    compressed (10,5) C trials: 0 failures.

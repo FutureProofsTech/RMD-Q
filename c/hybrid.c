@@ -6,6 +6,7 @@
  * touches the internals of either leg: it frames, labels and composes. */
 #include <string.h>
 #include "hybrid.h"
+#include "hybrid_frame.h"
 #include "sig5.h"
 #include "mayo.h"
 
@@ -132,9 +133,7 @@ int rmdq_hyb1_verify(int level, const unsigned char *pk,
     mqlen = (int)PARAM_sig_bytes(mp);
     if (siglen < 3 + mqlen) return 0;
     if (pk[0] != RMDQ_HYB1_VERSION) return 0;
-    if (sig[0] != RMDQ_HYB1_VERSION) return 0;
-    l5 = (int)sig[1] | ((int)sig[2] << 8);
-    if (siglen != 3 + l5 + mqlen) return 0;
+    if (!hyb1_frame_ok(sig, siglen, mqlen, &l5)) return 0;
     memcpy(lmsg, LBL_LAT, (size_t)LBLLAT);
     memcpy(lmsg + LBLLAT, msg, (size_t)msglen);
     memcpy(mmsg, LBL_MQ, (size_t)LBLMQ);

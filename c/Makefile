@@ -102,11 +102,11 @@ mayo-kat: mayo-build
 MAYOINC=-isystem $(MAYODIR)/include
 MAYOCFLAGS=-std=gnu90 -DENABLE_PARAMS_DYNAMIC $(MAYOINC)
 MAYOLIBS=$(MAYODIR)/build/src/libmayo_test.a $(MAYODIR)/build/src/libmayo_common_test.a
-hyb1_512: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+hyb1_512: hyb1_kat.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
 	$(CC) $(CFLAGS) $(MAYOCFLAGS) -DLEVEL=512 -o hyb1_512 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
-hyb1_768: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+hyb1_768: hyb1_kat.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
 	$(CC) $(CFLAGS) $(MAYOCFLAGS) -DLEVEL=768 -o hyb1_768 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
-hyb1_1024: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+hyb1_1024: hyb1_kat.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
 	$(CC) $(CFLAGS) $(MAYOCFLAGS) -DLEVEL=1024 -o hyb1_1024 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
 test-hyb1: hyb1_512 hyb1_768 hyb1_1024
 	./hyb1_512 ../tests/kat_hyb1_512.json
@@ -133,11 +133,11 @@ mayo-avx2-build:
 	cmake --build $(MAYOAVX2) -j
 mayo-avx2-kat: mayo-avx2-build
 	cd $(MAYOAVX2)/test && ./mayo_test_kat_MAYO_1 MAYO-1 && ./mayo_test_kat_MAYO_3 MAYO-3 && ./mayo_test_kat_MAYO_5 MAYO-5 && echo "mayo-avx2-kat: MAYO-1/3/5 PASSED"
-hyb1_avx2_512: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
+hyb1_avx2_512: hyb1_kat.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
 	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_1 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_512 -DLEVEL=512 -o hyb1_avx2_512 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
-hyb1_avx2_768: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
+hyb1_avx2_768: hyb1_kat.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
 	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_3 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_768 -DLEVEL=768 -o hyb1_avx2_768 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
-hyb1_avx2_1024: hyb1_kat.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_1024) $(MAYO_COMMON_AVX2)
+hyb1_avx2_1024: hyb1_kat.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_1024) $(MAYO_COMMON_AVX2)
 	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_5 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_1024 -DLEVEL=1024 -o hyb1_avx2_1024 hyb1_kat.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_1024) $(MAYO_COMMON_AVX2)
 # Byte-equivalence gate: the AVX2 build must reproduce the frozen ref KATs
 # exactly (same scheme, different kernels).
@@ -145,13 +145,13 @@ test-hyb1-avx2: hyb1_avx2_512 hyb1_avx2_768 hyb1_avx2_1024
 	./hyb1_avx2_512 ../tests/kat_hyb1_512.json
 	./hyb1_avx2_768 ../tests/kat_hyb1_768.json
 	./hyb1_avx2_1024 ../tests/kat_hyb1_1024.json
-hyb1_timing: hyb1_timing.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
+hyb1_timing: hyb1_timing.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-build
 	$(CC) $(CFLAGS) $(MAYOCFLAGS) -o hyb1_timing hyb1_timing.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYOLIBS)
 hyb1-timing: hyb1_timing
 	./hyb1_timing
-hyb1_timing_avx2_512: hyb1_timing.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
+hyb1_timing_avx2_512: hyb1_timing.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
 	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_1 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_512 -DHYB1_ONLY_LEVEL=0 -o hyb1_timing_avx2_512 hyb1_timing.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_512) $(MAYO_COMMON_AVX2)
-hyb1_timing_avx2_768: hyb1_timing.c hybrid.c hybrid.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
+hyb1_timing_avx2_768: hyb1_timing.c hybrid.c hybrid.h hybrid_frame.h sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX) mayo-avx2-build $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
 	$(CC) $(CFLAGS) $(MAYOFIXED) -DMAYO_VARIANT=MAYO_3 -DRMDQ_HYB1_FIXED_LEVEL=RMDQ_HYB1_768 -DHYB1_ONLY_LEVEL=1 -o hyb1_timing_avx2_768 hyb1_timing.c hybrid.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) $(MAYO_AVX2_768) $(MAYO_COMMON_AVX2)
 hyb1-timing-avx2: hyb1_timing_avx2_512 hyb1_timing_avx2_768
 	./hyb1_timing_avx2_512 "AVX2 MAYO level 512"
@@ -200,9 +200,14 @@ cbmc-sig5: cbmc_sig5.c sig5.c sig5.h
 	cbmc cbmc_sig5.c --function harness_pack_z18_roundtrip --unwind 300 && \
 	cbmc cbmc_sig5.c --function harness_ser_de_roundtrip --unwind 640 --no-unwinding-assertions && \
 	cbmc cbmc_sig5.c --function harness_padding_reject --unwind 640 --no-unwinding-assertions && \
+	cbmc cbmc_sig5.c --function harness_de5_exact_length --unwind 800 --no-unwinding-assertions && \
 	cbmc cbmc_sig5.c --function harness_range_foundations --unwind 300 && \
 	cbmc cbmc_sig5.c --function harness_z18_domain && \
-	echo "cbmc-sig5: all five harnesses VERIFICATION SUCCESSFUL"
+	echo "cbmc-sig5: all six harnesses VERIFICATION SUCCESSFUL"
+cbmc-hyb1: cbmc_hyb1.c hybrid.h hybrid_frame.h
+	@command -v cbmc >/dev/null 2>&1 || { echo "cbmc not found -- cbmc-hyb1 SKIPPED"; exit 0; }; \
+	cbmc cbmc_hyb1.c --function harness_hyb1_envelope --unwind 4 && \
+	echo "cbmc-hyb1: envelope framing VERIFICATION SUCCESSFUL"
 kat_verify: kat_verify.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o kat_verify kat_verify.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c
 test-api: kat_verify
@@ -239,8 +244,11 @@ ntt_probe: ntt_probe.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tab
 # clang job runs the larger N. See c/api_ct.c for scope caveats.
 api_ct: api_ct.c rmdq_api.c rmdq_api.h rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
 	$(CC) $(CFLAGS) -o api_ct api_ct.c rmdq_api.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c -lm
-api-ct-smoke: api_ct
+api_ct_sig5: api_ct_sig5.c sig5.c sig5.h ntt32.c ntt32.h ntt32_tables.h rmdq.c rmdq.h blake3.c blake3.h chacha20.c chacha20.h $(PRIMAVX)
+	$(CC) $(CFLAGS) -o api_ct_sig5 api_ct_sig5.c sig5.c ntt32.c rmdq.c blake3.c chacha20.c $(PRIMAVX) -lm
+api-ct-smoke: api_ct api_ct_sig5
 	./api_ct 20000
+	./api_ct_sig5 20000
 trial_kem: trial_kem.c rmdq.c rmdq.h ntt.c ntt_avx2.c ntt.h ntt_tables.h ntt_tables_mont.h blake3.c blake3.h chacha20.c chacha20.h
 	$(CC) $(CFLAGS) -o trial_kem trial_kem.c rmdq.c ntt.c $(AVX2SRC) blake3.c chacha20.c -lm
 compress_test: compress_test.c rmdq.c rmdq.h
@@ -304,7 +312,7 @@ ct-test: selftest.c rmdq.c rmdq.h ntt.c ntt.h ntt_tables.h ntt_tables_mont.h kem
 	/tmp/ct_kem256 ../tests/kat_kem256.json
 	/tmp/ct_kem256 ../tests/kat_kem256_cbd.json
 clean:
-	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing sig5_512 sig5_768 sig5_1024 hyb1_512 hyb1_768 hyb1_1024 hyb1_avx2_512 hyb1_avx2_768 hyb1_avx2_1024 hyb1_timing hyb1_timing_avx2_512 hyb1_timing_avx2_768
+	rm -f selftest primitives_test kem_toy kem_fo sig_v1 mitm_toy32 pack_test bench cbd_test barrett_test kem256 kem768 kem1024 sigprod512 sigprod768 sigprod1024 chal_test kat_verify trial_kem compress_test enum_toy32 ntt_probe api_ct api_ct_sig5 ntt32_test sig4_512 sig4_768 sig4_1024 sig4_timing sig5_512 sig5_768 sig5_1024 hyb1_512 hyb1_768 hyb1_1024 hyb1_avx2_512 hyb1_avx2_768 hyb1_avx2_1024 hyb1_timing hyb1_timing_avx2_512 hyb1_timing_avx2_768
 sanitize:
 	$(CC) -std=c90 -Wall -Wextra -O1 -g -fsanitize=address,undefined -o /tmp/san_selftest selftest.c rmdq.c ntt.c
 	/tmp/san_selftest

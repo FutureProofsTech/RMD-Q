@@ -36,7 +36,7 @@
 | Wire fields | `(c̃, z, hints)` only — no `py`, `h`, `z_mq`, `c_scalar`, `seed_P`, `P` (schema asserts in `tests/test_sig5.py`) |
 | KATs byte-exact C⟷Python (main + hint vectors) | Pass (`c/sig5_kat.c`, `tests/kat_sig5_*.json`, `make -C c test-sig5`) |
 | P0-shape forgery | Rejected (`"z range"`); `tests/test_forge_rejected5.py` gates `run_all.sh`/CI |
-| CBMC serializer canonicality + bounds | 5 harnesses, 0 failed incl. `de5` canonicality + hint-padding rejection (`c/cbmc_sig5.c`, `make -C c cbmc-sig5`) |
+| CBMC serializer canonicality + bounds | 6 harnesses, 0 failed incl. `de5` canonicality + hint-padding rejection (`c/cbmc_sig5.c`, `make -C c cbmc-sig5`) |
 | Rényi ZK constants (exact) | log₂ R2 ≤ 0.0028/0.0042/0.0056 bits; acceptance 0.739/0.565/0.393 (`ref/renyi_v5.py`) |
 | Challenge-difference invertibility | 2.55–3.27e-5 ≈ 256/q ≈ 2^-15.0; explicit additive extraction term (`k16-gb5-invertibility.log`) |
 | Proof status | §B re-derived for v5; P1 vacuous (leg deleted); G-B1'/G-B2'/G-B5 closed (K16.5) |

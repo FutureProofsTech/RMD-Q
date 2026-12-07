@@ -105,8 +105,9 @@ jobs:
 
       - name: API CT probe, larger N (clang codegen)
         run: |
-          make -C c CC=clang api_ct
+          make -C c CC=clang api_ct api_ct_sig5
           ./c/api_ct 100000
+          ./c/api_ct_sig5 100000
 
   sanitize:
     runs-on: ubuntu-24.04
@@ -129,6 +130,9 @@ jobs:
 
       - name: CBMC proofs (sig5 serializer canonicality + range-check foundations)
         run: make -C c cbmc-sig5
+
+      - name: CBMC proof (HYB1 envelope framing)
+        run: make -C c cbmc-hyb1
 
       - name: Valgrind spot checks
         run: |

@@ -36,16 +36,15 @@ Hop outline (standard HHK/FO modularization, adapted to sparse secrets):
    the proof must bound it).
 5. Correctness error from decapsulation mismatch is bounded by the
    failure analysis (done, exact distributions).
-6. The MQ layer does not appear in the KEM games at v0.1 (ciphertexts
-   carry no opening; jointness lives in keygen) -- the KEM theorem is a
-   lattice-leg theorem. The joint assumption enters only via keygen
-   planted-P indistinguishability (gap G-A3: planted vs uniform P).
+6. The shipped KEM has no MQ layer (`t=0`; no `P` is generated), so the
+   KEM theorem is lattice-only. G-A3 (planted-P indistinguishability) is
+   a historical v0.1 obligation and is not part of the live KEM theorem.
 
 | Gap | Statement needed | Status |
 |-----|------------------|--------|
-| G-A1 | Ciphertext spreadness (gamma) bound for sparse/CBD sampling | Open (analysis only) |
-| G-A2 | Sparse-secret decisional MLWE with (eta=2, W) distributions | Open (modeled, not reduced); attack-level evidence: hybrid g=0 everywhere, dual cross-check at production q shows sparse s indistinguishable from RMS-matched Gaussian at dim 128 (ref/dual_full_check.py) |
-| G-A3 | Planted-MQ indistinguishability at (t, m, N) | Open (participation bias quantified, not bounded); reduction note: a sparse vanishing point is measure-zero for degree-bounded algebraic invariants, so the only efficient distinguisher is solving the challenge (public L1-L4) |
+| G-A1 | Ciphertext spreadness (gamma) bound for sparse/CBD sampling | **Open.** Analysis draft only; full obligation in `docs/security-roadmap.md`. |
+| G-A2 | Sparse-secret decisional MLWE with (eta=2, W) distributions | **Open.** Model/attack evidence only; no reduction. Hybrid g=0; dual cross-check at production q shows sparse s indistinguishable from RMS-matched Gaussian at dim 128 (`ref/dual_full_check.py`). See `docs/security-roadmap.md`. |
+| G-A3 | Planted-MQ indistinguishability at (t, m, N) | **Not applicable to the shipped KEM** (`t=0`, no `P`). Historical v0.1 record only. |
 | G-A4 | ROM programming composability for the exact domain separations | Routine (domains fixed, reviewable) |
 
 ## B. Fiat-Shamir signatures (v5, lattice-only ML-DSA shape) — RE-DERIVED 2026-10-19 (K16)
@@ -137,7 +136,7 @@ Hop outline:
 | Gap | Statement needed | Status |
 |-----|------------------|--------|
 | P1 | Planted-MQ response unforgeability | **CLOSED (K15e) and vacuous in v5 (K16)** — dissolved: the MQ response map was onto and no proof step read the MQ halves; v5 deletes the leg, so the assumption does not exist in the shipped design |
-| G-B1' | Hint-assisted commitment determinism for extraction (public-data step) | **CLOSED (K16.5; K20 padding harness added)** — `c/cbmc_sig5.c` (5 harnesses now; the K16.5 log covers 4, `make -C c cbmc-sig5`, CI + `run_all.sh` gated): 18-bit `pack_z18`/`unpack_z18` roundtrip on the centered domain, `de5` canonicality (any accepted wire reserializes byte-identically to its own parse; K20 rejects nonzero hint padding), `cent5`/`rq` inverse + envelopes, `norm_inf5` dominance. Evidence `docs/audit/evidence/k16-cbmc-sig5.log` + current `make -C c cbmc-sig5` |
+| G-B1' | Hint-assisted commitment determinism for extraction (public-data step) | **CLOSED (K16.5; K20 padding harness added)** — `c/cbmc_sig5.c` (6 harnesses now; the K16.5 log covers 4, `make -C c cbmc-sig5`, CI + `run_all.sh` gated): 18-bit `pack_z18`/`unpack_z18` roundtrip on the centered domain, `de5` canonicality (any accepted wire reserializes byte-identically to its own parse; K20 rejects nonzero hint padding), `cent5`/`rq` inverse + envelopes, `norm_inf5` dominance. Evidence `docs/audit/evidence/k16-cbmc-sig5.log` + current `make -C c cbmc-sig5` |
 | G-B2' | Renyi constants for v5 rejection sampling (single leg, exact gamma1/beta) | **CLOSED (K16.5)** — exact integers in `ref/renyi_v5.py`: per-coordinate `R2 = (2B+1)/(2B)` worst case, totals <= 0.0028/0.0042/0.0056 bits (k = 2/3/4); acceptance 0.739/0.565/0.393; no hint-window term (`beta <= 120 << gamma2 = 95232`). Evidence `docs/audit/evidence/k16-gb2-renyi.log` |
 | G-B3' | Planted-P key indistinguishability for signing keys | **VACUOUS in v5** — there is no planted `P` (or `seed_P`) in any pk/sk/wire artifact. Historical v4-era reduction (K15e) to sparse-MQ/PoSSo + fixed-weight MLWE remains on record in `docs/15` and the k14 diagnostics |
 | G-B4 | Tightness / QROM lifting | Explicitly out of scope (unchanged) |
@@ -146,9 +145,9 @@ Hop outline:
 
 ## What would close these
 
-**G-A1** (KEM ciphertext spreadness): analysis task, open on the KEM
-side — unaffected by v5. **G-A2/G-A3**: modeled with measured support in
-docs/15, no project-specific research remains; unchanged. On the
+**G-A1** (KEM ciphertext spreadness): open; the analysis draft is not a
+proof. **G-A2**: open; modeled with measured support in `docs/15`, no
+reduction. See `docs/security-roadmap.md` for the proof obligations. On the
 signature side, every former gap row is now closed (P1 dissolved and
 made vacuous; G-B1'/G-B2'/G-B5 closed in K16.5 with CBMC, exact
 constants, and a measured survey; G-B3' vacuous; G-B4 out of scope by
